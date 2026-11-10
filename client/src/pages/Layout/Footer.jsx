@@ -18,8 +18,7 @@ const TOOL_LINKS = [
 const COMPANY_LINKS = [
   ["About", "/about", "bi-info-circle"],
   ["Services", "/services", "bi-grid-1x2"],
-  ["Contact Us", "/contact", "bi-headset"],
-  ["Source code", CONTACT.githubUrl, "bi-github"]
+  ["Contact Us", "/contact", "bi-headset"]
 ];
 
 const SERVICE_LINKS = SERVICES.map((service) => [service.title, `/services#${service.id}`, service.icon]);
@@ -121,9 +120,6 @@ function TryIt() {
         <Link to="/login" className="btn uuv-signup-btn btn-sm px-3">
           <i className="bi bi-play-fill me-1" aria-hidden="true"></i>Try the demo
         </Link>
-        <a href={CONTACT.githubUrl} target="_blank" rel="noreferrer" className="uuv-footer-try-link">
-          <i className="bi bi-github me-1" aria-hidden="true"></i>View the code
-        </a>
       </div>
     </div>
   );
@@ -196,7 +192,6 @@ export default function Footer() {
             <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer" aria-label="Find us on the map"><i className="bi bi-geo-alt-fill" aria-hidden="true"></i></a>
             <a href={CONTACT.phoneUrl} aria-label="Call us"><i className="bi bi-telephone-fill" aria-hidden="true"></i></a>
             <a href={CONTACT.emailUrl} aria-label="Email us"><i className="bi bi-envelope-fill" aria-hidden="true"></i></a>
-            <a href={CONTACT.githubUrl} target="_blank" rel="noreferrer" aria-label="UltraUnityVerse on GitHub"><i className="bi bi-github" aria-hidden="true"></i></a>
           </div>
           <p className="uuv-footer-credit">Created by <span className="uuv-footer-author">UltraUnityVerse Core</span></p>
         </div>
