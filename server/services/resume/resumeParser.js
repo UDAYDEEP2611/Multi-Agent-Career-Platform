@@ -1,12 +1,11 @@
 const JSZip = require("jszip");
 const { PDFParse } = require("pdf-parse");
 const { dictionaryKeywords } = require("./skillDictionary");
+const { DOCX } = require("../../utils/fileType");
 
 // Reads an uploaded resume (PDF or DOCX) into the same shape the resume
 // builder produces, so the job-match code can score it. Plain rules, no AI:
 // sections by their headings, jobs by their date ranges, bullets by line.
-
-const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 const decodeXml = (text) => text
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
@@ -40,9 +39,15 @@ const docxText = (xml) => decodeXml(xml
 // The resume's text plus what an ATS cares about in the file itself:
 // { text, meta: { pages, tables, images, textBoxes, columns, headerText, links } }
 // links: [{ url, text }] behind clickable text ("LinkedIn" that opens the profile)
+// buffer is a Node Buffer, or a Uint8Array in the demo, which runs this in
+// the browser
+const decode = (bytes, encoding) => (typeof Buffer !== "undefined" && Buffer.isBuffer(bytes)
+  ? bytes.toString(encoding)
+  : new TextDecoder(encoding === "latin1" ? "windows-1252" : "utf-8").decode(bytes));
+
 async function readResume(buffer, type) {
-  if (type === "text/plain") return { text: buffer.toString("utf8"), meta: {} };
-  if (type === "application/rtf") return { text: rtfText(buffer.toString("latin1")), meta: {} };
+  if (type === "text/plain") return { text: decode(buffer, "utf8"), meta: {} };
+  if (type === "application/rtf") return { text: rtfText(decode(buffer, "latin1")), meta: {} };
   if (type === "application/pdf") {
     const parser = new PDFParse({ data: buffer });
     try {

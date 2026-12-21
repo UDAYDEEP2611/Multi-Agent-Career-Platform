@@ -9,11 +9,11 @@ const serverFile = (path) => new URL(`../server/${path}`, import.meta.url).pathn
 
 // The GitHub Pages demo runs the server's job matching and agents in the
 // browser. These server files are swapped for browser versions there: no
-// PDF or Word readers, no database, no file system, no A2A agents.
+// database, no file system, no A2A agents. PDF and Word files are read with
+// pdf-parse's browser build (loaded when needed) and JSZip.
 const demoAliases = STATIC_SITE
   ? [
-      { find: 'pdf-parse', replacement: demoFile('emptyModule.js') },
-      { find: 'jszip', replacement: demoFile('emptyModule.js') },
+      { find: /^pdf-parse$/, replacement: demoFile('agents/shims/pdfParse.js') },
       { find: /^(node:)?crypto$/, replacement: demoFile('agents/shims/crypto.js') },
       { find: /^@langchain\/langgraph$/, replacement: '@langchain/langgraph/web' }
     ]

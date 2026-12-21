@@ -312,6 +312,20 @@ body {
   margin-bottom: 12px;
 }
 
+/* The demo's stand-in for the reset email */
+.demo-inbox {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--bs-tertiary-bg);
+}
+
+.auth-message .demo-inbox .bi {
+  display: inline;
+  font-size: inherit;
+  margin: 0;
+}
+
 .auth-card .primary-button {
   display: flex;
   align-items: center;

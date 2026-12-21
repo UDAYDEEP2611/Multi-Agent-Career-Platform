@@ -72,6 +72,11 @@ async function agentReply(store, account, method, path, search, data) {
   }
 }
 
+// Forgot and reset password, on the demo accounts. Written out so normal
+// builds leave it out altogether
+const RESET_PATHS = ["/api/auth/forgot-password", "/api/auth/reset-password/check", "/api/auth/reset-password"];
+const loadPasswordReset = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoPasswordReset") : null);
+
 // The forms are kept as JSON by the AI proxy (ai-proxy/src/forms.js)
 const PROXY = (import.meta.env.VITE_AI_PROXY_URL || "").replace(/\/$/, "");
 const FORM_PATHS = { "/api/contact": "/contact", "/api/contact/subscribe": "/subscribe" };
@@ -98,6 +103,14 @@ export async function demoAdapter(config) {
 
   // The Contact Us form and the newsletter sign-up work without an account
   if (method === "post" && FORM_PATHS[path]) return reply(...(await sendForm(FORM_PATHS[path], parseBody(config.data), refuse)));
+  // So do forgot and reset password
+  if (method === "post" && RESET_PATHS.includes(path)) {
+    const reset = await loadPasswordReset();
+    const answer = reset && await reset.passwordResetReply(path, parseBody(config.data));
+    if (!answer) refuse(403, NEEDS_SERVER);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    return reply(answer.status, answer.body);
+  }
 
   const account = demoAccount();
   if (!account) refuse(401, "Choose a demo account first.");

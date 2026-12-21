@@ -67,7 +67,7 @@ What to try:
 - Sign in as the admin and open **MCP Status** to see the MCP tool calls the agents made in your browser, with latency and errors, and run a probe.
 - Edit anything. Changes stay in your browser until you choose **Reset demo**, and every agent change has an **Undo** button.
 
-The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. File uploads and password emails need the full app.
+The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. Forgot password works on the demo accounts, showing the reset email on screen instead of sending it. Knowledge documents can be PDF, Word, RTF or text, read in your browser. Other file uploads (images, resume files for JobPilot) need the full app.
 
 ## Features
 
@@ -140,14 +140,14 @@ Upload PDF, Word, RTF, text or Markdown files, or paste text, on the **Knowledge
 The portfolio tools that the agents use are also a Model Context Protocol server that other clients can connect to:
 
 - **Transports:** in-process (the app's own agents), stdio (`npm run mcp`) and Streamable HTTP at `/mcp`. The HTTP endpoint is stateless, so any replica can answer, and it also runs as its own container (`npm run mcp:http`).
-- **Access control:** personal access tokens from the **MCP Access** page. Only a hash is stored. Each token has read or read-and-write scope, an expiry and its own rate limit, and can be revoked. A connection lists only the tools its token allows.
+- **Access control:** personal access tokens from the **MCP Access** page. Only a hash is stored. Each token has read or read-and-write scope, an expiry and its own rate limit, and can be revoked. A connection lists only the tools its token allows, and **Test a token** connects with one to show which tools it gets.
 - **Versioning:** each tool has a version and a scope, carried in `tools/list`, and the server version has a changelog (`server/mcp/toolPolicy.js`).
 - **Monitoring:** every tool call from every transport is timed and recorded. `/mcp/health` and `/mcp/ready` serve container checks, and `/mcp/metrics` serves Prometheus.
 - **Incidents:** an incident opens when a tool's error rate or p95 latency crosses its threshold, or when the readiness check fails. It resolves once the condition has been quiet for 5 minutes. The admin **MCP Status** page shows health, metrics for each tool and transport, recent errors and incidents, and lets admins acknowledge or resolve an incident and record its root cause and resolution. It also runs a synthetic probe.
 
 ### Accounts and administration
 
-Session-based login, Google sign-in, password reset, activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
+Session-based login, Google sign-in, password reset by email (the latest 3 links work for an hour; using one ends them all), activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
 
 **Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 
@@ -268,7 +268,7 @@ flowchart LR
     W --> M[Workers AI: Mistral Small 3.1, bge-base-en-v1.5]
 ```
 
-The GitHub Pages build bundles the server's own agents, MCP server and trained models. The few server files that use MongoDB, the file system or A2A are swapped for browser versions that use the demo data (see `client/vite.config.js`). The Worker (`ai-proxy/`) runs only the agents' own prompts, so it can't be used as a free general-purpose model. It also embeds text for semantic search (`/embed`). If it's unavailable, the agents use their rules and search uses keywords. The demo keeps agent memory, knowledge documents (text and Markdown, up to 5) and MCP metrics and incidents in the browser.
+The GitHub Pages build bundles the server's own agents, MCP server and trained models. The few server files that use MongoDB, the file system or A2A are swapped for browser versions that use the demo data (see `client/vite.config.js`). The Worker (`ai-proxy/`) runs only the agents' own prompts, so it can't be used as a free general-purpose model. It also embeds text for semantic search (`/embed`). If it's unavailable, the agents use their rules and search uses keywords. The demo keeps agent memory, knowledge documents (PDF, Word, RTF or text, up to 5), MCP tokens, metrics and incidents, and password reset links in the browser. Rules shared by both, such as reset links (`server/services/auth/resetLinks.js`), token rules (`server/mcp/tokenRules.js`) and file checks (`server/utils/fileType.js`), are the same files in each. PDFs are read with pdf-parse's browser build, loaded only when a PDF is uploaded.
 
 ## Tech stack
 
@@ -392,7 +392,7 @@ From `client/`, `npm run deploy` builds the demo and publishes it to GitHub Page
 
 There are two ways to put this online.
 
-**A public demo on GitHub Pages.** This shows the public pages and a demo with four made-up accounts: Thessaly Varnhouse (AI engineer), Corvin Ashdale (software engineer), Lila Moore (fashion architect) and the admin Amberson Gabby. The demo reads `client/src/demo/demoData.json` and needs no server. Visitors can edit the data, and their changes stay in their own browser until they reset the demo. JobPilot runs the server's rule-based matching in the browser on the demo person's resume, with sample results in the Log Book. The assistant (data entry, design and Q&A agents) and each resume's chat run in the browser too: the same LangGraph agents, MCP server and trained models, with the server's database files swapped for versions that use the demo data (see `client/vite.config.js` and `client/src/demo/agents/`). Without a language model the agents use their rules and trained models, as the full app does without Ollama; the AI proxy below adds one. CV Maker runs in the browser too (`server/services/resume/cvMaker.js`, the same steps the server streams). Uploads need the full app. Normal builds leave all of this out. Publish it from `client/` with `npm run deploy`.
+**A public demo on GitHub Pages.** This shows the public pages and a demo with four made-up accounts: Thessaly Varnhouse (AI engineer), Corvin Ashdale (software engineer), Lila Moore (fashion architect) and the admin Amberson Gabby. The demo reads `client/src/demo/demoData.json` and needs no server. Visitors can edit the data, and their changes stay in their own browser until they reset the demo. JobPilot runs the server's rule-based matching in the browser on the demo person's resume, with sample results in the Log Book. The assistant (data entry, design and Q&A agents) and each resume's chat run in the browser too: the same LangGraph agents, MCP server and trained models, with the server's database files swapped for versions that use the demo data (see `client/vite.config.js` and `client/src/demo/agents/`). Without a language model the agents use their rules and trained models, as the full app does without Ollama; the AI proxy below adds one. CV Maker runs in the browser too (`server/services/resume/cvMaker.js`, the same steps the server streams). So do forgot and reset password (the email appears on screen as a demo inbox), MCP tokens (tried with **Test a token**, since outside clients can't reach a browser) and PDF or Word knowledge documents. Image and resume file uploads need the full app. Normal builds leave all of this out. Publish it from `client/` with `npm run deploy`.
 
 **A language model for the demo (optional).** `ai-proxy/` is a Cloudflare Worker that runs the demo agents' model calls on Workers AI (Mistral Small 3.1 by default). It runs only the agents' own prompts, listed by hash in `ai-proxy/src/allowedPrompts.json`, so it can't be used as a general-purpose free model. It accepts calls only from the sites in `ALLOWED_ORIGINS`, limits each visitor to 40 calls a minute and everyone together to 200, and caps request size. If it's down, over its limits or answers badly, the agents fall back to their rules.
 

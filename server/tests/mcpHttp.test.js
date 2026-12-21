@@ -150,8 +150,16 @@ test("tokens: made once, scoped, listed without the secret, and revoked", async 
   assert.ok(!JSON.stringify(access.tokens).includes(made.token.slice(12)), "the secret isn't listed");
   assert.equal(access.tools.length, Object.keys(TOOLS).length);
 
+  // Testing connects as a client would: a read token gets the read tools
+  const tested = (await owner.post("/api/mcp/tokens/test").send({ token: made.token }).expect(200)).body;
+  assert.ok(tested.tools.includes("search_portfolio"));
+  assert.ok(!tested.tools.includes("add_to_buffer"));
+  assert.equal(tested.token.name, "Claude Desktop");
+  await owner.post("/api/mcp/tokens/test").send({ token: "uuv_mcp_not-a-real-token" }).expect(400);
+
   await owner.delete(`/api/mcp/tokens/${made.tokenInfo.id}`).expect(200);
   await owner.delete(`/api/mcp/tokens/${made.tokenInfo.id}`).expect(404);
+  assert.match((await owner.post("/api/mcp/tokens/test").send({ token: made.token }).expect(400)).body.message, /revoked/);
   const refused = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { Authorization: `Bearer ${made.token}` });
   assert.equal(refused.status, 401);
   assert.match((await refused.json()).error.message, /revoked/);

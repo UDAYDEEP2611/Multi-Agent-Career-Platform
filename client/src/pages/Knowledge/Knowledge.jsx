@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Form, InputGroup, ListGroup, Modal, Row, Spinner } from "react-bootstrap";
 
 import { addKnowledgeText, deleteKnowledgeDocument, getKnowledgeDocument, listKnowledge, searchKnowledge, uploadKnowledgeFile } from "../../api/knowledgeApi";
-import { STATIC_SITE } from "../../staticSite";
 
 const size = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const SECTION_LABELS = { documents: "Document", experience: "Experience", education: "Education", projects: "Project", skills: "Skills", about: "Summary" };
@@ -100,11 +99,11 @@ export default function Knowledge() {
                 <Form.Control
                   type="file"
                   ref={fileInput}
-                  accept={STATIC_SITE ? ".txt,.md" : ".pdf,.docx,.rtf,.txt,.md"}
+                  accept=".pdf,.docx,.rtf,.txt,.md"
                   disabled={busy}
                   onChange={(event) => event.target.files?.[0] && added(() => uploadKnowledgeFile(event.target.files[0], title.trim()))}
                 />
-                <Form.Text>{STATIC_SITE ? "Text or Markdown in the demo." : "PDF, Word, RTF, text or Markdown, up to 10 MB."}</Form.Text>
+                <Form.Text>PDF, Word, RTF, text or Markdown, up to 10 MB.</Form.Text>
               </Form.Group>
               <div className="text-center small text-secondary my-2">or</div>
               <Form

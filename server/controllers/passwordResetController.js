@@ -1,46 +1,20 @@
-const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const { sendMail, buttonEmail } = require("../services/mailer");
 const { recordAuthEvent } = require("../utils/activityLog");
 const { deleteSessionsForUser, deleteOtherSessions } = require("../utils/sessionRecords");
+const {
+  MESSAGES, hashToken, newToken, isToken, isEmail, withNewLink, passwordProblem, resetLink, resetEmail
+} = require("../services/auth/resetLinks");
 
-// Forgotten passwords: the emailed reset link carries a random token; only
-// its SHA-256 hash is stored, and it works until it expires. The latest
-// RESET_LINKS links all work, so asking twice doesn't break the first
-// email; using any one of them, or changing the password, ends them all.
-// Signed-in users can also set a new password directly.
-
-const RESET_MINUTES = 60;
-const RESET_LINKS = 3;
-
-const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+// Forgotten passwords, by the rules in services/auth/resetLinks.js (the
+// demo runs the same rules in the browser). Signed-in users can also set a
+// new password directly.
 
 // A user with this reset link, still unexpired
 const liveLink = (token) => ({
   resetPasswordTokens: { $elemMatch: { hash: hashToken(token), expiresAt: { $gt: new Date() } } }
 });
-
-const newToken = () => {
-  const token = crypto.randomBytes(32).toString("hex");
-  return { token, hash: hashToken(token) };
-};
-
-const isToken = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-
-const clientLink = (path, token) =>
-  `${(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "")}${path}?token=${token}`;
-
-const passwordProblem = (password, confirmPassword) => {
-  if (typeof password !== "string" || typeof confirmPassword !== "string" || !password) {
-    return "Enter and confirm your new password";
-  }
-  if (password.length < 12 || password.length > 72) {
-    return "Password must be between 12 and 72 characters";
-  }
-  if (password !== confirmPassword) return "Passwords do not match";
-  return null;
-};
 
 const invalidLink = (res, message) => res.status(400).json({ success: false, message });
 
@@ -50,49 +24,23 @@ const invalidLink = (res, message) => res.status(400).json({ success: false, mes
 const forgotPassword = async (req, res) => {
   const { email } = req.body || {};
 
-  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    return res.status(400).json({ success: false, message: "Enter a valid email address" });
-  }
+  if (!isEmail(email)) return res.status(400).json({ success: false, message: MESSAGES.badEmail });
 
-  const reply = () => res.json({
-    success: true,
-    message: "If an account uses that email, we've sent a link to reset the password. Check your inbox and spam folder."
-  });
+  const reply = () => res.json({ success: true, message: MESSAGES.sent });
 
   try {
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("username email role isDisabled");
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("username email role isDisabled +resetPasswordTokens");
 
     if (!user || user.isDisabled) return reply();
 
     const { token, hash } = newToken();
 
-    // Expired links go first, then the new one joins the latest few
-    await User.updateOne({ _id: user._id }, { $pull: { resetPasswordTokens: { expiresAt: { $lte: new Date() } } } });
-    await User.updateOne(
-      { _id: user._id },
-      {
-        $push: {
-          resetPasswordTokens: {
-            $each: [{ hash, expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000) }],
-            $slice: -RESET_LINKS
-          }
-        }
-      }
-    );
+    await User.updateOne({ _id: user._id }, { $set: { resetPasswordTokens: withNewLink(user.resetPasswordTokens, hash) } });
 
+    const mail = resetEmail({ username: user.username, link: resetLink(process.env.CLIENT_URL || "http://localhost:5173", token) });
     // Not awaited: a slow mail server shouldn't make known emails reply
     // slower than unknown ones
-    sendMail({
-      to: user.email,
-      subject: "Reset your password",
-      ...buttonEmail({
-        greeting: `Hi ${user.username},`,
-        intro: "We received a request to reset the password for your UltraUnityVerse account.",
-        buttonLabel: "Reset password",
-        link: clientLink("/reset-password", token),
-        outro: `This link expires in ${RESET_MINUTES} minutes and can be used once. If you didn't ask for this, ignore this email; your password won't change.`
-      })
-    }).catch((error) => console.error("Reset email error:", error));
+    sendMail({ to: user.email, subject: mail.subject, ...buttonEmail(mail) }).catch((error) => console.error("Reset email error:", error));
 
     if (user.role !== "admin") await recordAuthEvent(req, user._id, "password_reset_requested");
 
@@ -103,7 +51,7 @@ const forgotPassword = async (req, res) => {
   }
 };
 
-const resetFailed = "This reset link is invalid or has expired. Request a new one.";
+const resetFailed = MESSAGES.failed;
 
 // POST /api/auth/reset-password/check  { token }
 // Lets the reset page say the link is dead before the user types a password
@@ -156,7 +104,7 @@ const resetPassword = async (req, res) => {
 
     if (user.role !== "admin") await recordAuthEvent(req, user._id, "password_reset");
 
-    return res.json({ success: true, message: "Your password has been reset. Sign in with your new password." });
+    return res.json({ success: true, message: MESSAGES.done });
   } catch (error) {
     console.error("Reset password error:", error);
     return res.status(500).json({ success: false, message: "Unable to reset your password" });

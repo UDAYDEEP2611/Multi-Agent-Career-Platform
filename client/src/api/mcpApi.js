@@ -11,3 +11,5 @@ export const getMcpAccess = () => api.get("/");
 // { name, scopes: ["read"] | ["read", "write"], days } -> { token, tokenInfo }
 export const createMcpToken = (data) => api.post("/tokens", data);
 export const revokeMcpToken = (id) => api.delete(`/tokens/${id}`);
+// { token } -> { token: tokenInfo, tools }: connects with the token's scopes
+export const testMcpToken = (token) => api.post("/tokens/test", { token });

@@ -59,7 +59,6 @@ import AdminAudit from "./pages/Admin/AdminAudit";
 import AdminMcp from "./pages/Admin/AdminMcp";
 import McpAccess from "./pages/Mcp/McpAccess";
 
-import PreviewOnly from "./pages/Common/PreviewOnly";
 import DemoBanner from "./demo/DemoBanner";
 import DemoLogin from "./demo/DemoLogin";
 import { STATIC_SITE } from "./staticSite";
@@ -82,8 +81,8 @@ export default function App() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={STATIC_SITE ? <DemoLogin /> : <Login />} />
             <Route path="/signup" element={STATIC_SITE ? <DemoLogin /> : <Signup />} />
-            <Route path="/forgot-password" element={STATIC_SITE ? <PreviewOnly /> : <ForgotPassword />} />
-            <Route path="/reset-password" element={STATIC_SITE ? <PreviewOnly /> : <ResetPassword />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route
               path="/resume/:designId"
               element={

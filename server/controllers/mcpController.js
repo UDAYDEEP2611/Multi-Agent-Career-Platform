@@ -1,7 +1,9 @@
 const User = require("../models/User");
 const McpToken = require("../models/McpToken");
-const { createToken, tokenView, DAYS, MAX_ACTIVE } = require("../mcp/tokens");
-const { MCP_SERVER_VERSION, SCOPES, toolCatalog } = require("../mcp/toolPolicy");
+const { createToken, verifyToken, noteUse } = require("../mcp/tokens");
+const { tokenView, tokenRequest, DAYS, MAX_ACTIVE, MESSAGES } = require("../mcp/tokenRules");
+const { MCP_SERVER_VERSION, SCOPES, policyFor, toolCatalog } = require("../mcp/toolPolicy");
+const { connectForUser } = require("../mcp/userToolClient");
 
 // MCP Access page: the tools, and the user's personal access tokens for
 // connecting MCP clients over HTTP.
@@ -27,17 +29,11 @@ exports.getAccess = async (req, res) => {
 
 // POST /api/mcp/tokens { name, scopes: ["read"] | ["read","write"], days }
 exports.createToken = async (req, res) => {
-  const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 60) : "";
-  const scopes = Array.isArray(req.body?.scopes) ? [...new Set(req.body.scopes)] : ["read"];
-  const days = Number(req.body?.days);
-  if (!name) return res.status(400).json({ success: false, message: "Name the token, e.g. after the client that will use it" });
-  if (!scopes.length || scopes.some((scope) => !SCOPES.includes(scope)) || !scopes.includes("read")) {
-    return res.status(400).json({ success: false, message: "Scopes are read, or read and write" });
-  }
-  if (!DAYS.includes(days)) return res.status(400).json({ success: false, message: `It can last ${DAYS.join(", ")} days` });
+  const { error, name, scopes, days } = tokenRequest(req.body);
+  if (error) return res.status(400).json({ success: false, message: error });
   try {
     const account = await User.findById(userOf(req)).select("isGuest").lean();
-    if (account?.isGuest) return res.status(403).json({ success: false, message: "Guest accounts can't make MCP tokens. Keep the account to connect clients." });
+    if (account?.isGuest) return res.status(403).json({ success: false, message: MESSAGES.guest });
     const { token, view } = await createToken(userOf(req), { name, scopes, days });
     res.status(201).json({ success: true, token, tokenInfo: view });
   } catch (error) {
@@ -56,5 +52,27 @@ exports.revokeToken = async (req, res) => {
   } catch (error) {
     console.error("MCP revoke error:", error);
     res.status(500).json({ success: false, message: "Unable to revoke the token" });
+  }
+};
+
+// POST /api/mcp/tokens/test { token }: connects with one of the user's
+// tokens, as a client would, and lists the tools its scopes give
+exports.testToken = async (req, res) => {
+  try {
+    const found = await verifyToken(req.body?.token);
+    if (found.error || found.user.id !== userOf(req)) {
+      return res.status(400).json({ success: false, message: MESSAGES[found.error] || MESSAGES.invalid });
+    }
+    const client = await connectForUser(found.user, { policy: policyFor(found.token.scopes) });
+    try {
+      const tools = await client.tools();
+      noteUse(found.token._id);
+      res.json({ success: true, token: tokenView(found.token), tools });
+    } finally {
+      await client.close();
+    }
+  } catch (error) {
+    console.error("MCP token test error:", error);
+    res.status(500).json({ success: false, message: "Unable to test the token" });
   }
 };

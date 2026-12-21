@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { publicUrl } from "../staticSite";
 import accounts from "./demoAccounts.json";
@@ -24,6 +24,9 @@ export default function DemoLogin() {
         {state?.guestEnded && (
           <p className="auth-success" role="status">Your guest account has ended, and its data was deleted.</p>
         )}
+        {state?.passwordReset && (
+          <p className="auth-success" role="status">Your password has been reset. Demo accounts open without one: choose yours below.</p>
+        )}
         <p className="auth-subtitle">
           Choose an account to look around. These are made-up people with sample data. You can edit anything, and your changes stay in this browser only.
         </p>
@@ -38,6 +41,10 @@ export default function DemoLogin() {
             </button>
           ))}
         </div>
+        <p className="text-center small mt-3 mb-0">
+          <Link to="/forgot-password">Forgot password?</Link>{" "}
+          <span className="text-muted">Try the reset flow with a demo account's email, such as thessaly.varnhouse@example.com.</span>
+        </p>
         {guest && (
           <>
             <div className="auth-divider">Or start from scratch</div>

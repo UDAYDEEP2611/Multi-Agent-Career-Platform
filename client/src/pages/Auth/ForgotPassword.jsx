@@ -6,6 +6,8 @@ import { publicUrl } from "../../staticSite";
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
+  // The demo can't send email: it shows the one the server would send
+  const [demoEmail, setDemoEmail] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -17,6 +19,7 @@ export default function ForgotPassword() {
     try {
       const { data } = await requestPasswordReset(email);
       setSent(data.message);
+      setDemoEmail(data.demoEmail || null);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -44,7 +47,21 @@ export default function ForgotPassword() {
               <i className="bi bi-envelope-check text-primary" aria-hidden="true" />
               <p>{sent}</p>
               <p className="text-muted small mb-4">The link expires in 60 minutes.</p>
-              <button type="button" className="text-button mx-auto" onClick={() => setSent("")}>
+              {demoEmail && (
+                <div className="demo-inbox text-start mb-4">
+                  <p className="small text-muted mb-2">
+                    <i className="bi bi-inbox me-1" aria-hidden="true" />
+                    Demo inbox: the demo can't send email, so here's the one that was sent.
+                  </p>
+                  <div className="small"><strong>To:</strong> {demoEmail.to}</div>
+                  <div className="small mb-2"><strong>Subject:</strong> {demoEmail.subject}</div>
+                  <p className="small mb-1">{demoEmail.greeting}</p>
+                  <p className="small mb-2">{demoEmail.intro}</p>
+                  <Link className="primary-button d-inline-block mb-2" to={demoEmail.path}>Reset password</Link>
+                  <p className="small text-muted mb-0">{demoEmail.outro}</p>
+                </div>
+              )}
+              <button type="button" className="text-button mx-auto" onClick={() => { setSent(""); setDemoEmail(null); }}>
                 Use a different email
               </button>
             </div>

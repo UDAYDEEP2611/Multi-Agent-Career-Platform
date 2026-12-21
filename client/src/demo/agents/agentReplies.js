@@ -7,15 +7,19 @@ import { runSupervisor } from "../../../../server/services/agents/supervisor";
 import * as memoryRules from "../../../../server/services/agents/memory";
 import { userKnowledgeIndex } from "../../../../server/services/agents/userKnowledge";
 import { documentView, ingestText, LIMITS } from "../../../../server/services/knowledge/ingest";
+import { readResume } from "../../../../server/services/resume/resumeParser";
+import { textDocumentType } from "../../../../server/utils/fileType";
 import { knowledgeDocs } from "./shims/knowledgeStore";
 import { checkToolsListed, runProbe } from "../../../../server/mcp/inProcess";
 import * as observability from "../../../../server/mcp/observability";
 import * as monitor from "../../../../server/mcp/monitor";
 import { updateIncident, STATUSES } from "../../../../server/mcp/incidents";
-import { CHANGELOG, MCP_SERVER_VERSION, SCOPES, toolCatalog } from "../../../../server/mcp/toolPolicy";
+import { CHANGELOG, MCP_SERVER_VERSION, SCOPES, policyFor, toolCatalog } from "../../../../server/mcp/toolPolicy";
+import { DAYS, MAX_ACTIVE, MESSAGES as TOKEN_MESSAGES, hashOf, looksLikeToken, newTokenValue, statusOf, tokenRequest, tokenView } from "../../../../server/mcp/tokenRules";
+import accounts from "../demoAccounts.json";
 import { modelCard } from "../../../../server/services/nlp/trainedModels";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
-import { newId } from "../demoStore";
+import { newId, storeFor } from "../demoStore";
 import { openAccount } from "./current";
 import * as workspace from "./workspace";
 
@@ -50,7 +54,7 @@ const messageView = (message) => ({ choices: [], links: [], sources: [], steps: 
 // The agents' memory (server/services/agents/memory.js), kept in the demo data
 const memoryOf = (store) => (store.agentMemory = memoryRules.normalizeMemory(store.agentMemory));
 
-const toolsFor = (account, store) => connectForUser({ id: account, username: store["/api/auth/me"]?.user?.username || account, email: store["/api/auth/me"]?.user?.email || "" });
+const toolsFor = (account, store, options) => connectForUser({ id: account, username: store["/api/auth/me"]?.user?.username || account, email: store["/api/auth/me"]?.user?.email || "" }, options);
 
 async function chatMessage(store, account, body) {
   const text = typeof body?.text === "string" ? body.text.trim() : "";
@@ -218,20 +222,20 @@ function memoryReply(store, method, id, itemId, search, body) {
   return fail(404, "This isn't included in the demo.");
 }
 
-// The server's /api/knowledge (controllers/knowledgeController.js). Text
-// and Markdown files are read in the browser; PDF and Word need the server.
-// Smaller limits than the server's: the demo data lives in localStorage
+// The server's /api/knowledge (controllers/knowledgeController.js). Files
+// are read in the browser with the server's own checks and reader (PDF,
+// Word, RTF, text). Smaller limits than the server's: the demo data lives in localStorage
 const DEMO_KNOWLEDGE = { documents: 5, characters: 30000 };
 
 async function knowledgeReply(store, account, method, id, body) {
   const docs = knowledgeDocs();
   const limits = { ...LIMITS, ...DEMO_KNOWLEDGE };
   const titleFrom = (value, fallback) => (typeof value === "string" && value.trim() ? value.trim() : fallback).replace(/\s+/g, " ").slice(0, LIMITS.titleLength);
-  const save = async ({ title, text, origin, fileName = "", bytes = 0 }) => {
+  const save = async ({ title, text, origin, fileName = "", mimeType = "text/plain", bytes = 0 }) => {
     if (docs.length >= limits.documents) return fail(400, `The demo keeps up to ${limits.documents} documents. Delete one first.`);
     const ingested = await ingestText({ title, text: text.slice(0, limits.characters) });
     if (!ingested.chunks.length) return fail(422, "There's no text to keep in that.");
-    const doc = { id: newId(), title, origin, fileName, mimeType: "text/plain", bytes, characters: ingested.characters, chunks: ingested.chunks, embeddingModel: ingested.embeddingModel, createdAt: new Date().toISOString() };
+    const doc = { id: newId(), title, origin, fileName, mimeType, bytes, characters: ingested.characters, chunks: ingested.chunks, embeddingModel: ingested.embeddingModel, createdAt: new Date().toISOString() };
     docs.push(doc);
     return ok({ document: documentView(doc), steps: ingested.steps, truncated: ingested.truncated }, 201);
   };
@@ -250,11 +254,19 @@ async function knowledgeReply(store, account, method, id, body) {
   if (method === "post" && id === "upload") {
     const file = typeof FormData !== "undefined" && body instanceof FormData ? body.get("file") : null;
     if (!file) return fail(400, "No file uploaded");
-    if (!/\.(txt|md|text)$/i.test(file.name || "")) return fail(403, "The demo reads text and Markdown files. PDF and Word files need the full app, or paste their text instead.");
     if (file.size > 10 * 1024 * 1024) return fail(400, "File is too large (maximum 10 MB)");
-    const text = await file.text();
-    if (text.replace(/\s/g, "").length < 20) return fail(422, "This file has almost no text.");
-    return save({ title: titleFrom(body.get("title"), file.name.replace(/\.[a-z0-9]+$/i, "") || "Uploaded document"), text, origin: "upload", fileName: file.name.slice(0, 200), bytes: file.size });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const found = await textDocumentType(bytes, file.name || "");
+    if (found.error) return fail(400, found.error);
+    let text;
+    try {
+      ({ text } = await readResume(bytes, found.type));
+    } catch (error) {
+      console.error("Demo knowledge read error:", error);
+      return fail(422, "Couldn't read this file. Try saving it again as PDF or DOCX.");
+    }
+    if (text.replace(/\s/g, "").length < 20) return fail(422, "This file has almost no text. If it's a scanned PDF, upload the original document instead.");
+    return save({ title: titleFrom(body.get("title"), file.name.replace(/\.[a-z0-9]+$/i, "") || "Uploaded document"), text, origin: "upload", fileName: file.name.slice(0, 200), mimeType: found.type, bytes: file.size });
   }
   if (method === "post" && id === "search") {
     const query = typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
@@ -291,17 +303,64 @@ const saveMetrics = () => {
   }
 };
 
-// The server's /api/mcp: the tools are real; tokens need the HTTP server
-function mcpAccessReply(method, id) {
+// The server's /api/mcp (controllers/mcpController.js), by the same token
+// rules (server/mcp/tokenRules.js). Tokens are kept in the account's demo
+// data. There's no HTTP endpoint for outside clients, so a token is tried
+// with Test, which connects this browser's MCP server with its scopes.
+const tokensOf = (store) => (store.mcpTokens ||= []);
+
+async function mcpAccessReply(store, account, method, id, action, body) {
+  const tokens = tokensOf(store);
   if (method === "get" && !id) {
     return ok({
-      server: { name: "ultraunityverse-portfolio", version: MCP_SERVER_VERSION, transport: "in-browser", path: "/mcp", enabled: false },
+      server: { name: "ultraunityverse-portfolio", version: MCP_SERVER_VERSION, transport: "in-browser", path: "/mcp", enabled: true },
       tools: toolCatalog(),
-      tokens: [],
-      options: { scopes: SCOPES, days: [7, 30, 90], maxActive: 5 }
+      tokens: [...tokens].reverse().slice(0, 30).map((doc) => tokenView(doc)),
+      options: { scopes: SCOPES, days: DAYS, maxActive: MAX_ACTIVE }
     });
   }
-  return fail(403, "MCP tokens need the full app: the demo has no HTTP server for clients to reach.");
+  if (id !== "tokens") return fail(404, "This isn't included in the demo.");
+
+  if (method === "post" && !action) {
+    const { error, name, scopes, days } = tokenRequest(body);
+    if (error) return fail(400, error);
+    if (store["/api/auth/me"]?.user?.isGuest) return fail(403, TOKEN_MESSAGES.guest);
+    if (tokens.filter((doc) => statusOf(doc) === "active").length >= MAX_ACTIVE) return fail(400, TOKEN_MESSAGES.tooMany);
+    const { token, hash, prefix } = newTokenValue();
+    const doc = { id: newId(), name, prefix, hash, scopes, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + days * 86400000).toISOString(), lastUsedAt: null, calls: 0, revokedAt: null };
+    tokens.push(doc);
+    return ok({ token, tokenInfo: tokenView(doc) }, 201);
+  }
+  if (method === "post" && action === "test") {
+    const doc = looksLikeToken(body?.token) ? tokens.find((item) => item.hash === hashOf(body.token)) : null;
+    const status = doc ? statusOf(doc) : "invalid";
+    if (status !== "active") return fail(400, TOKEN_MESSAGES[status]);
+    const client = await toolsFor(account, store, { policy: policyFor(doc.scopes) });
+    try {
+      const tools = await client.tools();
+      Object.assign(doc, { lastUsedAt: new Date().toISOString(), calls: (doc.calls || 0) + 1 });
+      return ok({ token: tokenView(doc), tools });
+    } finally {
+      await client.close();
+    }
+  }
+  if (method === "delete" && action) {
+    const doc = tokens.find((item) => item.id === action && !item.revokedAt);
+    if (!doc) return fail(404, "Token not found");
+    doc.revokedAt = new Date().toISOString();
+    return ok({});
+  }
+  return fail(404, "This isn't included in the demo.");
+}
+
+// Every demo account's tokens, for the admin's MCP Status page
+async function tokenCounts() {
+  const counts = { active: 0, revoked: 0, expired: 0 };
+  for (const { id, role } of accounts) {
+    if (role === "admin") continue;
+    for (const doc of tokensOf(await storeFor(id))) counts[statusOf(doc)] += 1;
+  }
+  return counts;
 }
 
 const startedAt = Date.now();
@@ -339,7 +398,7 @@ async function mcpAdminReply(method, action, itemId, body) {
       metrics: observability.snapshot(),
       conditions: observability.conditions(Date.now(), { ready }),
       tools: toolCatalog(),
-      tokens: { active: 0, revoked: 0, expired: 0 },
+      tokens: await tokenCounts(),
       incidents: await monitor.incidentStore.list(50)
     });
   }
@@ -390,7 +449,7 @@ async function routeAgentReply(store, account, method, path, search, body) {
 
   if (area === "memory") return memoryReply(store, method, id, action, search, body);
   if (area === "knowledge") return knowledgeReply(store, account, method, id, body);
-  if (area === "mcp") return mcpAccessReply(method, id);
+  if (area === "mcp") return mcpAccessReply(store, account, method, id, action, body);
   if (area === "admin" && id === "mcp") return mcpAdminReply(method, action, parts[3], body);
   if (area === "admin") return null;
 
