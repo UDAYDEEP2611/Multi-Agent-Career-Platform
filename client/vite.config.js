@@ -30,7 +30,8 @@ const SWAPS = {
   [serverFile('services/resume/ollama.js')]: demoFile('agents/shims/ollama.js'),
   [serverFile('a2a/atsReviewerClient.js')]: demoFile('agents/shims/atsReviewerClient.js'),
   [serverFile('services/agents/embeddings.js')]: demoFile('agents/shims/embeddings.js'),
-  [serverFile('services/knowledge/knowledgeStore.js')]: demoFile('agents/shims/knowledgeStore.js')
+  [serverFile('services/knowledge/knowledgeStore.js')]: demoFile('agents/shims/knowledgeStore.js'),
+  [serverFile('mcp/incidentStore.js')]: demoFile('agents/shims/incidentStore.js')
 }
 
 // The schema details the agents read (field types, required, choices), taken

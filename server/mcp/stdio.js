@@ -34,7 +34,7 @@ async function main() {
   const user = { id: String(account._id), username: account.username, email: account.email };
   await prepareUserDatabase(user.id);
 
-  const server = createPortfolioMcpServer({ user, run: (fn) => runAsUser(user.id, fn) });
+  const server = createPortfolioMcpServer({ user, run: (fn) => runAsUser(user.id, fn), transport: "stdio" });
   await server.connect(new StdioServerTransport());
   console.error(`Portfolio MCP server ready for ${user.username}`);
 }

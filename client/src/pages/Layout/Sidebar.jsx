@@ -32,7 +32,8 @@ const extraItems = [
 // What the agents keep and use, and who can reach them
 const agentItems = [
   { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory" },
-  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs" }
+  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs" },
+  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access" }
 ];
 
 const adminItems = [
@@ -42,6 +43,7 @@ const adminItems = [
   { path: "/dashboard/admin/databases", icon: "bi-database", label: "Databases" },
   { path: "/dashboard/admin/storage", icon: "bi-pie-chart", label: "Storage" },
   { path: "/dashboard/admin/system", icon: "bi-cpu", label: "System & Cache" },
+  { path: "/dashboard/admin/mcp", icon: "bi-hdd-network", label: "MCP Status" },
   { path: "/dashboard/admin/audit", icon: "bi-journal-check", label: "Audit Log" }
 ];
 

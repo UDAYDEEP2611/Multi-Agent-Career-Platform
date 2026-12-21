@@ -56,6 +56,8 @@ import AdminDatabases from "./pages/Admin/AdminDatabases";
 import AdminStorage from "./pages/Admin/AdminStorage";
 import AdminSystem from "./pages/Admin/AdminSystem";
 import AdminAudit from "./pages/Admin/AdminAudit";
+import AdminMcp from "./pages/Admin/AdminMcp";
+import McpAccess from "./pages/Mcp/McpAccess";
 
 import PreviewOnly from "./pages/Common/PreviewOnly";
 import DemoBanner from "./demo/DemoBanner";
@@ -154,6 +156,7 @@ export default function App() {
               <Route path="activity" element={<ActivityLog />} />
               <Route path="memory" element={<Memory />} />
               <Route path="knowledge" element={<Knowledge />} />
+              <Route path="mcp" element={<McpAccess />} />
               <Route path="change-password" element={<ChangePassword />} />
               <Route path="resume" element={<Resume />} />
               <Route path="resume-match" element={<ResumeMatch />} />
@@ -166,6 +169,7 @@ export default function App() {
               <Route path="admin/storage" element={<AdminStorage />} />
               <Route path="admin/system" element={<AdminSystem />} />
               <Route path="admin/audit" element={<AdminAudit />} />
+              <Route path="admin/mcp" element={<AdminMcp />} />
             </Route>
 
             <Route path="/:code" element={<StatusRoute />} />

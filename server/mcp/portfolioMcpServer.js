@@ -7,6 +7,8 @@ const { groupSkills } = require("../services/resume/skillGroups");
 const { cleanSkillLists } = require("../services/resume/resumeQuality");
 const { reviewViaA2A } = require("../a2a/atsReviewerClient");
 const { evaluateJobMatch } = require("../services/match/jobMatchAgent");
+const { MCP_SERVER_VERSION, TOOLS, policyFor } = require("./toolPolicy");
+const monitor = require("./monitor");
 
 // The portfolio MCP server (Model Context Protocol).
 //
@@ -39,6 +41,11 @@ const { evaluateJobMatch } = require("../services/match/jobMatchAgent");
 //
 // The changes these tools make are recorded with what they replaced (one
 // batch per server, so per chat message), so they can be undone.
+//
+// Every tool has a version and a scope (mcp/toolPolicy.js). A server only
+// registers the tools its policy allows, and every call is timed and
+// recorded with its transport (mcp/monitor.js) for the metrics, health and
+// incidents on the admin MCP Status page.
 
 const json = (value) => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
@@ -66,10 +73,36 @@ async function atsReview(resume, keywords) {
 // user: { id, username, email } to add the portfolio tools; run(fn) runs
 // fn with that user's database selected. server.changes is { batchId, count }:
 // the changes made through this server, for undoing them.
-function createPortfolioMcpServer({ user = null, run = (fn) => fn() } = {}) {
-  const server = new McpServer({ name: "ultraunityverse-portfolio", version: "1.0.0" });
+// policy: toolPolicy.policyFor(scopes), every tool when left out.
+// transport: what the metrics call this connection ("in-process", "http"…)
+function createPortfolioMcpServer({ user = null, run = (fn) => fn(), policy = policyFor(), transport = "in-process" } = {}) {
+  const server = new McpServer({ name: "ultraunityverse-portfolio", version: MCP_SERVER_VERSION });
   const changes = { batchId: require("node:crypto").randomUUID(), count: 0 };
   server.changes = changes;
+
+  // Registers only allowed tools, with their version and scope, and records
+  // each call's outcome and latency
+  const register = server.registerTool.bind(server);
+  server.registerTool = (name, config, handler) => {
+    const tool = TOOLS[name];
+    if (!tool) throw new Error(`MCP tool ${name} has no entry in mcp/toolPolicy.js`);
+    if (!policy.allows(name)) return null;
+    return register(name, {
+      ...config,
+      annotations: { readOnlyHint: tool.scope === "read", destructiveHint: false, ...config.annotations },
+      _meta: { ...config._meta, version: tool.version, scope: tool.scope }
+    }, async (args, extra) => {
+      const started = performance.now();
+      try {
+        const result = await handler(args, extra);
+        monitor.record({ tool: name, transport, ok: !result?.isError, ms: Math.round(performance.now() - started), error: result?.isError ? result.content?.[0]?.text : "" });
+        return result;
+      } catch (error) {
+        monitor.record({ tool: name, transport, ok: false, ms: Math.round(performance.now() - started), error: error.message });
+        throw error;
+      }
+    });
+  };
 
   server.registerTool(
     "find_job_keywords",

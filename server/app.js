@@ -47,6 +47,8 @@ const resumeRoutes = require("./routes/resumeRoutes");
 const contactRoutes = require("./routes/contactRoutes");
 const memoryRoutes = require("./routes/memoryRoutes");
 const knowledgeRoutes = require("./routes/knowledgeRoutes");
+const mcpRoutes = require("./routes/mcpRoutes");
+const { mountMcp } = require("./mcp/httpTransport");
 
 // Builds the Express app without connecting to MongoDB or listening.
 // options.sessionStore: replace the MongoDB session store (tests)
@@ -54,6 +56,7 @@ const knowledgeRoutes = require("./routes/knowledgeRoutes");
 function createApp(options = {}) {
   const app = express();
   const isProduction = process.env.NODE_ENV === "production";
+  const secureCookies = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProduction;
 
   // Required when deployed behind a reverse proxy
   if (isProduction) {
@@ -91,10 +94,12 @@ function createApp(options = {}) {
           collectionName: "sessions"
         }),
 
+      // COOKIE_SECURE=false: production over plain http on your own machine
+      // (docker compose on localhost); browsers drop secure cookies there
       cookie: {
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? "none" : "lax",
+        secure: secureCookies,
+        sameSite: secureCookies ? "none" : "lax",
         maxAge: 24 * 60 * 60 * 1000
       }
     })
@@ -225,13 +230,18 @@ function createApp(options = {}) {
   app.use("/api/contact", contactRoutes);
   app.use("/api/memory", memoryRoutes);
   app.use("/api/knowledge", knowledgeRoutes);
+  app.use("/api/mcp", mcpRoutes);
+
+  // The portfolio MCP server over HTTP, for remote MCP clients (also run on
+  // its own with npm run mcp:http, e.g. as a separate container)
+  mountMcp(app);
 
   // In production the server also hosts the built app, so sign-in cookies stay
   // first-party in every browser. Anything that isn't /api is an app page.
   const clientBuild = path.join(__dirname, "..", "client", "dist");
   if (isProduction && fs.existsSync(path.join(clientBuild, "index.html"))) {
     app.use(express.static(clientBuild));
-    app.get(/^\/(?!api(\/|$)).*/, (req, res) => res.sendFile(path.join(clientBuild, "index.html")));
+    app.get(/^\/(?!api(\/|$)|mcp(\/|$)).*/, (req, res) => res.sendFile(path.join(clientBuild, "index.html")));
   }
 
   // Handle unknown routes

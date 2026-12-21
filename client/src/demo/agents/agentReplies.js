@@ -8,6 +8,11 @@ import * as memoryRules from "../../../../server/services/agents/memory";
 import { userKnowledgeIndex } from "../../../../server/services/agents/userKnowledge";
 import { documentView, ingestText, LIMITS } from "../../../../server/services/knowledge/ingest";
 import { knowledgeDocs } from "./shims/knowledgeStore";
+import { checkToolsListed, runProbe } from "../../../../server/mcp/inProcess";
+import * as observability from "../../../../server/mcp/observability";
+import * as monitor from "../../../../server/mcp/monitor";
+import { updateIncident, STATUSES } from "../../../../server/mcp/incidents";
+import { CHANGELOG, MCP_SERVER_VERSION, SCOPES, toolCatalog } from "../../../../server/mcp/toolPolicy";
 import { modelCard } from "../../../../server/services/nlp/trainedModels";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 import { newId } from "../demoStore";
@@ -268,9 +273,101 @@ async function knowledgeReply(store, account, method, id, body) {
   return fail(404, "This isn't included in the demo.");
 }
 
+// ---- MCP --------------------------------------------------------------------
+
+// The MCP server runs in this browser; its metrics are kept across page
+// loads, for the demo admin's MCP Status page
+const METRICS_KEY = "uuv-demo-mcp-metrics";
+try {
+  observability.importState(JSON.parse(localStorage.getItem(METRICS_KEY)));
+} catch {
+  // Fresh metrics
+}
+const saveMetrics = () => {
+  try {
+    localStorage.setItem(METRICS_KEY, JSON.stringify(observability.exportState()));
+  } catch {
+    // They last until the page reloads
+  }
+};
+
+// The server's /api/mcp: the tools are real; tokens need the HTTP server
+function mcpAccessReply(method, id) {
+  if (method === "get" && !id) {
+    return ok({
+      server: { name: "ultraunityverse-portfolio", version: MCP_SERVER_VERSION, transport: "in-browser", path: "/mcp", enabled: false },
+      tools: toolCatalog(),
+      tokens: [],
+      options: { scopes: SCOPES, days: [7, 30, 90], maxActive: 5 }
+    });
+  }
+  return fail(403, "MCP tokens need the full app: the demo has no HTTP server for clients to reach.");
+}
+
+const startedAt = Date.now();
+
+// The demo's readiness: the browser's storage, and the tools list
+async function demoReadiness() {
+  const checks = [];
+  let started = Date.now();
+  try {
+    localStorage.setItem("uuv-demo-ready", "1");
+    localStorage.removeItem("uuv-demo-ready");
+    checks.push({ name: "browser storage", ok: true, ms: Date.now() - started, detail: "writable" });
+  } catch {
+    checks.push({ name: "browser storage", ok: false, ms: Date.now() - started, detail: "not writable" });
+  }
+  started = Date.now();
+  try {
+    checks.push({ name: "tools", ok: true, ms: Date.now() - started, detail: await checkToolsListed() });
+  } catch (error) {
+    checks.push({ name: "tools", ok: false, ms: Date.now() - started, detail: error.message });
+  }
+  return { ready: checks.every((check) => check.ok), version: MCP_SERVER_VERSION, checks };
+}
+
+// The server's /api/admin/mcp, on what this browser's MCP server recorded
+async function mcpAdminReply(method, action, itemId, body) {
+  if (method === "get" && !action) {
+    const ready = await demoReadiness();
+    await monitor.check(ready);
+    saveMetrics();
+    return ok({
+      server: { name: "ultraunityverse-portfolio", version: MCP_SERVER_VERSION, changelog: CHANGELOG, status: "ok", uptimeSeconds: Math.round((Date.now() - startedAt) / 1000) },
+      health: ready,
+      config: { httpEnabled: false, path: "/mcp (full app only)", rateLimitPerMinute: 120, allowedOrigins: [], metricsEndpoint: false, thresholds: observability.snapshot().thresholds, windowMinutes: observability.WINDOW_MS / 60000 },
+      metrics: observability.snapshot(),
+      conditions: observability.conditions(Date.now(), { ready }),
+      tools: toolCatalog(),
+      tokens: { active: 0, revoked: 0, expired: 0 },
+      incidents: await monitor.incidentStore.list(50)
+    });
+  }
+  if (method === "post" && action === "probe") {
+    const results = await runProbe();
+    await monitor.check();
+    saveMetrics();
+    return ok({ results });
+  }
+  if (method === "patch" && action === "incidents" && itemId) {
+    if (body?.status !== undefined && !STATUSES.includes(body.status)) return fail(400, `Status is one of ${STATUSES.join(", ")}`);
+    const incident = await updateIncident(monitor.incidentStore, itemId, body || {}, "demo admin");
+    return incident ? ok({ incident }) : fail(404, "Incident not found");
+  }
+  return fail(404, "This isn't included in the demo.");
+}
+
 // The reply to an agent endpoint, or null if the path isn't one.
 // { status, body }; the caller saves the demo data afterwards.
 export async function agentReply(store, account, method, path, search, body) {
+  try {
+    return await routeAgentReply(store, account, method, path, search, body);
+  } finally {
+    saveMetrics();
+  }
+}
+
+async function routeAgentReply(store, account, method, path, search, body) {
   openAccount(account, store);
   const parts = path.split("/").slice(2);
   const [area, id, action] = parts;
@@ -293,6 +390,9 @@ export async function agentReply(store, account, method, path, search, body) {
 
   if (area === "memory") return memoryReply(store, method, id, action, search, body);
   if (area === "knowledge") return knowledgeReply(store, account, method, id, body);
+  if (area === "mcp") return mcpAccessReply(method, id);
+  if (area === "admin" && id === "mcp") return mcpAdminReply(method, action, parts[3], body);
+  if (area === "admin") return null;
 
   if (area === "resume-chat") {
     if (method === "get" && id === "status") {

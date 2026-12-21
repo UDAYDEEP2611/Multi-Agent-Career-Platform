@@ -25,6 +25,7 @@ const {
   getAudit
 } = require("../controllers/adminSystemController");
 const { getStorage } = require("../controllers/adminStorageController");
+const { getStatus: getMcpStatus, runProbe: runMcpProbe, updateIncident: updateMcpIncident } = require("../controllers/adminMcpController");
 
 // Admin routes only touch the main database (users, skill catalog)
 router.use(requireAdmin);
@@ -49,6 +50,10 @@ router.get("/system", getSystem);
 router.post("/system/clear-cache", clearCache);
 
 router.get("/audit", getAudit);
+
+router.get("/mcp", getMcpStatus);
+router.post("/mcp/probe", runMcpProbe);
+router.patch("/mcp/incidents/:id", updateMcpIncident);
 
 router.get("/skill-catalog", getCatalog);
 router.post("/skill-catalog", createCatalogSkill);

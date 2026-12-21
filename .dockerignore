@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+cookies.txt
+server/uploads
+server/ml/nltk_data
+server/ml/data/raw
+docs
+ai-proxy
+**/*.log

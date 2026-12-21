@@ -48,3 +48,15 @@ export const clearAdminCache = () =>
 
 export const getAdminAudit = (limit = 200) =>
   api.get("/audit", { params: { limit } });
+
+// The MCP server: health, metrics, tools, tokens, incidents
+export const getAdminMcp = () =>
+  api.get("/mcp");
+
+// A synthetic check that calls read tools in-process
+export const runAdminMcpProbe = () =>
+  api.post("/mcp/probe");
+
+// changes: { status?, rootCause?, resolution?, note? }
+export const updateAdminMcpIncident = (id, changes) =>
+  api.patch(`/mcp/incidents/${id}`, changes);
