@@ -526,7 +526,9 @@ test("only real, specific tools are ever added to Skills from a job", async () =
   assert.ok(!result.resume.skills.groups.some((group) => group.skills.some((skill) => /conversational|automation workflows|Artificial Intelligence/i.test(skill))));
 });
 
-test("a summary without results gets one sentence of the candidate's own measured results", async () => {
+test("a summary without results gets one sentence of the candidate's own measured results", async (t) => {
+  // The 2022 job runs to today, so today is fixed for the summary's "4+ years"
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 9, 15) });
   const { buildResume } = require("../services/resume/resumeAgent");
   const fakeLlm = {
     async invokeJson(system, payload) {
