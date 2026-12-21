@@ -62,6 +62,9 @@ What to try:
 - Open **JobPilot**, pick a sample job or paste your own, and see the match, the evidence, and suggested rewrites.
 - Open **CV Maker**, choose what to include, and build a resume, with or without AI. Click any part of it to edit it, and save it as a PDF.
 - Open a design under **My Resumes** and click any part to edit it, add an entry, or remove one from that resume only. Drag skills to reorder them.
+- Tell the assistant "remember that I'm targeting ML engineer roles", then ask "what do you remember about me?". Clear the chat and ask "what did we talk about last time?". See and delete it all under **Agent Memory**.
+- Under **Knowledge Docs**, paste some notes or upload a text file, then ask the assistant about them.
+- Sign in as the admin and open **MCP Status** to see the MCP tool calls the agents made in your browser, with latency and errors, and run a probe.
 - Edit anything. Changes stay in your browser until you choose **Reset demo**, and every agent change has an **Undo** button.
 
 The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. File uploads and password emails need the full app.
@@ -114,11 +117,37 @@ A chat assistant is available throughout the dashboard:
 | **Design** | "Use Playfair Display for headings" |
 | **Q&A** | "Which projects used LangGraph?" |
 
+| **Memory** | "Remember that I prefer short answers", "What did we talk about last time?" |
+
 The data entry agent asks for any required details that are missing, then holds the entry for you to confirm. The Q&A agent answers from your own portfolio and lists its sources. When a request could mean more than one entry, the agents ask which one. Every change the agents make can be undone from the chat, one message at a time.
+
+### Agent memory
+
+The assistant remembers in three ways:
+
+- **Short-term:** the last six turns of the open chat, about 600 tokens. Older turns are folded into a one-line summary, so a follow-up such as "which of those used Python?" is searched together with the question before it.
+- **Long-term:** facts about you that last across conversations, such as goals ("I'm targeting ML engineer roles"), preferences ("keep answers short") and anything you ask it to remember. A newer fact of the same kind replaces the older one.
+- **Episodic:** each conversation is summarized when it ends, after 30 quiet minutes or when you clear the chat. Past conversations are recalled by relevance blended with recency.
+
+The **Agent Memory** page shows all of it, tests what a message would recall, and deletes any part.
+
+### Knowledge documents and RAG
+
+Upload PDF, Word, RTF, text or Markdown files, or paste text, on the **Knowledge Docs** page. Each document is cleaned and cut into chunks of up to 800 characters that end on sentences, with 120 characters of overlap and the document's title at the top of each chunk. Each chunk is embedded once, when the document is added. The Q&A agent searches these documents along with your portfolio: BM25 with stemming plus embeddings, merged by reciprocal rank fusion, keeping the best chunk of each source. The page shows each document's chunks and what a question would retrieve.
+
+### MCP server
+
+The portfolio tools that the agents use are also a Model Context Protocol server that other clients can connect to:
+
+- **Transports:** in-process (the app's own agents), stdio (`npm run mcp`) and Streamable HTTP at `/mcp`. The HTTP endpoint is stateless, so any replica can answer, and it also runs as its own container (`npm run mcp:http`).
+- **Access control:** personal access tokens from the **MCP Access** page. Only a hash is stored. Each token has read or read-and-write scope, an expiry and its own rate limit, and can be revoked. A connection lists only the tools its token allows.
+- **Versioning:** each tool has a version and a scope, carried in `tools/list`, and the server version has a changelog (`server/mcp/toolPolicy.js`).
+- **Monitoring:** every tool call from every transport is timed and recorded. `/mcp/health` and `/mcp/ready` serve container checks, and `/mcp/metrics` serves Prometheus.
+- **Incidents:** an incident opens when a tool's error rate or p95 latency crosses its threshold, or when the readiness check fails. It resolves once the condition has been quiet for 5 minutes. The admin **MCP Status** page shows health, metrics for each tool and transport, recent errors and incidents, and lets admins acknowledge or resolve an incident and record its root cause and resolution. It also runs a synthetic probe.
 
 ### Accounts and administration
 
-Session-based login, Google sign-in, password reset, activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, and audit logs.
+Session-based login, Google sign-in, password reset, activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
 
 **Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 
@@ -214,11 +243,20 @@ flowchart LR
 - **Routing:** the supervisor sends each chat message to the right agent using wording rules, trained intent models, and, when those aren't sure, a language model. If it's still unsure, it asks the user.
 - **Agent actions:** agents read and change portfolio data through Model Context Protocol (MCP) tools.
 - **Separate agents:** the ATS Reviewer and Portfolio Designer run on their own ports and communicate over the Agent2Agent (A2A) protocol.
-- **Answers from your data:** hybrid RAG and GraphRAG search the user's own portfolio.
+- **Answers from your data:** hybrid RAG and GraphRAG search the user's own portfolio and uploaded documents. Long text is chunked with overlap and embedded once, at upload.
+- **Memory:** the supervisor has a memory node for "remember", "forget" and "what do you remember". The Q&A agent gets recalled facts, past conversations and recent turns (`server/services/agents/memory.js`).
 - **Fallbacks:** when Ollama isn't running, rule-based and trained-model features keep working. Search falls back to keywords, and designs are planned in-process if the A2A agent is unavailable.
 - **Checks on AI text:** rewritten resume text is rejected if it adds numbers or names that aren't in the user's portfolio.
 - **Undo:** the MCP tools that change things record what each change replaced, so a chat answer's changes can be undone together.
-- **Evaluation:** `server/eval/` plays 109 real chat requests through the agents and checks what each one did. The test suite fails if fewer pass than the saved baseline, so changes to rules or prompts are measured.
+- **Evaluation:** `server/eval/` plays 109 real chat requests through the agents and checks what each one did. The test suite fails if fewer pass than the saved baseline, so changes to rules or prompts are measured. `npm run eval:retrieval` measures search on 26 questions, adding one part of the pipeline at a time:
+
+  | Configuration | recall@1 | recall@5 | MRR | Answer reaches the model |
+  |---|---|---|---|---|
+  | BM25, whole entries | 0.923 | 0.962 | 0.942 | 0.731 |
+  | + chunking | 0.923 | 0.962 | 0.942 | 1.000 |
+  | + section hints | 0.923 | 1.000 | 0.962 | 1.000 |
+
+  Add `-- --embeddings` to include the hybrid configuration when an embedding model is running.
 
 ### How the demo runs without a server
 
@@ -226,11 +264,11 @@ flowchart LR
 flowchart LR
     B[Browser] --> A[Same LangGraph agents and MCP server]
     A --> J[("Demo data: JSON in the browser")]
-    A -- model calls --> W[Cloudflare Worker]
-    W --> M[Workers AI: Mistral Small 3.1]
+    A -- model and embedding calls --> W[Cloudflare Worker]
+    W --> M[Workers AI: Mistral Small 3.1, bge-base-en-v1.5]
 ```
 
-The GitHub Pages build bundles the server's own agents, MCP server and trained models. The few server files that use MongoDB, the file system or A2A are swapped for browser versions that use the demo data (see `client/vite.config.js`). The Worker (`ai-proxy/`) runs only the agents' own prompts, so it can't be used as a free general-purpose model. If it's unavailable, the agents use their rules.
+The GitHub Pages build bundles the server's own agents, MCP server and trained models. The few server files that use MongoDB, the file system or A2A are swapped for browser versions that use the demo data (see `client/vite.config.js`). The Worker (`ai-proxy/`) runs only the agents' own prompts, so it can't be used as a free general-purpose model. It also embeds text for semantic search (`/embed`). If it's unavailable, the agents use their rules and search uses keywords. The demo keeps agent memory, knowledge documents (text and Markdown, up to 5) and MCP metrics and incidents in the browser.
 
 ## Tech stack
 
@@ -325,6 +363,12 @@ Add these to `server/.env` as needed:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email delivery | Not set |
 | `CONTACT_EMAIL` | Where Contact Us messages are sent | `rajprasadverse@gmail.com` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | AI check for skills | Not set |
+| `MCP_HTTP_ENABLED` | Set to `false` to turn off the MCP HTTP endpoint at `/mcp` | `true` |
+| `MCP_ALLOWED_ORIGINS` | Browser origins allowed to call `/mcp`, comma-separated, in addition to `CLIENT_URL` | Not set |
+| `MCP_RATE_LIMIT` | MCP calls a minute per token | `120` |
+| `MCP_METRICS_TOKEN` | Turns on Prometheus metrics at `/mcp/metrics` (send it as a bearer token) | Not set |
+| `MCP_PORT` | Port for the standalone MCP server (`npm run mcp:http`) | `8765` |
+| `COOKIE_SECURE` | Set to `false` to run in production mode over plain http, such as Docker on localhost | Secure in production |
 
 ## Useful commands
 
@@ -338,6 +382,8 @@ Run these from `server/`:
 | `npm run mcp` | Starts the MCP server over stdio; set `PORTFOLIO_USER` to your username or email |
 | `npm run agent:reviewer` | Runs the ATS Reviewer agent by itself |
 | `npm run train:models` | Rebuilds the datasets and retrains the chat models (needs Python with scikit-learn, SciPy, and NLTK) |
+| `npm run mcp:http` | Starts the MCP server over Streamable HTTP by itself (port `MCP_PORT`) |
+| `npm run eval:retrieval` | Measures search (recall@k, MRR, nDCG, answer-in-context) with each part of the pipeline added in turn. Add `-- --verbose` to list the misses |
 | `npm run eval` | Scores the agents on the evaluation set in `eval/cases.js`: real chat messages and what each must do. Add `-- --llm` to score them with Ollama, or `-- --update` to save a new baseline. `npm test` fails if fewer cases pass than the baseline |
 
 From `client/`, `npm run deploy` builds the demo and publishes it to GitHub Pages. From `ai-proxy/`, `npm test` checks the Worker and `npm run deploy` publishes it to Cloudflare.
@@ -358,7 +404,23 @@ To set it up:
 2. From `ai-proxy/`, run `npm install`, then `npx wrangler login`, then `npm run deploy`. Deploying rebuilds the prompt list and runs the tests first. Note the `https://uuv-ai-proxy.<your-subdomain>.workers.dev` address it prints.
 3. Put that address in `VITE_AI_PROXY_URL` in the `build:pages` script in `client/package.json`, then publish the demo again with `npm run deploy` from `client/`. The live demo uses `https://uuv-ai-proxy.uuv-ai-proxy.workers.dev`.
 
-Workers AI's free allowance is 10,000 neurons a day. When it runs out, the agents use their rules until the next day. Change the model with `MODEL` in `ai-proxy/wrangler.toml`.
+Workers AI's free allowance is 10,000 neurons a day. When it runs out, the agents use their rules until the next day. Change the model with `MODEL` and the embedding model with `EMBED_MODEL` in `ai-proxy/wrangler.toml`. Redeploy the Worker whenever an agent's prompt changes, because the prompt list is built from the code.
+
+**In containers with Docker Compose.** `docker-compose.yml` runs the web app (port 5050), a standalone MCP server (port 8765, stateless, so it can be scaled apart from the app), MongoDB, and optionally Ollama. Each service has a health check: the MCP container's checks `/mcp/ready`.
+
+```bash
+SESSION_SECRET=$(openssl rand -hex 32) docker compose up --build
+# With Ollama for the language and embedding models:
+docker compose --profile ai up --build
+docker compose exec ollama ollama pull mistral
+docker compose exec ollama ollama pull nomic-embed-text
+```
+
+**Connect an MCP client.** Make a token on the **MCP Access** page, which also shows the setup for your client. For Claude Code:
+
+```bash
+claude mcp add --transport http ultraunityverse https://your-host/mcp --header "Authorization: Bearer uuv_mcp_…"
+```
 
 **The full app on Render with MongoDB Atlas.** `render.yaml` hosts the server and the app together, so sign-in cookies work in every browser.
 
@@ -383,15 +445,17 @@ client/
     api/       API calls
     demo/      The GitHub Pages demo: its data, and the agents in the browser
     pages/     App pages, portfolio designs, and resume designs
-ai-proxy/      Cloudflare Worker: the demo's language model (optional)
+ai-proxy/      Cloudflare Worker: the demo's language and embedding models (optional)
+Dockerfile, docker-compose.yml   The app, the MCP server, MongoDB and Ollama in containers
 server/
   a2a/         ATS Reviewer and Portfolio Designer agents
   controllers/ Request handlers
-  mcp/         MCP server and tools
+  mcp/         MCP server and tools, HTTP transport, tokens, metrics and incidents
   ml/          Datasets and model training
   models/      Database models
   routes/      API routes
-  services/    Agents, resume logic, job matching, and language processing
+  services/    Agents and their memory, RAG, resume logic, job matching, and language processing
+  eval/        Agent and retrieval evaluations
   tests/       Server tests
 docs/images/   README screenshots
 ```
