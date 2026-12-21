@@ -88,6 +88,28 @@ export function saveStore(account) {
   }
 }
 
+// Drops the loaded copies of every account but keep; they're read again from
+// browser storage when next used. The number dropped.
+export function forgetStores(keep) {
+  let dropped = 0;
+  for (const account of [...stores.keys()]) {
+    if (account === keep) continue;
+    stores.delete(account);
+    dropped += 1;
+  }
+  return dropped;
+}
+
+// The bytes this account's edits take in browser storage (0 if unedited)
+export function savedBytes(account) {
+  try {
+    const saved = localStorage.getItem(storageKey(account));
+    return saved ? new Blob([storageKey(account), saved]).size : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function resetStore(account) {
   stores.delete(account);
   try {

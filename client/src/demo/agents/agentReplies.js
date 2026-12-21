@@ -20,6 +20,7 @@ import accounts from "../demoAccounts.json";
 import { modelCard } from "../../../../server/services/nlp/trainedModels";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 import { newId, storeFor } from "../demoStore";
+import { adminDataReply, clearCacheReply, liveOverview } from "../demoAdminData";
 import { openAccount } from "./current";
 import * as workspace from "./workspace";
 
@@ -451,6 +452,13 @@ async function routeAgentReply(store, account, method, path, search, body) {
   if (area === "knowledge") return knowledgeReply(store, account, method, id, body);
   if (area === "mcp") return mcpAccessReply(store, account, method, id, action, body);
   if (area === "admin" && id === "mcp") return mcpAdminReply(method, action, parts[3], body);
+  // The admin's database pages, from the demo data as it is now
+  if (area === "admin" && method === "get" && id === "overview" && !action) return ok(await liveOverview(store["/api/admin/overview"]));
+  if (area === "admin" && method === "post" && id === "system" && action === "clear-cache") return ok(clearCacheReply(account, store));
+  if (area === "admin" && !action) {
+    const live = await adminDataReply(method, id);
+    if (live) return ok(live);
+  }
   if (area === "admin") return null;
 
   if (area === "resume-chat") {
