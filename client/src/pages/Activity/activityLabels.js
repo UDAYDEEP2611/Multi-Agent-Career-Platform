@@ -18,7 +18,8 @@ export const AUTH_ACTIONS = {
   disabled_by_admin: { label: "Account disabled by an administrator", icon: "bi-shield-x", color: "danger" },
   password_reset_requested: { label: "Password reset requested", icon: "bi-envelope", color: "warning" },
   password_reset: { label: "Password reset by email", icon: "bi-key", color: "danger" },
-  password_changed: { label: "Password changed", icon: "bi-key", color: "primary" }
+  password_changed: { label: "Password changed", icon: "bi-key", color: "primary" },
+  guest_kept: { label: "Guest account kept as a regular account", icon: "bi-person-check", color: "success" }
 };
 
 export const actionStyle = (kind, action) =>

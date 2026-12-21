@@ -4,6 +4,7 @@ const connectDB = require("./config/db");
 const createApp = require("./app");
 const { startAtsReviewer } = require("./a2a/atsReviewerAgent");
 const { startDesigner } = require("./a2a/designerAgent");
+const { startGuestSweep } = require("./utils/guestAccounts");
 
 // Render gives the service its own address
 process.env.CLIENT_URL ||= process.env.RENDER_EXTERNAL_URL;
@@ -29,6 +30,9 @@ const app = createApp();
 async function startServer() {
   try {
     await connectDB();
+
+    // Guest accounts past their time are deleted, now and every 15 minutes
+    startGuestSweep();
 
     app.listen(PORT, () => {
       console.log("-----------------------------------");

@@ -1,4 +1,5 @@
 [
+  { "id": "guest", "name": "Guest", "role": "user", "title": "Start empty and add your own details", "icon": "bi-person-badge", "guest": true },
   { "id": "thessaly", "name": "Thessaly Varnhouse", "role": "user", "title": "AI Engineer", "icon": "bi-person" },
   { "id": "corvin", "name": "Corvin Ashdale", "role": "user", "title": "Software Engineer", "icon": "bi-person" },
   { "id": "lila", "name": "Lila Moore", "role": "user", "title": "Fashion Architect", "icon": "bi-person" },

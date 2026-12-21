@@ -1,20 +1,80 @@
 // The demo's data: the recorded replies, plus this visitor's edits, kept in
 // their browser. Writes change the entries here, and the combined views (the
 // portfolio, the resume sources, the overview) are rebuilt from them.
-const VERSION = 2;
+const VERSION = 4;
 const storageKey = (account) => `uuv-demo-data-${VERSION}-${account}`;
 const stores = new Map();
+
+// The guest account starts empty and is deleted after GUEST_HOURS, or when
+// the visitor exits the demo (demoMode.js)
+export const GUEST = "guest";
+const GUEST_HOURS = 24;
+
+// True once a guest account's time is up
+export const guestEnded = (store) => {
+  const ends = Date.parse(store?.["/api/auth/me"]?.user?.expiresAt);
+  return Boolean(store?.["/api/auth/me"]?.user?.isGuest) && !(ends > Date.now());
+};
+
+// A sample account with everything taken out: the shapes the pages expect,
+// none of the person
+function guestStore(data) {
+  const store = structuredClone(data.thessaly || {});
+  const now = new Date();
+  const listOf = (key) => {
+    const section = key.split("?")[0].split("/")[2];
+    return Array.isArray(store[`/api/${section}`]?.[section]) ? section : null;
+  };
+
+  for (const key of Object.keys(store)) {
+    const section = listOf(key);
+    // An entry's own replies (/api/projects/<id>/...) and its skill links
+    if ((section && key !== `/api/${section}`) || key.startsWith("/api/skill-associations/")) delete store[key];
+    else if (section) store[key][section] = [];
+    else if (key.startsWith("/api/drafts")) store[key].drafts = [];
+  }
+
+  const profile = store["/api/profile"].profile;
+  const blank = (value) => (Array.isArray(value) ? [] : typeof value === "string" ? "" : null);
+  profile.contact = {};
+  profile.personal = Object.fromEntries(Object.entries(profile.personal || {}).map(([key, value]) => [key, blank(value)]));
+  profile.roleDetails = Object.fromEntries(Object.entries(profile.roleDetails || {}).map(([key, value]) => [key, blank(value)]));
+  Object.assign(store["/api/summary"].summary, { content: "", origin: "", history: [] });
+  Object.assign(store["/api/skills"], { total: 0, importantCount: 0 });
+  store["/api/portfolio/showcase"].portfolio.heroSummaries = {};
+  Object.assign(store["/api/resume-settings"].settings, { rewrites: {}, designs: {}, hiddenFields: [] });
+  store["/api/auth/me"].user = {
+    id: newId(),
+    username: "guest",
+    email: "guest@example.com",
+    authProviders: [],
+    isEmailVerified: false,
+    createdAt: now.toISOString(),
+    role: "user",
+    isGuest: true,
+    expiresAt: new Date(now.getTime() + GUEST_HOURS * 60 * 60 * 1000).toISOString()
+  };
+  // No password to confirm: the guest's activity log is open
+  Object.assign(store["/api/account/lock"], { hasPassword: false, hasGoogle: false, unlocked: true, unlockedUntil: null, isGuest: true });
+  // No sample jobs in the Log Book: the portfolio is empty
+  store.jobLogs = [];
+  return store;
+}
 
 export async function storeFor(account) {
   if (stores.has(account)) return stores.get(account);
 
   // Written out so normal builds leave the sample data out altogether
   const { default: data } = import.meta.env.VITE_STATIC_SITE === "true" ? await import("./demoData.json") : { default: {} };
-  let store = structuredClone(data[account] || {});
+  let store = null;
   try {
-    store = JSON.parse(localStorage.getItem(storageKey(account))) || store;
+    store = JSON.parse(localStorage.getItem(storageKey(account)));
   } catch {
     // No saved edits to read
+  }
+  // A guest account whose time is up starts again, empty
+  if (!store || (account === GUEST && guestEnded(store))) {
+    store = account === GUEST ? guestStore(data) : structuredClone(data[account] || {});
   }
   stores.set(account, store);
   return store;
@@ -75,10 +135,19 @@ function newEntry(list, body) {
   return { ...lists, _id: newId(), showInPortfolio: true, showInResume: true, createdAt: now, updatedAt: now, ...body };
 }
 
+// After any skill change: the counts, and the server's star rules
+// (important skills 4/5 or more, the first 15 important ones 5/5)
+const VERY_IMPORTANT = 15;
 const tallySkills = (store) => {
   const reply = store["/api/skills"];
+  const important = reply.skills
+    .filter((skill) => skill.isImportant)
+    .sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity) || b.rating - a.rating);
+  important.forEach((skill, index) => {
+    skill.rating = Math.max(skill.rating, index < VERY_IMPORTANT ? 5 : 4);
+  });
   reply.total = reply.skills.length;
-  reply.importantCount = reply.skills.filter((skill) => skill.isImportant).length;
+  reply.importantCount = important.length;
 };
 
 // A write to a list or an entry. Returns the reply, or null if it isn't one.
@@ -94,12 +163,14 @@ export function writeEntry(store, method, path, body) {
   let result = null;
 
   if (method === "post" && !entry) {
-    const item = newEntry(list, { ...body, ...extra, ...(listName === "skills" ? { sortOrder: Date.now() } : {}) });
+    const item = newEntry(list, { ...body, ...extra, ...(listName === "skills" ? { sortOrder: body?.isImportant ? Date.now() : null, onResume: Boolean(body?.onResume) } : {}) });
     list.push(item);
     result = answer(item);
   } else if (method === "patch" || method === "put") {
     if (entry) {
-      Object.assign(entry, body, extra, { updatedAt: new Date().toISOString() });
+      // A skill chosen for the resumes is no longer left off them
+      const chosen = listName === "skills" && body?.onResume === true ? { showInResume: true } : {};
+      Object.assign(entry, body, extra, chosen, { updatedAt: new Date().toISOString() });
       result = answer(entry);
     }
   } else if (method === "delete" && entry) {
@@ -158,12 +229,28 @@ export function writeRecord(store, method, path, body) {
       if (skill) skill.sortOrder = index + 1;
     });
     skills.sort((a, b) => a.sortOrder - b.sortOrder);
-    return { success: true, skills };
+    tallySkills(store);
+    return { success: true, ...store["/api/skills"], skills };
+  }
+
+  // A group of skills chosen for the resumes, or taken off, at once
+  if (path === "/api/skills/resume" && method === "patch") {
+    const ids = new Set(body?.ids || []);
+    const chosen = store["/api/skills"].skills.filter((skill) => ids.has(skill._id));
+    chosen.forEach((skill) => Object.assign(skill, { onResume: Boolean(body?.onResume) }, body?.onResume ? { showInResume: true } : {}));
+    return { success: true, updated: chosen.length };
   }
 
   if (path.startsWith("/api/visibility/")) {
     const [, , , section, id] = path.split("/");
     const list = { experience: "experiences", education: "educations" }[section] || section;
+    // Several entries at once: { ids, showInPortfolio?, showInResume? }
+    if (!id) {
+      const { ids = [], ...flags } = body || {};
+      const entries = (store[`/api/${list}`]?.[list] || []).filter((entry) => ids.includes(entry._id));
+      entries.forEach((entry) => Object.assign(entry, flags));
+      return { success: true, updated: entries.length };
+    }
     const found = locate(store, `/api/${list}/${id}`);
     if (!found?.entry) return null;
     Object.assign(found.entry, body);
@@ -296,7 +383,7 @@ export function gather(store, audience) {
     projects: allProjects.sort((a, b) => (Boolean(b.featured) - Boolean(a.featured)) || newestFirst(a, b)),
     skills: list("skills")
       .sort((a, b) => (Boolean(b.isImportant) - Boolean(a.isImportant)) || ((a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity)) || (b.rating - a.rating))
-      .map((skill) => ({ id: skill._id, name: skill.name, skillType: skill.skillType, rating: skill.rating, isImportant: Boolean(skill.isImportant) })),
+      .map((skill) => ({ id: skill._id, name: skill.name, skillType: skill.skillType, rating: skill.rating, isImportant: Boolean(skill.isImportant), onResume: Boolean(skill.onResume) })),
     certifications: list("certifications").map((item) => ({ id: item._id, title: item.name, subtitle: item.issuingOrganization || "", date: when(item.issueMonth, item.issueYear), detail: item.credentialId ? `Credential ID ${item.credentialId}` : "" })).sort(newestDateFirst),
     achievements: list("achievements").map((item) => ({ id: item._id, title: item.title, subtitle: [item.issuer, item.result].filter(Boolean).join(", "), date: when(item.month, item.year), description: item.description || "", featured: Boolean(item.featured) })).sort((a, b) => (b.featured - a.featured) || newestDateFirst(a, b)),
     volunteering: list("volunteering").map((item) => ({ id: item._id, title: item.role, subtitle: item.organization, cause: item.cause || "", start: when(item.startMonth, item.startYear), end: item.currentlyVolunteering ? null : when(item.endMonth, item.endYear), current: Boolean(item.currentlyVolunteering), description: item.description || "" })).sort(newestFirst),

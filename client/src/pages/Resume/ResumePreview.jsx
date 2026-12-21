@@ -10,39 +10,39 @@ function withBoldNumbers(text) {
   );
 }
 
-// Text you can click and edit in place; saved when you click away
-function Editable({ as: Tag = "span", className = "", value, onSave, boldNumbers = false }) {
+// A part of the resume that opens the edit modal when clicked (or with
+// Enter or Space). Links inside still open as links.
+function EditSpot({ as: Tag = "div", className = "", label, onEdit, children }) {
+  if (!onEdit) return <Tag className={className || undefined}>{children}</Tag>;
+
   return (
     <Tag
-      className={`resume-editable ${className}`.trim()}
-      contentEditable
-      suppressContentEditableWarning
-      spellCheck
-      onBlur={(e) => {
-        const text = e.currentTarget.innerText.replace(/\s+/g, " ").trim();
-        if (text !== value) onSave(text);
+      className={`${className} resume-edit-spot`.trim()}
+      role="button"
+      tabIndex={0}
+      title={`Edit ${label}`}
+      onClick={(event) => {
+        if (!event.target.closest("a")) onEdit();
+      }}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onEdit();
+        }
       }}
     >
-      {boldNumbers ? withBoldNumbers(value) : value}
+      {children}
     </Tag>
   );
 }
 
-function Bullets({ bullets, onSave, boldNumbers }) {
+function Bullets({ bullets, boldNumbers }) {
   if (!bullets.some(Boolean)) return null;
 
   return (
     <ul>
       {bullets.map((bullet, index) =>
-        bullet ? (
-          <Editable
-            key={`${index}-${bullet}`}
-            as="li"
-            value={bullet}
-            boldNumbers={boldNumbers}
-            onSave={(text) => onSave(bullets.map((item, i) => (i === index ? text : item)))}
-          />
-        ) : null
+        bullet ? <li key={index}>{boldNumbers ? withBoldNumbers(bullet) : bullet}</li> : null
       )}
     </ul>
   );
@@ -86,12 +86,12 @@ function contactItems(contact) {
 const ContactValue = ({ value, href }) =>
   href ? <a href={href} target="_blank" rel="noreferrer">{value}</a> : value;
 
-function Header({ resume, template }) {
+function Header({ resume, template, onEdit }) {
   const { contact } = resume;
   const items = contactItems(contact);
 
   return (
-    <header className="resume-header">
+    <EditSpot as="header" className="resume-header" label="your name and contact details" onEdit={onEdit}>
       <h1>{contact.name}</h1>
       {template.icons ? (
         <p className="resume-contact resume-contact-icons">
@@ -109,7 +109,7 @@ function Header({ resume, template }) {
           ))}
         </p>
       )}
-    </header>
+    </EditSpot>
   );
 }
 
@@ -167,9 +167,9 @@ function SkillsBlock({ skills }) {
 }
 
 // One certification, award, publication... : title, details, date
-function ExtraEntry({ item, boldNumbers, onSave }) {
+function ExtraEntry({ item, boldNumbers, onEdit }) {
   return (
-    <div className="resume-entry resume-entry-compact">
+    <EditSpot className="resume-entry resume-entry-compact" label={item.title || "this entry"} onEdit={onEdit}>
       <div className="resume-entry-line first">
         <span>
           {item.title}
@@ -178,29 +178,21 @@ function ExtraEntry({ item, boldNumbers, onSave }) {
         <span>{item.dates}</span>
       </div>
       {item.detail && <p className="resume-meta">{item.detail}</p>}
-      <Bullets bullets={item.bullets} boldNumbers={boldNumbers} onSave={onSave} />
-    </div>
+      <Bullets bullets={item.bullets} boldNumbers={boldNumbers} />
+    </EditSpot>
   );
 }
 
-// The resume, drawn in the chosen template
-export default function ResumePreview({ resume, template, order = "default", margin = "0.5in", onChange }) {
+// The resume, drawn in the chosen template. With onEdit, each part opens
+// the edit modal: onEdit(target), see ResumeEditModal.jsx
+export default function ResumePreview({ resume, template, order = "default", margin = "0.5in", onEdit }) {
   const { labels } = template;
   const boldNumbers = Boolean(template.boldNumbers);
 
   const extras = resume.extras || {};
 
-  const updateItem = (listKey, id, bullets) =>
-    onChange({
-      ...resume,
-      [listKey]: resume[listKey].map((item) => (item.id === id ? { ...item, bullets } : item))
-    });
-
-  const updateExtra = (key, id, bullets) =>
-    onChange({
-      ...resume,
-      extras: { ...extras, [key]: extras[key].map((item) => (item.id === id ? { ...item, bullets } : item)) }
-    });
+  // A handler for one target, or nothing when the resume isn't editable
+  const edit = (target) => onEdit && (() => onEdit(target));
 
   const extraSections = Object.fromEntries(
     EXTRA_SECTIONS.map(({ key, title }) => {
@@ -213,7 +205,11 @@ export default function ResumePreview({ resume, template, order = "default", mar
           <section key={key}>
             <h2>{title}</h2>
             <ul className="resume-plain-list">
-              {items.map((item) => <li key={item.id}>{item.title}</li>)}
+              {items.map((item) => (
+                <EditSpot key={item.id} as="li" label={item.title} onEdit={edit({ extra: key, id: item.id })}>
+                  {item.title}
+                </EditSpot>
+              ))}
             </ul>
           </section>
         )];
@@ -223,7 +219,7 @@ export default function ResumePreview({ resume, template, order = "default", mar
         return [key, (
           <section key={key}>
             <h2>{title}</h2>
-            <p>{items.join(", ")}</p>
+            <EditSpot as="p" label="your interests" onEdit={edit({ section: "interests" })}>{items.join(", ")}</EditSpot>
           </section>
         )];
       }
@@ -236,7 +232,7 @@ export default function ResumePreview({ resume, template, order = "default", mar
               key={item.id}
               item={item}
               boldNumbers={boldNumbers}
-              onSave={(bullets) => updateExtra(key, item.id, bullets)}
+              onEdit={edit({ extra: key, id: item.id })}
             />
           ))}
         </section>
@@ -248,13 +244,9 @@ export default function ResumePreview({ resume, template, order = "default", mar
     summary: resume.sections.summary && resume.summary && (
       <section key="summary">
         <h2>{labels.summary}</h2>
-        <Editable
-          key={resume.summary}
-          as="p"
-          className="resume-summary"
-          value={resume.summary}
-          onSave={(summary) => onChange({ ...resume, summary })}
-        />
+        <EditSpot as="p" className="resume-summary" label="the summary" onEdit={edit({ section: "summary" })}>
+          {resume.summary}
+        </EditSpot>
       </section>
     ),
 
@@ -262,7 +254,7 @@ export default function ResumePreview({ resume, template, order = "default", mar
       <section key="experience">
         <h2>{labels.experience}</h2>
         {resume.experience.map((item) => (
-          <div key={item.id} className="resume-entry">
+          <EditSpot key={item.id} className="resume-entry" label={item.title} onEdit={edit({ list: "experience", id: item.id })}>
             <EntryHead
               layout={template.entry}
               datesFirst={template.datesFirst}
@@ -271,12 +263,8 @@ export default function ResumePreview({ resume, template, order = "default", mar
               location={item.location}
               dates={item.dates}
             />
-            <Bullets
-              bullets={item.bullets}
-              boldNumbers={boldNumbers}
-              onSave={(bullets) => updateItem("experience", item.id, bullets)}
-            />
-          </div>
+            <Bullets bullets={item.bullets} boldNumbers={boldNumbers} />
+          </EditSpot>
         ))}
       </section>
     ),
@@ -286,17 +274,13 @@ export default function ResumePreview({ resume, template, order = "default", mar
         <h2>{labels.projects}</h2>
         {/* The project name, then one bullet */}
         {resume.projects.map((item) => (
-          <div key={item.id} className="resume-entry">
+          <EditSpot key={item.id} className="resume-entry" label={item.title} onEdit={edit({ list: "projects", id: item.id })}>
             <div className="resume-project-head">
               <strong className="resume-project-title">{item.title}</strong>
               {item.dates && <span>{item.dates}</span>}
             </div>
-            <Bullets
-              bullets={item.bullets}
-              boldNumbers={boldNumbers}
-              onSave={(bullets) => updateItem("projects", item.id, bullets)}
-            />
-          </div>
+            <Bullets bullets={item.bullets} boldNumbers={boldNumbers} />
+          </EditSpot>
         ))}
       </section>
     ),
@@ -309,7 +293,7 @@ export default function ResumePreview({ resume, template, order = "default", mar
           const layout = template.degreeFirst && template.entry !== "stacked" ? "roleFirst" : template.entry;
 
           return (
-            <div key={item.id} className="resume-entry">
+            <EditSpot key={item.id} className="resume-entry" label={degree || item.institution} onEdit={edit({ list: "education", id: item.id })}>
               <EntryHead
                 layout={layout}
                 datesFirst={template.datesFirst}
@@ -319,13 +303,9 @@ export default function ResumePreview({ resume, template, order = "default", mar
                 dates={item.dates}
               />
               {item.grade && <p className="resume-meta">GPA/Grade: {item.grade}</p>}
-              <Bullets
-                bullets={item.bullets}
-                boldNumbers={boldNumbers}
-                onSave={(bullets) => updateItem("education", item.id, bullets)}
-              />
+              <Bullets bullets={item.bullets} boldNumbers={boldNumbers} />
               {item.courses.length > 0 && <p className="resume-meta">Relevant coursework: {item.courses.join(", ")}</p>}
-            </div>
+            </EditSpot>
           );
         })}
       </section>
@@ -334,7 +314,9 @@ export default function ResumePreview({ resume, template, order = "default", mar
     skills: (resume.skills.technical.length > 0 || resume.skills.soft.length > 0) && (
       <section key="skills">
         <h2>{labels.skills}</h2>
-        <SkillsBlock skills={resume.skills} />
+        <EditSpot label="your skills" onEdit={edit({ section: "skills" })}>
+          <SkillsBlock skills={resume.skills} />
+        </EditSpot>
       </section>
     ),
 
@@ -343,7 +325,7 @@ export default function ResumePreview({ resume, template, order = "default", mar
 
   return (
     <article data-bs-theme="light" className={`resume-doc tpl-${template.id}`} style={{ "--margin": margin }} aria-label="Resume preview">
-      <Header resume={resume} template={template} />
+      <Header resume={resume} template={template} onEdit={edit({ section: "contact" })} />
       {sectionOrder(template, order).map((key) => sections[key] || null)}
     </article>
   );

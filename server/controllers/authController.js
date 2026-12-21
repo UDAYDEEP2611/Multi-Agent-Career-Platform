@@ -4,25 +4,77 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const { prepareUserDatabase } = require("../utils/userDatabase");
 const { recordAuthEvent } = require("../utils/activityLog");
-const { maxUsers } = require("../utils/projectLimits");
+const { maxUsers, maxGuests, guestHours } = require("../utils/projectLimits");
+const { removeGuest, removeExpiredGuests } = require("../utils/guestAccounts");
 const { googleClientId, verifyGoogleCredential } = require("../services/googleAuth");
 
 const fullMessage = () =>
   `This site is limited to ${maxUsers()} accounts and is full. Contact the site administrator.`;
 require("../models/userModels");
 
-// Two sign-ups at the same moment can both pass the limit check; the newest
-// accounts past the limit are removed again
-const removedOverLimit = async (user) => {
-  const overLimit = await User.find({}, { _id: 1 })
+const guestsFullMessage = () =>
+  `All ${maxGuests()} guest accounts are in use. Try again later, or sign up.`;
+
+// Guest accounts are counted apart from the account limit
+const REGULAR = { isGuest: { $ne: true } };
+const GUESTS = { isGuest: true };
+
+const regularCount = () => User.countDocuments(REGULAR);
+
+// True if this account is past the limit for its kind (the newest are)
+const isOverLimit = async (user, filter, limit) => {
+  const overLimit = await User.find(filter, { _id: 1 })
     .sort({ createdAt: 1, _id: 1 })
-    .skip(maxUsers())
+    .skip(limit)
     .lean();
 
-  if (!overLimit.some((extra) => String(extra._id) === String(user._id))) return false;
+  return overLimit.some((extra) => String(extra._id) === String(user._id));
+};
+
+// Two sign-ups at the same moment can both pass the limit check; the newest
+// accounts past the limit are removed again
+const removedOverLimit = async (user, filter = REGULAR, limit = maxUsers()) => {
+  if (!(await isOverLimit(user, filter, limit))) return false;
   await user.deleteOne();
   return true;
 };
+
+// What's wrong with a sign-up's details, or their cleaned-up form
+const signUpDetails = ({ username, email, password, confirmPassword } = {}) => {
+  if (!username || !email || !password || !confirmPassword) {
+    return { problem: "All fields are required" };
+  }
+
+  const cleanUsername = String(username).trim().toLowerCase();
+  const cleanEmail = String(email).trim().toLowerCase();
+
+  if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
+    return { problem: "Username must be 3-30 characters: letters, numbers or underscores" };
+  }
+
+  if (/^guest_/.test(cleanUsername)) {
+    return { problem: "Usernames starting with guest_ are kept for guest accounts" };
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { problem: "Enter a valid email address" };
+  }
+
+  if (typeof password !== "string" || password.length < 12 || password.length > 72) {
+    return { problem: "Password must be between 12 and 72 characters" };
+  }
+
+  if (password !== confirmPassword) {
+    return { problem: "Passwords do not match" };
+  }
+
+  return { username: cleanUsername, email: cleanEmail, password };
+};
+
+const takenBy = (username, email, exceptId) => User.findOne({
+  $or: [{ username }, { email }],
+  ...(exceptId ? { _id: { $ne: exceptId } } : {})
+});
 
 // Each user gets their own database for their portfolio data. If this fails
 // it is retried on their first signed-in request.
@@ -36,61 +88,25 @@ const prepareDatabase = async (user) => {
 
 const registerUser = async (req, res) => {
   try {
-    const { username, email, password, confirmPassword } = req.body;
+    const details = signUpDetails(req.body);
 
-    if (!username || !email || !password || !confirmPassword) {
+    if (details.problem) {
       return res.status(400).json({
         success: false,
-        message: "All fields are required"
+        message: details.problem
       });
     }
 
-    const cleanUsername = username.trim().toLowerCase();
-    const cleanEmail = email.trim().toLowerCase();
+    const { username: cleanUsername, email: cleanEmail, password } = details;
 
-    if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
-      return res.status(400).json({
-        success: false,
-        message: "Username must be 3-30 characters: letters, numbers or underscores"
-      });
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({
-        success: false,
-        message: "Enter a valid email address"
-      });
-    }
-
-    if (password.length < 12 || password.length > 72) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be between 12 and 72 characters"
-      });
-    }
-
-    if (password !== confirmPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "Passwords do not match"
-      });
-    }
-
-    const existingUser = await User.findOne({
-      $or: [
-        { username: cleanUsername },
-        { email: cleanEmail }
-      ]
-    });
-
-    if (existingUser) {
+    if (await takenBy(cleanUsername, cleanEmail)) {
       return res.status(409).json({
         success: false,
         message: "Username or email is already registered"
       });
     }
 
-    if ((await User.countDocuments()) >= maxUsers()) {
+    if ((await regularCount()) >= maxUsers()) {
       return res.status(403).json({ success: false, message: fullMessage() });
     }
 
@@ -182,7 +198,9 @@ const startSession = (req, res, user, { status = 200, label = "" } = {}) => {
           id: user._id,
           username: user.username,
           email: user.email,
-          role: user.role
+          role: user.role,
+          isGuest: Boolean(user.isGuest),
+          expiresAt: user.expiresAt || null
         }
       });
     });
@@ -338,7 +356,7 @@ const googleSignIn = async (req, res) => {
       return startSession(req, res, existing, { label: "Connected Google" });
     }
 
-    if ((await User.countDocuments()) >= maxUsers()) {
+    if ((await regularCount()) >= maxUsers()) {
       return res.status(403).json({ success: false, message: fullMessage() });
     }
 
@@ -368,10 +386,108 @@ const googleSignIn = async (req, res) => {
   }
 };
 
+// POST /api/auth/guest
+// A temporary account to try the app without signing up: no password, and
+// deleted with all its data after guestHours or when it signs out. It can be
+// kept by giving it a username, email and password (keepGuest).
+const startGuest = async (req, res) => {
+  try {
+    await removeExpiredGuests();
+
+    if ((await User.countDocuments(GUESTS)) >= maxGuests()) {
+      return res.status(403).json({ success: false, message: guestsFullMessage() });
+    }
+
+    const name = `guest_${crypto.randomBytes(4).toString("hex")}`;
+    const user = await User.create({
+      username: name,
+      // Never a real address: no email is ever sent to it
+      email: `${name}@guest.invalid`,
+      isGuest: true,
+      expiresAt: new Date(Date.now() + guestHours() * 60 * 60 * 1000)
+    });
+
+    if (await isOverLimit(user, GUESTS, maxGuests())) {
+      await removeGuest(user._id);
+      return res.status(403).json({ success: false, message: guestsFullMessage() });
+    }
+
+    await prepareDatabase(user);
+
+    return startSession(req, res, user, { status: 201, label: "Guest account" });
+  } catch (error) {
+    console.error("Guest account error:", error);
+
+    return res.status(500).json({ success: false, message: "Unable to start a guest account" });
+  }
+};
+
+// POST /api/auth/guest/keep  { username, email, password, confirmPassword }
+// Turns the signed-in guest account into a regular one, keeping its data
+const keepGuest = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+
+    if (!user?.isGuest) {
+      return res.status(400).json({ success: false, message: "This isn't a guest account" });
+    }
+
+    const details = signUpDetails(req.body);
+    if (details.problem) {
+      return res.status(400).json({ success: false, message: details.problem });
+    }
+
+    if (await takenBy(details.username, details.email, user._id)) {
+      return res.status(409).json({ success: false, message: "Username or email is already registered" });
+    }
+
+    if ((await regularCount()) >= maxUsers()) {
+      return res.status(403).json({ success: false, message: fullMessage() });
+    }
+
+    const guest = { username: user.username, email: user.email, expiresAt: user.expiresAt };
+    Object.assign(user, {
+      username: details.username,
+      email: details.email,
+      passwordHash: await bcrypt.hash(details.password, 12),
+      authProviders: ["local"],
+      isEmailVerified: false,
+      isGuest: false,
+      expiresAt: null
+    });
+    await user.save();
+
+    // Another sign-up at the same moment took the last place: still a guest
+    if (await isOverLimit(user, REGULAR, maxUsers())) {
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { ...guest, passwordHash: null, authProviders: [], isGuest: true } }
+      );
+      return res.status(403).json({ success: false, message: fullMessage() });
+    }
+
+    await recordAuthEvent(req, user._id, "guest_kept", "Guest account kept");
+
+    return res.json({
+      success: true,
+      message: "Your account is saved. Sign in with your username or email from now on.",
+      user: { id: user._id, username: user.username, email: user.email, role: user.role, isGuest: false, expiresAt: null }
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ success: false, message: "Username or email is already registered" });
+    }
+
+    console.error("Keep guest account error:", error);
+
+    return res.status(500).json({ success: false, message: "Unable to save your account" });
+  }
+};
+
 const getCurrentUser = async (req, res) => {
   try {
     const user = await User.findById(req.session.userId)
-      .select("username email authProviders isEmailVerified createdAt role");
+      .select("username email authProviders isEmailVerified createdAt role isGuest expiresAt");
 
     if (!user) {
       return res.status(401).json({
@@ -389,7 +505,9 @@ const getCurrentUser = async (req, res) => {
         authProviders: user.authProviders,
         isEmailVerified: user.isEmailVerified,
         createdAt: user.createdAt,
-        role: user.role
+        role: user.role,
+        isGuest: Boolean(user.isGuest),
+        expiresAt: user.expiresAt || null
       }
     });
   } catch (error) {
@@ -403,7 +521,14 @@ const getCurrentUser = async (req, res) => {
 };
 
 const logoutUser = async (req, res) => {
-  if (req.accountRole !== "admin") {
+  // A guest can't sign back in (no password), so its account goes now
+  if (req.accountIsGuest) {
+    try {
+      await removeGuest(req.session.userId);
+    } catch (error) {
+      console.error("Guest removal on sign-out failed:", error);
+    }
+  } else if (req.accountRole !== "admin") {
     await recordAuthEvent(req, req.session.userId, "signed_out");
   }
 
@@ -435,6 +560,8 @@ module.exports = {
   loginUser,
   getGoogleConfig,
   googleSignIn,
+  startGuest,
+  keepGuest,
   getCurrentUser,
   logoutUser
 };

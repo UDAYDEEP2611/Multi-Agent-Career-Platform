@@ -2,9 +2,12 @@ const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
 const UserSkill = require("./UserSkill");
 
+// Up to 250 skills; up to 55 important: the first 15 (in the user's order)
+// are the very important ones, the rest important
 const SKILL_LIMITS = {
-  maxSkills: 120,
-  maxImportant: 50
+  maxSkills: 250,
+  maxImportant: 55,
+  veryImportant: 15
 };
 
 // One counter document per user. Every skill create, delete and

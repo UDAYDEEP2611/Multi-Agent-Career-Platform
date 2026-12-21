@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
 
 import { jobPilotReply } from "./demoJobLogs";
-import { readReply, resetStore, saveStore, storeFor, writeEntry, writeRecord } from "./demoStore";
+import { GUEST, guestEnded, readReply, resetStore, saveStore, storeFor, writeEntry, writeRecord } from "./demoStore";
 
 // The GitHub Pages build has no server. Its demo accounts answer from
 // demoData.json instead: replies recorded from a real server for made-up
@@ -28,7 +28,9 @@ export const startDemo = (id) => {
   }
 };
 
+// Leaving the guest account deletes it, as signing out of one does
 export const endDemo = () => {
+  if (demoAccount() === GUEST) resetStore(GUEST);
   openAccount = null;
   try {
     localStorage.removeItem(KEY);
@@ -88,7 +90,8 @@ export async function demoAdapter(config) {
   new URLSearchParams(config.params || {}).forEach((value, key) => address.searchParams.set(key, value));
   const path = address.pathname.replace(/\/+$/, "");
   const method = (config.method || "get").toLowerCase();
-  const reply = (status, data) => ({ data, status, statusText: "", headers: {}, config });
+  // A copy, like a reply over the network: the page never shares the store's objects
+  const reply = (status, data) => ({ data: structuredClone(data), status, statusText: "", headers: {}, config });
   const refuse = (status, message) => {
     throw new AxiosError(message, "ERR_BAD_REQUEST", config, null, reply(status, { success: false, message }));
   };
@@ -104,6 +107,10 @@ export async function demoAdapter(config) {
   }
 
   const store = await storeFor(account);
+  if (guestEnded(store)) {
+    endDemo();
+    refuse(401, "Your guest account has ended, and its data was deleted.");
+  }
 
   const agents = await agentReply(store, account, method, path, address.search, config.data);
   if (agents) {

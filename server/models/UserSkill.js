@@ -57,6 +57,13 @@ const userSkillSchema = new mongoose.Schema(
       default: false
     },
 
+    // Chosen for the resumes. Very important skills are on them anyway;
+    // any other skill goes on only when chosen.
+    onResume: {
+      type: Boolean,
+      default: false
+    },
+
     // Position within its group (Important, Technical or Soft; lower
     // first). null = not placed yet: shown after placed skills, by rating.
     // Marking a skill important places it last in that group.

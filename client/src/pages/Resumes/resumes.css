@@ -815,6 +815,138 @@
   .rd-desk { padding: 0; background: #ffffff; min-height: 0; }
   .rd-paper { box-shadow: none; transform: none !important; margin: 0; }
   .rd { min-height: 11in; }
+  .rd-edit-spot,
+  .rd-edit-spot:hover,
+  .rd-edit-spot:focus-visible { outline: none !important; background: none !important; }
+}
+
+/* ---------- Editing by hand ---------- */
+
+/* Parts of the page that open the edit modal; see-through, so they work on
+   dark sidebars and bands too */
+.rd-edit-spot {
+  border-radius: 3px;
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: 2px;
+  transition: background-color 0.12s ease, outline-color 0.12s ease;
+}
+
+.rd-edit-spot:hover {
+  background: rgba(59, 130, 246, 0.08);
+  outline-color: rgba(59, 130, 246, 0.55);
+}
+
+.rd-edit-spot:focus-visible {
+  background: rgba(59, 130, 246, 0.12);
+  outline: 2px solid #3b82f6;
+}
+
+/* Dragging skills into a new order */
+.rd-edit-spot[draggable="true"] {
+  cursor: grab;
+}
+
+.rd-edit-spot[data-drag="source"] {
+  opacity: 0.35;
+}
+
+.rd-edit-spot[data-drag="target"] {
+  outline: 2px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+}
+
+/* Adding: a small button at each section's top right, shown while the
+   pointer or keyboard is in that section; a wider one in empty sections.
+   currentColor keeps them readable on dark sidebars and bands. */
+.rd-section {
+  position: relative;
+}
+
+.rd-add {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.rd-section:hover > .rd-add,
+.rd-add:focus-visible {
+  opacity: 0.75;
+}
+
+.rd-add:hover {
+  opacity: 1 !important;
+}
+
+/* Touch screens have no hover */
+@media (hover: none) {
+  .rd-add {
+    opacity: 0.75;
+  }
+}
+
+.rd-add-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.rd-add-empty:hover,
+.rd-add-empty:focus-visible {
+  opacity: 1;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.rd-removed {
+  margin: 4px 0 0;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.rd-removed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* The modal sits at the side over a light backdrop, so the page stays in
+   view while it changes */
+.rd-edit-backdrop.show {
+  opacity: 0.15;
+}
+
+@media (min-width: 992px) {
+  .rd-edit-dialog {
+    max-width: 440px;
+    margin: 1.25rem 1.25rem 1.25rem auto;
+  }
 }
 
 .rd-swatches {

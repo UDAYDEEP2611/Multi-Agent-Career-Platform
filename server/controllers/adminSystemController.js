@@ -61,7 +61,7 @@ exports.getOverview = async (req, res) => {
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     const [users, sessions, databases, recentAudit, catalogCount] = await Promise.all([
-      User.find({}, { role: 1, isDisabled: 1, createdAt: 1, lastLoginAt: 1 }).lean(),
+      User.find({}, { role: 1, isDisabled: 1, isGuest: 1, createdAt: 1, lastLoginAt: 1 }).lean(),
       listSessions(),
       userDatabases(),
       AdminAudit.find().sort({ createdAt: -1 }).limit(5).lean(),
@@ -74,8 +74,10 @@ exports.getOverview = async (req, res) => {
     return res.json({
       success: true,
       users: {
-        total: users.length,
+        // Guest accounts don't count towards maxUsers
+        total: users.filter((user) => !user.isGuest).length,
         maxUsers: maxUsers(),
+        guests: users.filter((user) => user.isGuest).length,
         admins: users.filter((user) => user.role === "admin").length,
         disabled: users.filter((user) => user.isDisabled).length,
         newThisWeek: users.filter((user) => user.createdAt >= weekAgo).length,

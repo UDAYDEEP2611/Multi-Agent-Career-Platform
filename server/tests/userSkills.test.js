@@ -96,13 +96,15 @@ test("skills reject invalid input and duplicates", async () => {
   await agentA.post("/api/skills").send({ name: "Rust", userId: "x" }).expect(400);
 });
 
-test("at most 50 skills can be important, rated 3/5 or higher", async () => {
-  for (let i = 0; i < 49; i++) {
-    await agentB.post("/api/skills").send({ name: `Top ${i}`, rating: 3 + (i % 3), isImportant: true }).expect(201);
+test("at most 55 skills can be important, rated 4/5 or higher", async () => {
+  await agentB.post("/api/skills").send({ name: "Three stars", rating: 3, isImportant: true }).expect(400);
+
+  for (let i = 0; i < 54; i++) {
+    await agentB.post("/api/skills").send({ name: `Top ${i}`, rating: 4 + (i % 2), isImportant: true }).expect(201);
   }
 
-  await agentB.post("/api/skills").send({ name: "Top 49", rating: 5, isImportant: true }).expect(201);
-  await agentB.post("/api/skills").send({ name: "Top 50", rating: 5, isImportant: true }).expect(409);
+  await agentB.post("/api/skills").send({ name: "Top 54", rating: 5, isImportant: true }).expect(201);
+  await agentB.post("/api/skills").send({ name: "Top 55", rating: 5, isImportant: true }).expect(409);
 
   const normal = await agentB.post("/api/skills").send({ name: "Normal", rating: 5 }).expect(201);
   await agentB.patch(`/api/skills/${normal.body.skill._id}`).send({ isImportant: true }).expect(409);
@@ -176,4 +178,68 @@ test("technical and soft skills sort by level until reordered", async () => {
   await agent.patch(`/api/skills/${low}`).send({ skillType: "soft" }).expect(200);
   assert.deepEqual(await names("soft"), ["Talking", "Low"]);
   assert.deepEqual(await names("technical"), ["Mid", "High", "Newer"]);
+});
+
+test("very important skills are rated 5/5, and older important ones are raised to the rules", async () => {
+  const agent = request.agent(app);
+  const userId = new mongoose.Types.ObjectId().toString();
+  await agent.post("/__test/login").send({ userId }).expect(200);
+
+  // 16 important skills rated 4/5: the first 15 become 5/5, the 16th stays 4/5
+  const ids = [];
+  for (let i = 0; i < 16; i++) {
+    ids.push((await agent.post("/api/skills").send({ name: `Skill ${i}`, rating: 4, isImportant: true }).expect(201)).body.skill._id);
+  }
+  let { skills, limits } = (await agent.get("/api/skills").expect(200)).body;
+  assert.deepEqual(limits, { maxSkills: 250, maxImportant: 55, veryImportant: 15 });
+  const ratingOf = (list, id) => list.find((skill) => skill._id === id).rating;
+  assert.ok(ids.slice(0, 15).every((id) => ratingOf(skills, id) === 5));
+  assert.equal(ratingOf(skills, ids[15]), 4);
+
+  // A very important skill can't drop below 5/5 while it's in the top 15
+  const refused = await agent.patch(`/api/skills/${ids[0]}`).send({ rating: 4 }).expect(400);
+  assert.match(refused.body.message, /Very important skills are rated 5\/5/);
+
+  // Moving the 16th into the top 15 rates it 5/5; the one moved out keeps its stars
+  const order = [ids[15], ...ids.slice(0, 15)];
+  ({ skills } = (await agent.put("/api/skills/order").send({ group: "important", skillIds: order }).expect(200)).body);
+  assert.equal(ratingOf(skills, ids[15]), 5);
+  await agent.patch(`/api/skills/${ids[14]}`).send({ rating: 4 }).expect(200);
+
+  // Important skills saved before the rules at 3/5 are raised to 4/5 on load
+  const UserSkill = require("../models/UserSkill");
+  const { runAsUser } = require("../utils/userDatabase");
+  await runAsUser(userId, () => UserSkill.updateOne({ _id: ids[14] }, { $set: { rating: 3 } }));
+  ({ skills } = (await agent.get("/api/skills").expect(200)).body);
+  assert.equal(ratingOf(skills, ids[14]), 4);
+
+  // Marking a skill important with no rating gives it 4/5
+  const plain = (await agent.post("/api/skills").send({ name: "No rating", isImportant: true }).expect(201)).body.skill;
+  assert.equal(plain.rating, 4);
+});
+
+test("skills are chosen for resumes one at a time or a group at once", async () => {
+  const agent = request.agent(app);
+  await agent.post("/__test/login").send({ userId: new mongoose.Types.ObjectId().toString() }).expect(200);
+
+  const add = async (name) => (await agent.post("/api/skills").send({ name, rating: 3 }).expect(201)).body.skill;
+  const go = await add("Go");
+  const rust = await add("Rust");
+  assert.equal(go.onResume, false);
+
+  // One skill; choosing it also undoes an earlier "left off resumes"
+  await agent.patch(`/api/visibility/skills/${go._id}`).send({ showInResume: false }).expect(200);
+  const chosen = (await agent.patch(`/api/skills/${go._id}`).send({ onResume: true }).expect(200)).body.skill;
+  assert.equal(chosen.onResume, true);
+  assert.equal(chosen.showInResume, true);
+  await agent.patch(`/api/skills/${go._id}`).send({ onResume: "yes" }).expect(400);
+
+  // A group at once, only the user's own skills
+  const other = new mongoose.Types.ObjectId().toString();
+  const { body } = await agent.patch("/api/skills/resume").send({ ids: [go._id, rust._id, other], onResume: false }).expect(200);
+  assert.equal(body.updated, 2);
+  const skills = (await agent.get("/api/skills").expect(200)).body.skills;
+  assert.ok(skills.every((skill) => skill.onResume === false));
+  await agent.patch("/api/skills/resume").send({ ids: [], onResume: true }).expect(400);
+  await agent.patch("/api/skills/resume").send({ ids: [go._id] }).expect(400);
 });

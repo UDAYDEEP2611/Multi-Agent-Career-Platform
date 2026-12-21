@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { dateText, initials, paragraphs, rangeText, yearsOfWork } from "../Portfolio/portfolioKit";
+import { ADDABLE, CONTACT_FIELDS, ENTRY_FIELDS, LIST_OF, blankValues, withoutEdits } from "./resumeEdits";
 
 // US resume standard fonts: a template is sans or serif; either way the
 // text uses a standard family (Calibri, else Helvetica or Arial; Garamond,
@@ -12,18 +13,19 @@ const isSerif = (stack = "") => /serif/i.test(stack) && !/sans-serif/i.test(stac
 // Body text 10pt with 3+ years of experience, 11pt early in a career
 const bodySize = (experiences) => (yearsOfWork(experiences) >= 3 ? "10pt" : "11pt");
 
-// A resume shows at most this many key skills
-const KEY_SKILL_LIMIT = 15;
+// The very important skills: the first 15 important ones
+const VERY_IMPORTANT = 15;
 
-// Key skills only (the ones marked important), at most 15; the rest only
-// when asked for. With none marked, the 15 highest rated stand in.
+// A resume's skills: the very important ones (the first 15 important, in
+// the user's order; the Skills page shows them as "Very important") and the
+// ones chosen for resumes; every skill when asked for. With none marked
+// important, the 15 highest rated stand in for the very important ones.
 function resumeSkills(skills, allSkills) {
   if (allSkills) return skills;
-  // The very important skills: the first 15 important ones in the user's
-  // order (the Skills page shows them as "Very important"), else the top rated
-  const key = skills.filter((skill) => skill.isImportant);
-  const chosen = key.length ? key : [...skills].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-  return chosen.slice(0, KEY_SKILL_LIMIT);
+  const important = skills.filter((skill) => skill.isImportant);
+  const key = important.length ? important : [...skills].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const very = new Set(key.slice(0, VERY_IMPORTANT));
+  return skills.filter((skill) => very.has(skill) || skill.onResume);
 }
 
 // How many bullets a job gets: the latest 3 or 4, the others 2 or 3. Short
@@ -121,11 +123,50 @@ function withoutFields(item, section, fields) {
   return blanks.length ? Object.assign({ ...item }, ...blanks.map((id) => blanksFor(id, section))) : item;
 }
 
+// Entries edited by hand on the resume page, for every resume: the edited
+// text replaces the portfolio's. Edited dates are shown as typed, and edited
+// bullets are all shown, in the order given.
+function withEdit(item, edit) {
+  if (!edit) return item;
+  // eslint-disable-next-line no-unused-vars
+  const { dates, added, removed, ...fields } = edit;
+  return {
+    ...item,
+    ...fields,
+    ...(dates !== undefined ? { datesText: dates } : {}),
+    ...(edit.bullets ? { bulletsEdited: true } : {})
+  };
+}
+
+// Entries written on the resume page for one section, newest first
+const addedEntries = (section, edits) => Object.entries(edits)
+  .filter(([key, edit]) => edit.added && key.startsWith(`${section}:`))
+  .map(([key, edit]) => withEdit({
+    id: key.split(":")[1], added: true, start: null, end: null, current: false, date: null, bullets: [], courses: [],
+    // A skill added here is one chosen for the resumes
+    ...(section === "skills" ? { skillType: "technical", rating: 3, isImportant: false, onResume: true } : {})
+  }, edit))
+  .reverse();
+
 function forResume(portfolio, settings) {
   const hidden = new Set(settings?.hiddenEntries || []);
   const fields = new Set(settings?.hiddenFields || []);
-  const data = hidden.size || fields.size
-    ? { ...portfolio, ...Object.fromEntries(Object.entries(ENTRY_SECTIONS).map(([key, section]) => [key, (portfolio[key] || []).filter((item) => !hidden.has(`${section}:${item.id}`)).map((item) => withoutFields(item, section, fields))])) }
+  const edits = settings?.rewrites?.entries || {};
+  // Entries taken off this resume (on the resume page or in its chat), by
+  // section, so they can be brought back
+  const removed = {};
+  const leftOff = (entryKey) => hidden.has(entryKey) || edits[entryKey]?.removed;
+  const entriesOf = (key, section) => {
+    const kept = [];
+    for (const item of [...addedEntries(section, edits), ...(portfolio[key] || [])]) {
+      const entryKey = `${section}:${item.id}`;
+      if (leftOff(entryKey)) (removed[section] ||= []).push(entryKey);
+      else kept.push(item.added ? item : withEdit(withoutFields(item, section, fields), edits[entryKey]));
+    }
+    return kept;
+  };
+  const data = hidden.size || fields.size || Object.keys(edits).length
+    ? { ...portfolio, ...Object.fromEntries(Object.entries(ENTRY_SECTIONS).map(([key, section]) => [key, entriesOf(key, section)])) }
     : portfolio;
   const limited = Object.fromEntries(Object.entries(DATA_KEYS).map(([id, key]) => {
     const count = settings?.limits?.[id];
@@ -134,10 +175,51 @@ function forResume(portfolio, settings) {
   const optional = Object.fromEntries(OPTIONAL.map((id) => [id, settings?.extras?.includes(id) ? data[id] || [] : []]));
   // Parts of the page left off in the chat: "contact:phone", "page:summary"
   const contact = Object.fromEntries(Object.entries(portfolio.contact || {}).map(([key, value]) => [key, fields.has(`contact:${key}`) ? "" : value]));
-  return withRewrites({
-    ...data, ...limited, ...optional, contact,
-    leftOffPage: { summary: fields.has("page:summary"), line: fields.has("page:line"), roles: fields.has("page:roles") }
-  }, settings?.rewrites);
+  // Skills in the order they were dragged into; any not in it keep their place after
+  const skillOrder = settings?.rewrites?.skillOrder || [];
+  const rank = new Map(skillOrder.map((id, index) => [id, index]));
+  const skills = skillOrder.length
+    ? [...(data.skills || [])].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+    : data.skills;
+  return {
+    ...withRewrites({
+      ...data, ...limited, ...optional, contact, skills, skillsOrdered: skillOrder.length > 0,
+      leftOffPage: { summary: fields.has("page:summary"), line: fields.has("page:line"), roles: fields.has("page:roles") }
+    }, settings?.rewrites),
+    // Kept out of the rewording: these are keys, not text
+    removedEntries: removed
+  };
+}
+
+// What one part of the resume shows now (values) and what it shows without
+// the hand edits to it (original), as the edit modal's fields
+const SINGLE_DATE = ["achievements", "certifications", "publications", "patents"];
+function shownValues(data, target) {
+  if (target.section === "summary") return { summary: resumeSummaryOf(data) };
+  if (target.section === "contact") {
+    return Object.fromEntries(CONTACT_FIELDS.map(([field]) => [field, field === "line" ? headerLine(data) || "" : data.contact[field] || ""]));
+  }
+  const list = data[LIST_OF[target.section]] || [];
+  const index = list.findIndex((item) => item.id === target.id);
+  if (index < 0) return null;
+  const item = list[index];
+  const values = Object.fromEntries(ENTRY_FIELDS[target.section].map(([field]) => [
+    field,
+    field === "dates" ? (SINGLE_DATE.includes(target.section) ? dateOf(item) : datesOf(item)) || ""
+      : field === "skillType" ? item.skillType || "technical" : item[field] || ""
+  ]));
+  if (target.section === "experience") values.bullets = item.bulletsEdited ? item.bullets : resumeBullets(item.bullets, index);
+  return values;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function editableValues(portfolio, settings, target) {
+  const values = shownValues(forResume(portfolio, settings), target);
+  if (!values) return null;
+  // Written on the resume page: there is no portfolio original
+  const added = Boolean(settings?.rewrites?.entries?.[`${target.section}:${target.id}`]?.added);
+  const original = added ? blankValues(target.section) : shownValues(forResume(portfolio, withoutEdits(settings, target)), target);
+  return original ? { values, original, added } : null;
 }
 
 // One resume page (US Letter, 816 × 1056 px at 96 dpi), laid out by a design
@@ -176,6 +258,42 @@ const SECTION_ICONS = {
   interests: "bi-heart",
   recommendations: "bi-chat-quote"
 };
+
+// An entry's dates: as typed on the resume page, else from its months
+const datesOf = (item) => item.datesText ?? rangeText(item);
+const dateOf = (item) => item.datesText ?? dateText(item.date);
+
+// A part of the page that opens the edit modal (screen only; links inside
+// still open as links)
+// onMove(-1 | 1): moves it one place with Alt + arrow keys (dragged skills)
+const MOVE_KEYS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+function EditSpot({ as: Tag = "div", className = "", label, hint = "", onEdit, onMove, children, ...rest }) {
+  if (!onEdit) return <Tag className={className || undefined} {...rest}>{children}</Tag>;
+  return (
+    <Tag
+      {...rest}
+      className={`${className} rd-edit-spot`.trim()}
+      role="button"
+      tabIndex={0}
+      title={`Edit ${label}${hint ? ` · ${hint}` : ""}`}
+      onClick={(event) => {
+        if (!event.target.closest("a")) onEdit();
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onEdit();
+        } else if (onMove && event.altKey && MOVE_KEYS[event.key]) {
+          event.preventDefault();
+          onMove(MOVE_KEYS[event.key]);
+        }
+      }}
+    >
+      {children}
+    </Tag>
+  );
+}
 
 // Resume section order, in both columns: summary, skills, experience,
 // education, certifications, then projects
@@ -226,18 +344,18 @@ function Heading({ id, design }) {
   );
 }
 
-function Contact({ contact, inline }) {
+function Contact({ contact, inline, onEdit }) {
   const items = contactItems(contact);
   if (!items.length) return null;
   return (
-    <ul className={`rd-contact ${inline ? "rd-contact-inline" : ""}`}>
+    <EditSpot as="ul" className={`rd-contact ${inline ? "rd-contact-inline" : ""}`} label="your contact details" onEdit={onEdit}>
       {items.map((item) => (
         <li key={item.icon}>
           <i className={`bi ${item.icon}`} aria-hidden="true" />
           {item.href ? <a href={item.href}>{item.text}</a> : <span>{item.text}</span>}
         </li>
       ))}
-    </ul>
+    </EditSpot>
   );
 }
 
@@ -247,7 +365,7 @@ function Avatar({ name, design, big }) {
 }
 
 // A job, degree or project: heading lines, dates, then details
-function Entry({ title, sub, place, dates, children, design }) {
+function Entry({ title, sub, place, dates, children, design, onEdit }) {
   const head = (
     <div className="rd-entry-head">
       <div className="rd-entry-titles">
@@ -263,24 +381,26 @@ function Entry({ title, sub, place, dates, children, design }) {
     </div>
   );
 
+  const label = title || "this entry";
   if (design.entries === "dates") {
     return (
-      <div className="rd-entry rd-entry-dated">
+      <EditSpot className="rd-entry rd-entry-dated" label={label} onEdit={onEdit}>
         <div className="rd-entry-when">{dates}</div>
         <div>{head}{children}</div>
-      </div>
+      </EditSpot>
     );
   }
-  return <div className={`rd-entry ${design.entries === "timeline" ? "rd-entry-timeline" : ""}`}>{head}{children}</div>;
+  return <EditSpot className={`rd-entry ${design.entries === "timeline" ? "rd-entry-timeline" : ""}`} label={label} onEdit={onEdit}>{head}{children}</EditSpot>;
 }
 
-const Bullets = ({ items }) => (items?.length ? <ul className="rd-bullets">{items.map((item) => <li key={item}>{item}</li>)}</ul> : null);
+const Bullets = ({ items }) => (items?.length ? <ul className="rd-bullets">{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : null);
 
 // Skill tags packed into full rows: each row takes the next skill in order,
 // then fills its leftover space with later skills that fit (Python, PySpark,
 // then Generative AI beside them instead of a gap). Measured after layout,
 // and again once the fonts load or the column changes width.
-function PackedTags({ names }) {
+// spotFor(name): one skill's edit and drag props, or nothing
+function PackedTags({ names, spotFor = () => ({}) }) {
   const list = useRef(null);
   const [order, setOrder] = useState(names);
   const key = names.join("\n");
@@ -320,30 +440,94 @@ function PackedTags({ names }) {
   // Until a new list of skills is measured, show it in its own order
   const sameSkills = order.length === names.length && order.every((name) => names.includes(name));
   const shown = sameSkills ? order : names;
-  return <ul className="rd-skills-tags" ref={list}>{shown.map((name) => <li key={name} data-name={name}>{name}</li>)}</ul>;
+  return (
+    <ul className="rd-skills-tags" ref={list}>
+      {shown.map((name) => <EditSpot key={name} as="li" data-name={name} label={name} {...spotFor(name)}>{name}</EditSpot>)}
+    </ul>
+  );
 }
 
-function Skills({ skills, style }) {
+// edit: the page's edit handler maker; each skill opens its own modal and
+// can be dragged onto another to move it there (Alt + arrow keys too).
+// ordered: the skills are in an order the user chose, kept as it is.
+function Skills({ skills, style, ordered, edit = () => undefined }) {
+  // While dragging: the skill picked up and the one it's over (ids)
+  const [drag, setDrag] = useState(null);
   if (!skills.length) return null;
-  const sorted = [...skills.filter((skill) => skill.isImportant), ...skills.filter((skill) => !skill.isImportant)];
+  const sorted = ordered ? skills : [...skills.filter((skill) => skill.isImportant), ...skills.filter((skill) => !skill.isImportant)];
+  const editSkill = (skill) => edit({ section: "skills", id: skill.id });
+
+  // Moves one skill to another's place; the rest shift along
+  const moveTo = (fromId, toIndex) => {
+    const ids = sorted.map((skill) => skill.id);
+    const from = ids.indexOf(fromId);
+    const to = Math.max(0, Math.min(ids.length - 1, toIndex));
+    if (from < 0 || from === to) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, fromId);
+    edit({ section: "skills", reorder: ids })?.();
+  };
+  const spot = (skill) => {
+    const onEdit = editSkill(skill);
+    if (!onEdit) return {};
+    return {
+      onEdit,
+      hint: "drag to move it (or Alt + arrow keys)",
+      onMove: (step) => moveTo(skill.id, sorted.indexOf(skill) + step),
+      draggable: true,
+      "data-drag": drag?.id === skill.id ? "source" : drag?.over === skill.id ? "target" : undefined,
+      onDragStart: (event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", skill.name);
+        setDrag({ id: skill.id, over: null });
+      },
+      onDragOver: (event) => {
+        if (!drag) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        if (drag.over !== skill.id) setDrag({ ...drag, over: skill.id });
+      },
+      onDrop: (event) => {
+        event.preventDefault();
+        if (drag) moveTo(drag.id, sorted.indexOf(skill));
+        setDrag(null);
+      },
+      onDragEnd: () => setDrag(null)
+    };
+  };
+
   if (style === "inline") {
-    const technical = sorted.filter((skill) => skill.skillType !== "soft").map((skill) => skill.name);
-    const soft = sorted.filter((skill) => skill.skillType === "soft").map((skill) => skill.name);
+    const line = (list) => list.map((skill, index) => (
+      <Fragment key={skill.name}>
+        {index > 0 && ", "}
+        <EditSpot as="span" label={skill.name} {...spot(skill)}>{skill.name}</EditSpot>
+      </Fragment>
+    ));
+    const technical = sorted.filter((skill) => skill.skillType !== "soft");
+    const soft = sorted.filter((skill) => skill.skillType === "soft");
     return (
       <div className="rd-skills-inline">
-        {technical.length > 0 && <p><strong>Technical:</strong> {technical.join(", ")}</p>}
-        {soft.length > 0 && <p><strong>Soft skills:</strong> {soft.join(", ")}</p>}
+        {technical.length > 0 && <p><strong>Technical:</strong> {line(technical)}</p>}
+        {soft.length > 0 && <p><strong>Soft skills:</strong> {line(soft)}</p>}
       </div>
     );
   }
-  if (style === "tags") return <PackedTags names={sorted.map((skill) => skill.name)} />;
-  if (style === "boxes") return <div className="rd-skills-boxed"><PackedTags names={sorted.map((skill) => skill.name)} /></div>;
-  if (style === "list") return <ul className="rd-skills-list">{sorted.map((skill) => <li key={skill.name}>{skill.name}</li>)}</ul>;
+  const byName = new Map(sorted.map((skill) => [skill.name, skill]));
+  const spotFor = (name) => (byName.has(name) ? spot(byName.get(name)) : {});
+  if (style === "tags") return <PackedTags names={sorted.map((skill) => skill.name)} spotFor={spotFor} />;
+  if (style === "boxes") return <div className="rd-skills-boxed"><PackedTags names={sorted.map((skill) => skill.name)} spotFor={spotFor} /></div>;
+  if (style === "list") {
+    return (
+      <ul className="rd-skills-list">
+        {sorted.map((skill) => <EditSpot key={skill.name} as="li" label={skill.name} {...spot(skill)}>{skill.name}</EditSpot>)}
+      </ul>
+    );
+  }
   const level = (skill) => Math.max(1, Math.min(5, skill.rating || 3));
   return (
     <ul className={`rd-skills-rated rd-skills-${style}`}>
-      {sorted.slice(0, KEY_SKILL_LIMIT).map((skill) => (
-        <li key={skill.name}>
+      {sorted.map((skill) => (
+        <EditSpot key={skill.name} as="li" label={skill.name} {...spot(skill)}>
           <span className="rd-skill-name">{skill.name}</span>
           {style === "bars" ? (
             <span className="rd-skill-bar" aria-label={`${level(skill)} of 5`}><i style={{ width: `${level(skill) * 20}%` }} /></span>
@@ -352,30 +536,42 @@ function Skills({ skills, style }) {
               {[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= level(skill) ? "is-on" : ""} />)}
             </span>
           )}
-        </li>
+        </EditSpot>
       ))}
     </ul>
   );
 }
 
-// "Add it in the portfolio" hints show on screen only, never in print
-const Empty = ({ what }) => <p className="rd-empty d-print-none">Add your {what} in your portfolio and it appears here.</p>;
+// "Add it in the portfolio" hints show on screen only, never in print; on
+// an editable resume, a button that adds one here instead
+const Empty = ({ what, onAdd }) => (onAdd
+  ? (
+    <button type="button" className="rd-add-empty d-print-none" onClick={onAdd}>
+      <i className="bi bi-plus-lg" aria-hidden="true" /> Add {what}
+    </button>
+  )
+  : <p className="rd-empty d-print-none">Add your {what} in your portfolio and it appears here.</p>);
 
-function sectionBody(id, data, design, inSide) {
+// edit(target): the handler that opens the edit modal for one part of the
+// page, or nothing when the resume isn't editable (thumbnails, print)
+function sectionBody(id, data, design, inSide, edit) {
+  const entry = (section, item) => edit({ section, id: item.id });
   switch (id) {
     case "contact":
-      return <Contact contact={data.contact} />;
+      return <Contact contact={data.contact} onEdit={edit({ section: "contact" })} />;
     case "summary": {
       const summary = resumeSummaryOf(data);
-      return summary ? <p className="rd-text">{summary}</p> : <Empty what="summary" />;
+      return summary
+        ? <EditSpot as="p" className="rd-text" label="the summary" onEdit={edit({ section: "summary" })}>{summary}</EditSpot>
+        : <Empty what="a summary" onAdd={edit({ section: "summary" })} />;
     }
     case "experience":
       return data.experiences.length ? data.experiences.map((job, index) => (
-        <Entry key={job.id} design={inSide ? { ...design, entries: "standard" } : design} title={job.title} sub={job.organization} place={job.location} dates={rangeText(job)}>
+        <Entry key={job.id} design={inSide ? { ...design, entries: "standard" } : design} title={job.title} sub={job.organization} place={job.location} dates={datesOf(job)} onEdit={entry("experience", job)}>
           {job.summary && index === 0 && <p className="rd-text">{job.summary}</p>}
-          <Bullets items={resumeBullets(job.bullets, index)} />
+          <Bullets items={job.bulletsEdited ? job.bullets : resumeBullets(job.bullets, index)} />
         </Entry>
-      )) : <Empty what="experience" />;
+      )) : <Empty what="experience" onAdd={edit({ section: "experience", add: true })} />;
     case "education":
       return data.educations.length ? data.educations.map((school) => (
         <Entry
@@ -384,19 +580,22 @@ function sectionBody(id, data, design, inSide) {
           title={[school.degree, school.fieldOfStudy].filter(Boolean).join(" in ") || school.institution}
           sub={school.degree || school.fieldOfStudy ? school.institution : ""}
           place={inSide ? "" : school.location}
-          dates={rangeText(school)}
+          dates={datesOf(school)}
+          onEdit={entry("education", school)}
         >
           {school.grade && <p className="rd-text rd-small">Grade: {school.grade}</p>}
         </Entry>
-      )) : <Empty what="education" />;
+      )) : <Empty what="education" onAdd={edit({ section: "education", add: true })} />;
     case "projects":
+      if (!data.projects.length) return <Empty what="a project" onAdd={edit({ section: "projects", add: true })} />;
       return data.projects.map((project) => (
         <Entry
           key={project.id}
           design={inSide ? { ...design, entries: "standard" } : design}
           title={project.title}
           sub={inSide ? "" : [project.role, project.source].filter(Boolean).join(" · ")}
-          dates={inSide ? "" : rangeText(project)}
+          dates={inSide ? "" : datesOf(project)}
+          onEdit={entry("projects", project)}
         >
           {(inSide ? sideProjectSentence(project) : projectSentence(project)) && (
             <p className={`rd-text rd-project-text ${inSide ? "rd-project-side" : ""}`}>{inSide ? sideProjectSentence(project) : projectSentence(project)}</p>
@@ -404,27 +603,27 @@ function sectionBody(id, data, design, inSide) {
         </Entry>
       ));
     case "skills": {
-      if (!data.skills.length) return <Empty what="skills" />;
+      if (!data.skills.length) return <Empty what="skills" onAdd={edit({ section: "skills", add: true })} />;
       const noneMarked = !design.allSkills && !data.skills.some((skill) => skill.isImportant);
       return (
         <>
           {/* Across the page, skills sit in a grid of boxes */}
-          <Skills skills={resumeSkills(data.skills, design.allSkills)} style={design.skillStyle || (inSide ? design.skills : "tags")} />
+          <Skills skills={resumeSkills(data.skills, design.allSkills)} style={design.skillStyle || (inSide ? design.skills : "tags")} ordered={data.skillsOrdered} edit={edit} />
           {noneMarked && <p className="rd-empty d-print-none mt-2">Showing your highest-rated skills. Mark your key skills on the Skills page to choose them.</p>}
         </>
       );
     }
     case "achievements":
       return data.achievements.map((item) => (
-        <div key={item.id} className="rd-mini">
+        <EditSpot key={item.id} className="rd-mini" label={item.title} onEdit={entry("achievements", item)}>
           <h3 className="rd-mini-title"><i className="bi bi-award" aria-hidden="true" /> {item.title}</h3>
-          {(item.subtitle || item.date) && <p className="rd-mini-sub">{[item.subtitle, dateText(item.date)].filter(Boolean).join(" · ")}</p>}
+          {(item.subtitle || dateOf(item)) && <p className="rd-mini-sub">{[item.subtitle, dateOf(item)].filter(Boolean).join(" · ")}</p>}
           {item.description && !inSide && <p className="rd-text">{item.description}</p>}
-        </div>
+        </EditSpot>
       ));
     case "volunteering":
       return data.volunteering.map((item) => (
-        <Entry key={item.id} design={design} title={item.title} sub={item.subtitle} dates={rangeText(item)}>
+        <Entry key={item.id} design={design} title={item.title} sub={item.subtitle} dates={datesOf(item)} onEdit={entry("volunteering", item)}>
           {item.description && <p className="rd-text">{item.description}</p>}
         </Entry>
       ));
@@ -438,27 +637,31 @@ function sectionBody(id, data, design, inSide) {
         </div>
       ));
     case "interests":
-      return <ul className="rd-skills-tags rd-interests">{data.interests.map((item) => <li key={item.id}>{item.title}</li>)}</ul>;
+      return (
+        <ul className="rd-skills-tags rd-interests">
+          {data.interests.map((item) => <EditSpot key={item.id} as="li" label={item.title} onEdit={entry("interests", item)}>{item.title}</EditSpot>)}
+        </ul>
+      );
     default: {
       // certifications, publications, patents: title, subtitle, date. The
       // main column has the width for one line each: "Title – Issuer · 2024"
       const items = data[id] || [];
       if (!inSide) {
         return items.map((item) => {
-          const detail = [item.subtitle, dateText(item.date)].filter(Boolean).join(" · ");
+          const detail = [item.subtitle, dateOf(item)].filter(Boolean).join(" · ");
           return (
-            <p key={item.id} className="rd-mini rd-mini-line">
+            <EditSpot key={item.id} as="p" className="rd-mini rd-mini-line" label={item.title} onEdit={entry(id, item)}>
               <strong className="rd-mini-title">{item.title}</strong>
               {detail && <span className="rd-mini-sub"> – {detail}</span>}
-            </p>
+            </EditSpot>
           );
         });
       }
       return items.map((item) => (
-        <div key={item.id} className="rd-mini">
+        <EditSpot key={item.id} className="rd-mini" label={item.title} onEdit={entry(id, item)}>
           <h3 className="rd-mini-title">{item.title}</h3>
-          {(item.subtitle || item.date) && <p className="rd-mini-sub">{[item.subtitle, dateText(item.date)].filter(Boolean).join(" · ")}</p>}
-        </div>
+          {(item.subtitle || dateOf(item)) && <p className="rd-mini-sub">{[item.subtitle, dateOf(item)].filter(Boolean).join(" · ")}</p>}
+        </EditSpot>
       ));
     }
   }
@@ -474,12 +677,38 @@ function hasContent(id, data) {
   return (data[id] || []).length > 0;
 }
 
-function Section({ id, data, design, inSide }) {
-  if (!hasContent(id, data)) return null;
+// On an editable resume, an empty Projects section (to add one) or one whose
+// entries were all removed (to bring them back) shows on screen only
+const editOnly = (id, data) => (id === "projects" || data.removedEntries?.[id]?.length > 0) && !hasContent(id, data);
+
+function Section({ id, data, design, inSide, edit }) {
+  const screenOnly = Boolean(edit({})) && editOnly(id, data);
+  if (!hasContent(id, data) && !screenOnly) return null;
+  const removed = data.removedEntries?.[id] || [];
+  const onAdd = ADDABLE.includes(id) && edit({ section: id, add: true });
+  const onBringBack = removed.length > 0 && edit({ section: id, bringBack: removed });
+  const onResetOrder = id === "skills" && data.skillsOrdered && edit({ section: "skills", reorder: null });
   return (
-    <section className={`rd-section rd-section-${id}`}>
+    <section className={`rd-section rd-section-${id} ${screenOnly ? "d-print-none" : ""}`.trim()}>
       <Heading id={id} design={design} />
-      {sectionBody(id, data, design, inSide)}
+      {onAdd && (
+        <button type="button" className="rd-add d-print-none" onClick={onAdd} title={`Add to ${SECTION_TITLES[id]}`}>
+          <i className="bi bi-plus-lg" aria-hidden="true" /> Add
+        </button>
+      )}
+      {sectionBody(id, data, design, inSide, edit)}
+      {onBringBack && (
+        <p className="rd-removed d-print-none">
+          {removed.length} removed from this resume.{" "}
+          <button type="button" onClick={onBringBack}>Bring back</button>
+        </p>
+      )}
+      {onResetOrder && (
+        <p className="rd-removed d-print-none">
+          In your own order.{" "}
+          <button type="button" onClick={onResetOrder}>Reset order</button>
+        </p>
+      )}
     </section>
   );
 }
@@ -495,13 +724,13 @@ function nameCap(name, width) {
 // Under the name: the role being targeted, else the headline
 const headerLine = (data) => (data.leftOffPage?.line ? "" : data.rewrittenLine || (data.leftOffPage?.roles ? "" : String(data.openTo?.roleTargeting || "").trim()) || data.headline);
 
-function NameBlock({ data, width = 700 }) {
+function NameBlock({ data, width = 700, onEdit }) {
   const line = headerLine(data);
   return (
-    <div className="rd-nameblock">
+    <EditSpot className="rd-nameblock" label="your name and headline" onEdit={onEdit}>
       <h1 className="rd-name" style={{ "--rd-name-max": nameCap(data.contact.name, width) }}>{data.contact.name}</h1>
       {line && <p className="rd-headline">{line}</p>}
-    </div>
+    </EditSpot>
   );
 }
 
@@ -525,8 +754,11 @@ const tweakStyle = ({ margin, gutter, text, spacing }) => ({
 
 // settings: what the resume includes (useResumeSettings): how many of each
 // section, which optional sections, and every skill or the key ones
-export default function ResumeDocument({ data: portfolio, design: baseDesign, accent, settings }) {
+// onEdit(target): makes parts of the page open the edit modal (ResumeView)
+export default function ResumeDocument({ data: portfolio, design: baseDesign, accent, settings, onEdit }) {
   const data = forResume(portfolio, settings);
+  const edit = (target) => onEdit && (() => onEdit(target));
+  const editContact = edit({ section: "contact" });
   const tweaks = settings?.tweaks || {};
   const design = settings?.allSkills || settings?.skillStyle || settings?.rewrites?.titles || tweaks.sideShift
     ? {
@@ -554,7 +786,7 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
   const columns = settings?.columns || {};
   const asksSide = (id) => columns[id] === "side" || columns[id] === design.layout;
   const baseSideIds = hasSide
-    ? inOrder(new Set([...design.side.filter((id) => !columns[id] || asksSide(id)), ...Object.keys(columns).filter(asksSide)]), settings?.order).filter((id) => hasContent(id, data))
+    ? inOrder(new Set([...design.side.filter((id) => !columns[id] || asksSide(id)), ...Object.keys(columns).filter(asksSide)]), settings?.order).filter((id) => hasContent(id, data) || (onEdit && editOnly(id, data)))
     : [];
   const baseMainIds = inOrder(MAIN_ORDER, settings?.order).filter((id) => !baseSideIds.includes(id) && (hasSide || id !== "contact"));
 
@@ -639,16 +871,16 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
         return (
           <header className={`rd-header rd-header-${design.header}`}>
             {avatarInHeader && <Avatar name={data.contact.name} design={design} />}
-            <NameBlock data={data} width={nameWidth} />
-            {headerContact && <Contact contact={data.contact} inline />}
+            <NameBlock data={data} width={nameWidth} onEdit={editContact} />
+            {headerContact && <Contact contact={data.contact} inline onEdit={editContact} />}
           </header>
         );
       case "centered":
       case "boxed":
         return (
           <header className={`rd-header rd-header-${design.header}`}>
-            <NameBlock data={data} width={nameWidth} />
-            {headerContact && <Contact contact={data.contact} inline />}
+            <NameBlock data={data} width={nameWidth} onEdit={editContact} />
+            {headerContact && <Contact contact={data.contact} inline onEdit={editContact} />}
           </header>
         );
       case "split":
@@ -656,8 +888,8 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
         return (
           <header className={`rd-header rd-header-${design.header} ${design.headerDark ? "is-dark" : ""} ${design.avatarRight ? "avatar-right" : ""}`}>
             {avatarInHeader && <Avatar name={data.contact.name} design={design} />}
-            <NameBlock data={data} width={nameWidth} />
-            {headerContact && <Contact contact={data.contact} inline={design.header === "bar"} />}
+            <NameBlock data={data} width={nameWidth} onEdit={editContact} />
+            {headerContact && <Contact contact={data.contact} inline={design.header === "bar"} onEdit={editContact} />}
           </header>
         );
       case "side":
@@ -666,8 +898,8 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
         return (
           <header className={`rd-header rd-header-plain ${design.avatarRight ? "avatar-right" : ""}`}>
             {avatarInHeader && <Avatar name={data.contact.name} design={design} />}
-            <NameBlock data={data} width={nameWidth} />
-            {headerContact && <Contact contact={data.contact} inline />}
+            <NameBlock data={data} width={nameWidth} onEdit={editContact} />
+            {headerContact && <Contact contact={data.contact} inline onEdit={editContact} />}
           </header>
         );
     }
@@ -681,10 +913,10 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
       {(design.header === "side" || design.avatarInSide) && (
         <div className="rd-side-top">
           {design.avatar !== "none" && <Avatar name={data.contact.name} design={design} big={design.bigAvatar} />}
-          {design.header === "side" && <NameBlock data={data} width={816 * (design.sideWidth || 32) / 100 - 52} />}
+          {design.header === "side" && <NameBlock data={data} width={816 * (design.sideWidth || 32) / 100 - 52} onEdit={editContact} />}
         </div>
       )}
-      {sideIds.map((id) => <Section key={id} id={id} data={data} design={design} inSide />)}
+      {sideIds.map((id) => <Section key={id} id={id} data={data} design={design} inSide edit={edit} />)}
     </aside>
   );
 
@@ -692,7 +924,7 @@ export default function ResumeDocument({ data: portfolio, design: baseDesign, ac
     <main className="rd-main">
       {!headerAcross && header}
       {mainIds.map((id) => (
-        <Fragment key={id}><Section id={id} data={data} design={design} /></Fragment>
+        <Fragment key={id}><Section id={id} data={data} design={design} edit={edit} /></Fragment>
       ))}
     </main>
   );

@@ -73,10 +73,8 @@ function Subscribe() {
   };
 
   return (
-    <div>
-      <h2 className="uuv-footer-heading"><span aria-hidden="true">//</span>Subscribe</h2>
-      <p className="uuv-footer-subscribe-title">Want to know more?</p>
-      <p className="uuv-footer-subscribe-text">Subscribe with your email to hear about what's new.</p>
+    <div className="uuv-footer-updates">
+      <p className="uuv-footer-updates-label">News by email</p>
       <form className="uuv-footer-subscribe" onSubmit={handleSubmit}>
         <i className="bi bi-envelope uuv-footer-subscribe-icon" aria-hidden="true"></i>
         <label htmlFor="footer-email" className="visually-hidden">Your email address</label>
@@ -109,13 +107,62 @@ function Subscribe() {
   );
 }
 
+// A few facts from the Services page, so both always agree
+const STATS = SERVICES.slice(0, 4).map((service) => service.stat);
+
+function BrandColumn() {
+  return (
+    <div className="uuv-footer-about">
+      <Link to="/" className="uuv-footer-brand">
+        <img src={publicUrl("logo-icon.png")} alt="" width="44" height="44" />
+        <span>
+          UltraUnityVerse
+          <small>Your Career, Unified</small>
+        </span>
+      </Link>
+      <p className="uuv-footer-about-text">
+        A multi-agent AI career platform. Record your career once, then turn it
+        into portfolio websites, tailored resumes and evidence-backed job
+        matches, with AI agents that help but never make up facts.
+      </p>
+      <ul className="uuv-footer-stats">
+        {STATS.map(([value, label]) => (
+          <li key={label}><strong>{value}</strong>{label}</li>
+        ))}
+      </ul>
+      <nav aria-label="Company" className="uuv-footer-company">
+        {COMPANY_LINKS.map(([label, to, icon]) => (
+          <Link key={label} to={to} className="uuv-footer-company-link">
+            <i className={`bi ${icon}`} aria-hidden="true"></i>{label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function ContactColumn() {
+  return (
+    <div className="uuv-footer-contact">
+      <h2 className="uuv-footer-heading"><span aria-hidden="true">//</span>Contact Us</h2>
+      <p className="uuv-footer-contact-text">Questions, setup help or feedback, big or small.</p>
+      <p className="uuv-footer-reply">
+        <i className="bi bi-clock-history" aria-hidden="true"></i>
+        <span>Reply within <strong>24 hours</strong></span>
+      </p>
+      {STATIC_SITE && !DEMO_FORMS ? <TryIt /> : <Subscribe />}
+      <Link to="/contact" className="uuv-footer-contact-link">
+        Write to us<i className="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
+      </Link>
+    </div>
+  );
+}
+
 // In a GitHub Pages build with nowhere to keep sign-ups
 function TryIt() {
   return (
-    <div>
-      <h2 className="uuv-footer-heading"><span aria-hidden="true">//</span>Try it</h2>
-      <p className="uuv-footer-subscribe-title">See it in action.</p>
-      <p className="uuv-footer-subscribe-text">Open a demo account and try the AI agents, resume designs and JobPilot. No sign-up needed.</p>
+    <div className="uuv-footer-updates">
+      <p className="uuv-footer-updates-label">No sign-up needed.</p>
       <div className="uuv-footer-try">
         <Link to="/login" className="btn uuv-signup-btn btn-sm px-3">
           <i className="bi bi-play-fill me-1" aria-hidden="true"></i>Try the demo
@@ -131,14 +178,6 @@ export default function Footer() {
   return (
     <footer className="uuv-footer d-print-none" data-bs-theme="dark">
       <div className="uuv-footer-inner">
-        <div className="uuv-footer-top uuv-footer-row">
-          <Link to="/" className="uuv-footer-brand">
-            <img src={publicUrl("logo-icon.png")} alt="" width="36" height="36" />
-            UltraUnityVerse
-          </Link>
-          <p className="uuv-footer-slogan">Your Career, Unified</p>
-        </div>
-
         <div className="uuv-footer-hero uuv-footer-row">
           <div>
             <p className="uuv-footer-title h1">Start your journey with us.</p>
@@ -180,10 +219,10 @@ export default function Footer() {
         </div>
 
         <div className="uuv-footer-links uuv-footer-row">
+          <BrandColumn />
           <LinkColumn title="Services" links={SERVICE_LINKS} />
           <LinkColumn title="Tools" links={TOOL_LINKS} />
-          <LinkColumn title="Company" links={COMPANY_LINKS} />
-          {STATIC_SITE && !DEMO_FORMS ? <TryIt /> : <Subscribe />}
+          <ContactColumn />
         </div>
 
         <div className="uuv-footer-bottom">

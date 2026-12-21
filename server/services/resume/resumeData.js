@@ -253,6 +253,8 @@ async function gatherResumeData(userId, account, { audience } = {}) {
       skillType: skill.skillType,
       rating: skill.rating,
       isImportant: Boolean(skill.isImportant),
+      // Chosen for the resumes (very important skills are on them anyway)
+      onResume: Boolean(skill.onResume),
       sortOrder: skill.sortOrder
     }))
     .sort((a, b) =>

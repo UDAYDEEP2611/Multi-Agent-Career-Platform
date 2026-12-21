@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Alert, Spinner } from "react-bootstrap";
 
-import ResumeDocument from "./ResumeDocument";
+import ResumeDocument, { editableValues } from "./ResumeDocument";
+import ResumeEditModal from "./ResumeEditModal";
+import { blankValues, bringBackChanges, newEntryId, skillOrderChange, withChange } from "./resumeEdits";
 import HeroSummaryPanel from "../Portfolio/HeroSummaryPanel";
 import useResumeSettings, { settingsFor } from "./useResumeSettings";
 import ResumeChat from "./ResumeChat";
@@ -68,6 +70,10 @@ export default function ResumeView() {
   const allSkills = settings.allSkills;
   const [chatOpen, setChatOpen] = useState(false);
   const [editingSummary, setEditingSummary] = useState(false);
+  // The part of the resume open in the edit modal ({ target, start }), and
+  // its unsaved change, shown on the page while typing
+  const [editing, setEditing] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [showLocation, setShowLocation] = useShowLocation();
   // The colour is saved with this resume's settings; older picks were kept in this browser
   const [localAccent, setLocalAccent] = useAccent(designId);
@@ -96,6 +102,35 @@ export default function ResumeView() {
 
   if (!design) return <Navigate to="/dashboard/resumes" replace />;
 
+  const shownData = status === "ready" ? withLocation(data, showLocation) : null;
+  const shownSettings = preview ? withChange(settings, preview) : settings;
+  // target: a part to edit, { section, add: true } for a new entry,
+  // { section, bringBack: [keys] } for entries removed from this resume, or
+  // { section: "skills", reorder: [ids] | null } for skills dragged into a new order
+  const openEditor = (target) => {
+    if ("reorder" in target) {
+      // Shown at once; saved for every resume design
+      const change = skillOrderChange(target.reorder);
+      setPreview(change);
+      updateSettings(change).catch(() => {}).finally(() => setPreview(null));
+      return;
+    }
+    if (target.bringBack) {
+      // Back on this resume (removing is per resume)
+      bringBackChanges(target.bringBack, settings, designId)
+        .reduce((saved, change) => saved.then(() => updateSettings(change)), Promise.resolve())
+        .catch(() => {});
+      return;
+    }
+    if (target.add) {
+      const values = blankValues(target.section);
+      setEditing({ target: { section: target.section, id: newEntryId(), added: true, isNew: true }, start: { values, original: values } });
+      return;
+    }
+    const start = editableValues(shownData, settings, target);
+    if (start) setEditing({ target: { ...target, added: start.added }, start });
+  };
+
   // US guidance: 1 page early in a career, up to 2 with experience
   const pages = Math.max(1, Math.ceil(paperHeight / 1056 - 0.02));
   const experienced = status === "ready" && yearsOfWork(data.experiences) >= 3;
@@ -114,7 +149,7 @@ export default function ResumeView() {
         // The scaled page keeps its real height in the layout
         <div style={{ height: paperHeight * scale }}>
           <div className="rd-paper" ref={paperRef} style={scale < 1 ? { transform: `scale(${scale})`, transformOrigin: "top left", marginLeft: 0 } : undefined}>
-            <ResumeDocument data={withLocation(data, showLocation)} design={design} accent={accent} settings={settings} />
+            <ResumeDocument data={shownData} design={design} accent={accent} settings={shownSettings} onEdit={openEditor} />
             {/* Where each printed page ends (screen only) */}
             {Array.from({ length: pages - 1 }, (_, index) => (
               <div key={index} className="rd-page-break d-print-none" style={{ top: (index + 1) * 1056 }} aria-hidden="true">
@@ -179,7 +214,7 @@ export default function ResumeView() {
           className={`pf-switcher-btn ${allSkills ? "is-on" : ""}`}
           onClick={() => updateSettings({ designId, allSkills: !allSkills }).catch(() => {})}
           aria-pressed={allSkills}
-          title={allSkills ? "This resume shows every skill. Click to show only your key skills (up to 15)" : "This resume shows your key skills (up to 15). Click to add the rest"}
+          title={allSkills ? "This resume shows every skill. Click to show only your key skills: your very important skills and the ones chosen for resumes" : "This resume shows your key skills: your very important skills (top 15) and the ones chosen for resumes. Click to show every skill"}
         >
           <i className="bi bi-lightning-charge" aria-hidden="true" /><span className="d-none d-md-inline">{allSkills ? "All skills" : "Key skills"}</span>
         </button>
@@ -218,6 +253,21 @@ export default function ResumeView() {
         onSettings={setAllSettings}
         onShowEntry={(key) => updateSettings({ designId, showEntries: [key] }).catch(() => {})}
       />
+
+      {editing && (
+        <ResumeEditModal
+          target={editing.target}
+          start={editing.start}
+          designId={designId}
+          onPreview={setPreview}
+          // Saved for every resume design (the shared settings)
+          onSave={async (change) => {
+            await updateSettings(change);
+            setPreview(null);
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       {status === "ready" && (
         <HeroSummaryPanel

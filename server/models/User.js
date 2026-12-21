@@ -80,6 +80,18 @@ const userSchema = new mongoose.Schema(
     isDisabled: {
       type: Boolean,
       default: false
+    },
+
+    // A guest account has no password and is deleted, with all its data,
+    // at expiresAt or when it signs out (see utils/guestAccounts.js)
+    isGuest: {
+      type: Boolean,
+      default: false
+    },
+
+    expiresAt: {
+      type: Date,
+      default: null
     }
   },
   {

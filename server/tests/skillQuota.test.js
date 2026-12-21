@@ -61,8 +61,8 @@ test("counters follow create, promote, demote, rename and delete", async () => {
   await agent.patch(`/api/skills/${a._id}`).send({ isImportant: true }).expect(200);
   assert.equal((await quotaOf(userId)).importantSkills, 2);
 
-  // Lowering an important skill below 3/5 is refused
-  await agent.patch(`/api/skills/${a._id}`).send({ rating: 2 }).expect(400);
+  // Lowering an important skill below 4/5 is refused
+  await agent.patch(`/api/skills/${a._id}`).send({ rating: 3 }).expect(400);
 
   // Demote and rename together
   const renamed = await agent.patch(`/api/skills/${a._id}`)
@@ -80,16 +80,16 @@ test("counters follow create, promote, demote, rename and delete", async () => {
   assert.deepEqual({ total: quota.totalSkills, important: quota.importantSkills }, await actual(userId));
 });
 
-test("simultaneous creates never pass 120 skills", async () => {
+test("simultaneous creates never pass 250 skills", async () => {
   const { agent, userId } = await newUser();
 
   await runAsUser(userId, () => UserSkill.insertMany(
-    Array.from({ length: 110 }, (_, i) => ({
+    Array.from({ length: 240 }, (_, i) => ({
       userId, name: `Existing ${i}`, normalizedName: `existing ${i}`, rating: 3
     }))
   ));
 
-  // The counter is created from the existing 110 skills
+  // The counter is created from the existing 240 skills
   const responses = await Promise.all(
     Array.from({ length: 25 }, (_, i) =>
       agent.post("/api/skills").send({ name: `Burst ${i}` })
@@ -98,16 +98,16 @@ test("simultaneous creates never pass 120 skills", async () => {
 
   assert.equal(responses.filter((r) => r.status === 201).length, 10);
   assert.equal(responses.filter((r) => r.status === 409).length, 15);
-  assert.match(responses.find((r) => r.status === 409).body.message, /up to 120/);
-  assert.equal((await actual(userId)).total, 120);
-  assert.equal((await quotaOf(userId)).totalSkills, 120);
+  assert.match(responses.find((r) => r.status === 409).body.message, /up to 250/);
+  assert.equal((await actual(userId)).total, 250);
+  assert.equal((await quotaOf(userId)).totalSkills, 250);
 });
 
-test("simultaneous promotions never pass 50 important skills", async () => {
+test("simultaneous promotions never pass 55 important skills", async () => {
   const { agent, userId } = await newUser();
 
   const ids = [];
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 60; i++) {
     ids.push((await agent.post("/api/skills").send({ name: `Skill ${i}`, rating: 5 }).expect(201)).body.skill._id);
   }
 
@@ -115,9 +115,9 @@ test("simultaneous promotions never pass 50 important skills", async () => {
     ids.map((id) => agent.patch(`/api/skills/${id}`).send({ isImportant: true }))
   );
 
-  assert.equal(responses.filter((r) => r.status === 200).length, 50);
-  assert.equal((await actual(userId)).important, 50);
-  assert.equal((await quotaOf(userId)).importantSkills, 50);
+  assert.equal(responses.filter((r) => r.status === 200).length, 55);
+  assert.equal((await actual(userId)).important, 55);
+  assert.equal((await quotaOf(userId)).importantSkills, 55);
 
   // Simultaneous creates of important skills are also capped
   const creates = await Promise.all(

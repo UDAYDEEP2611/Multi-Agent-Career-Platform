@@ -39,7 +39,8 @@ export default function DemoJobPicker({ file, onFile, onPreview, onJob }) {
         <Form.Label className="small fw-semibold">Try a sample job</Form.Label>
         <Form.Select defaultValue="" onChange={(event) => event.target.value && onJob(event.target.value)}>
           <option value="">Choose one, or paste your own</option>
-          {(jobs[account] || []).map((job) => <option key={job.label} value={job.description}>{job.label}</option>)}
+          {/* A guest gets every sample job */}
+          {(jobs[account] || Object.values(jobs).flat()).map((job) => <option key={job.label} value={job.description}>{job.label}</option>)}
         </Form.Select>
       </Form.Group>
     </>

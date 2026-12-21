@@ -236,7 +236,7 @@ export default function ResumeSelector({ sources, selection, onChange }) {
         {sources.skills.length ? (
           <>
             <p className="small text-muted">
-              {selection.skillIds.length} of {sources.skills.length} selected. Pick the skills that fit the job; 10–25 is a good range.
+              {selection.skillIds.length} of {sources.skills.length} selected. Your very important skills (the top 15 on the Skills page) and the ones you chose for resumes are ticked to start; add others that fit the job. 10–25 is a good range.
             </p>
             <SkillPicker skills={sources.skills} selection={selection} onChange={onChange} />
           </>

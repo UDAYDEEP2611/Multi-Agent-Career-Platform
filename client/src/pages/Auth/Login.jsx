@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { loginUser } from "../../api/authApi";
 import GoogleSignIn from "./GoogleSignIn";
+import GuestSignIn from "./GuestSignIn";
 import { publicUrl } from "../../staticSite";
 
 export default function Login() {
@@ -15,7 +16,9 @@ export default function Login() {
     ? "Account created. Sign in to continue."
     : state?.passwordReset
       ? "Your password has been reset. Sign in with your new password."
-      : "";
+      : state?.guestEnded
+        ? "Your guest account has ended, and its data was deleted."
+        : "";
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -122,6 +125,8 @@ export default function Login() {
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          <GuestSignIn />
         </div>
       </div>
     </main>

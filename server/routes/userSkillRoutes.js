@@ -20,7 +20,8 @@ const {
   updateSkill,
   deleteSkill,
   reorderSkills,
-  checkSkill
+  checkSkill,
+  setOnResume
 } = require("../controllers/userSkillController");
 
 router.use(requireAuth);
@@ -29,6 +30,7 @@ router.get("/", getSkills);
 router.post("/", createSkill);
 router.post("/check", checkLimiter, checkSkill);
 router.put("/order", reorderSkills);
+router.patch("/resume", setOnResume);
 router.patch("/:skillId", updateSkill);
 router.delete("/:skillId", deleteSkill);
 

@@ -6,6 +6,7 @@ import { fitRequest, fitScore, fitsLines, measureSummary } from "./summaryLines"
 import JobMatchCard from "./JobMatchCard";
 import ResumeSelector from "./ResumeSelector";
 import ResumePreview from "./ResumePreview";
+import ResumeEditModal from "./ResumeEditModal";
 import AtsReport from "./AtsReport";
 import TemplatePicker from "./TemplatePicker";
 import { EXTRA_SECTIONS, RESUME_MARGIN, templateById } from "./resumeTemplates";
@@ -57,8 +58,21 @@ const yearsOfExperience = (experience) => {
   return starts.length ? new Date().getFullYear() - Math.min(...starts) : 0;
 };
 
-// Main sections on with everything chosen; added sections start off, with
-// all their items chosen for when they're switched on
+// The skills a resume starts with, like the resume designs show: the very
+// important ones (the first 15 important; the sources come in the user's
+// order) and the ones chosen for resumes. With none marked important, the
+// 15 highest rated stand in for the very important ones.
+const VERY_IMPORTANT = 15;
+const keySkillIds = (skills) => {
+  const important = skills.filter((item) => item.isImportant);
+  const key = important.length ? important : [...skills].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const very = new Set(key.slice(0, VERY_IMPORTANT));
+  return skills.filter((item) => very.has(item) || item.onResume).map((item) => item.id);
+};
+
+// Main sections on with everything chosen (skills: the very important ones);
+// added sections start off, with all their items chosen for when they're
+// switched on
 const selectAll = (sources) => ({
   sections: {
     summary: true, experience: true, education: true, projects: true, skills: true,
@@ -67,7 +81,7 @@ const selectAll = (sources) => ({
   experienceIds: sources.experiences.map((item) => item.id),
   educationIds: sources.educations.map((item) => item.id),
   projectIds: sources.projects.map((item) => item.id),
-  skillIds: sources.skills.map((item) => item.id),
+  skillIds: keySkillIds(sources.skills),
   ...Object.fromEntries(EXTRA_SECTIONS.map(({ key, idsKey }) => [idsKey, (sources[key] || []).map((item) => item.id)]))
 });
 
@@ -101,6 +115,8 @@ export default function Resume() {
   const [templateId, setTemplateId] = useState(() => remembered("resume.template", "technical"));
   const [order, setOrder] = useState(() => remembered("resume.order", "default"));
   const [pages, setPages] = useState(1);
+  // The part of the resume open in the edit modal: { target, before }
+  const [editing, setEditing] = useState(null);
   const [matchWeights, setMatchWeights] = useState({});
   const [matchDirty, setMatchDirty] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
@@ -405,7 +421,7 @@ export default function Resume() {
         )}
 
         <p className="small text-muted resume-no-print">
-          <i className="bi bi-pencil me-1" />Click any summary or bullet point to edit it. Always read AI-written text before you send it.
+          <i className="bi bi-pencil me-1" />Click any part of the resume to edit it; your changes show as you type. Always read AI-written text before you send it.
         </p>
 
         {summaryFit && (
@@ -424,9 +440,17 @@ export default function Resume() {
                 template={templateById(templateId)}
                 order={order}
                 margin={RESUME_MARGIN.value}
-                onChange={editResume}
+                onEdit={(target) => setEditing({ target, before: result.resume })}
               />
             </ResumePage>
+            {editing && (
+              <ResumeEditModal
+                editing={editing}
+                resume={result.resume}
+                onChange={editResume}
+                onClose={() => setEditing(null)}
+              />
+            )}
           </Col>
           <Col lg={4}>
             <div className="resume-side">

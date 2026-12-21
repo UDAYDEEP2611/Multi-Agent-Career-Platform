@@ -11,3 +11,7 @@ const api = axios.create({
 // flags: { showInPortfolio?, showInResume? }
 export const updateVisibility = (section, id, flags) =>
   api.patch(`/${section}/${id}`, flags);
+
+// The same for several entries of one section at once
+export const updateManyVisibility = (section, ids, flags) =>
+  api.patch(`/${section}`, { ids, ...flags });

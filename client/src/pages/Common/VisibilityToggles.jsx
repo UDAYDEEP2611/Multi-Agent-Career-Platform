@@ -11,8 +11,9 @@ const SWITCHES = [
 
 // Two switches on an entry: show it on the portfolio, show it on resumes.
 // Saved straight away; a failed save slides back. Entries saved before these
-// existed have no value, which means shown.
-export default function VisibilityToggles({ section, item, className = "" }) {
+// existed have no value, which means shown. only: the switches to show
+// (skills choose their resumes another way, see SkillModal).
+export default function VisibilityToggles({ section, item, className = "", only = null }) {
   const [flags, setFlags] = useState({
     showInPortfolio: item.showInPortfolio !== false,
     showInResume: item.showInResume !== false
@@ -38,7 +39,7 @@ export default function VisibilityToggles({ section, item, className = "" }) {
 
   return (
     <div className={`vis-toggles ${className}`} role="group" aria-label="Where this entry shows">
-      {SWITCHES.map(({ key, label, icon, on, off }) => (
+      {SWITCHES.filter(({ key }) => !only || only.includes(key)).map(({ key, label, icon, on, off }) => (
         <button
           key={key}
           type="button"

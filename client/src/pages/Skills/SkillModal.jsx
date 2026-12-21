@@ -11,16 +11,18 @@ import SkillAutocomplete from "./SkillAutocomplete";
 import { SKILL_LEVELS } from "./skillLevels";
 import VisibilityToggles from "../Common/VisibilityToggles";
 
-// Important skills are rated 3/5 or higher (mirrors the server)
-const MIN_IMPORTANT_RATING = 3;
-
+// Important skills are rated 4/5 or higher, and the very important ones
+// (the top 15 of the Important list) 5/5 (mirrors the server)
+const MIN_IMPORTANT_RATING = 4;
+const VERY_IMPORTANT_RATING = 5;
 
 const emptyForm = {
   name: "",
   rating: 3,
   lastUsedYear: "",
   skillType: "technical",
-  isImportant: false
+  isImportant: false,
+  onResume: false
 };
 
 export default function SkillModal({
@@ -29,6 +31,7 @@ export default function SkillModal({
   importantCount,
   importantIds = [],
   maxImportant,
+  veryImportant = 15,
   existingNames,
   onHide,
   onSave
@@ -54,7 +57,8 @@ export default function SkillModal({
             rating: skill.rating,
             lastUsedYear: skill.lastUsedYear ?? "",
             skillType: skill.skillType,
-            isImportant: skill.isImportant
+            isImportant: skill.isImportant,
+            onResume: Boolean(skill.onResume)
           }
         : emptyForm
     );
@@ -65,6 +69,12 @@ export default function SkillModal({
   const importantFull =
     !skill?.isImportant && importantCount >= maxImportant;
 
+  // In the top 15 of the Important list: very important, so rated 5/5 and
+  // always on the resumes
+  const place = Math.min(position, positionCount);
+  const isVery = form.isImportant && place <= veryImportant;
+  const savedRating = isVery ? VERY_IMPORTANT_RATING : form.rating;
+
   const change = (event) => {
     const { name, value, type, checked } = event.target;
 
@@ -74,7 +84,7 @@ export default function SkillModal({
     }));
   };
 
-  // Important skills must stay at 3/5 or higher
+  // Important skills must stay at 4/5 or higher
   const setRating = (rating) =>
     setForm((previous) => ({
       ...previous,
@@ -97,13 +107,14 @@ export default function SkillModal({
       await onSave(
         {
         name: form.name.trim(),
-        rating: form.rating,
+        rating: savedRating,
         lastUsedYear:
           form.lastUsedYear === "" ? null : Number(form.lastUsedYear),
         skillType: form.skillType,
-        isImportant: form.isImportant
+        isImportant: form.isImportant,
+        onResume: form.onResume
         },
-        form.isImportant ? Math.min(position, positionCount) : null
+        form.isImportant ? place : null
       );
 
       onHide();
@@ -138,7 +149,7 @@ export default function SkillModal({
           {skill?._id && (
             <div className="d-flex align-items-center gap-2 mb-3 small text-secondary">
               Shows on
-              <VisibilityToggles section="skills" item={skill} />
+              <VisibilityToggles section="skills" item={skill} only={["showInPortfolio"]} />
             </div>
           )}
           {error && <Alert variant="danger">{error}</Alert>}
@@ -171,6 +182,12 @@ export default function SkillModal({
             <span className="small text-secondary ms-2">
               {form.rating}/5 · {SKILL_LEVELS[form.rating]}
             </span>
+            {isVery && form.rating < VERY_IMPORTANT_RATING && (
+              <div className="small text-warning-emphasis mt-1">
+                <i className="bi bi-stars me-1" aria-hidden="true" />
+                Very important skills (top {veryImportant}) are rated 5/5, so it will be saved at 5/5.
+              </div>
+            )}
           </Form.Group>
 
           <div className="row g-3 mb-3">
@@ -208,7 +225,7 @@ export default function SkillModal({
               label={
                 <span className="fw-medium">
                   <i className="bi bi-star-fill text-warning me-1" />
-                  Top {maxImportant} important skill
+                  Important skill
                 </span>
               }
               checked={form.isImportant}
@@ -221,7 +238,7 @@ export default function SkillModal({
                 ? `You already have ${maxImportant} important skills. Remove one to add another.`
                 : form.rating < MIN_IMPORTANT_RATING
                   ? `Rate this skill ${MIN_IMPORTANT_RATING}/5 or higher to mark it as important.`
-                  : `${importantCount}/${maxImportant} important skills used.`}
+                  : `${importantCount}/${maxImportant} important skills used. Places 1–${veryImportant} are very important (5/5).`}
             </div>
 
             {form.isImportant && (
@@ -243,11 +260,34 @@ export default function SkillModal({
                     <option key={i + 1} value={i + 1}>
                       {i + 1}
                       {i === 0 ? " (first)" : i === positionCount - 1 ? " (last)" : ""}
+                      {i < veryImportant ? " · very important" : ""}
                     </option>
                   ))}
                 </Form.Select>
               </Form.Group>
             )}
+          </div>
+
+          <div className="border rounded p-3 mt-3">
+            <Form.Check
+              type="switch"
+              id="skill-on-resume"
+              name="onResume"
+              label={
+                <span className="fw-medium">
+                  <i className="bi bi-file-earmark-person me-1" aria-hidden="true" />
+                  On my resumes
+                </span>
+              }
+              checked={isVery || form.onResume}
+              onChange={change}
+              disabled={isVery}
+            />
+            <div className="small text-secondary mt-1">
+              {isVery
+                ? "Very important skills are always on your resumes."
+                : "Your resumes show your very important skills and the ones you switch on here."}
+            </div>
           </div>
         </Modal.Body>
 

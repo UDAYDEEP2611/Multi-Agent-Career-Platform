@@ -284,3 +284,27 @@ test("the resume chat reads typos and casual wording, without a language model",
   assert.equal(body.changed, false, body.reply);
   assert.equal(body.settings.designs.teal.accent, "");
 });
+
+test("A whole group of skills can be shown or hidden at once", async () => {
+  const names = ["Figma", "Sketch", "Miro"];
+  const ids = [];
+  for (const name of names) ids.push((await agent.post("/api/skills").send({ name, rating: 3 }).expect(201)).body.skill._id);
+  const theirs = (await other.post("/api/skills").send({ name: "Figma", rating: 3 }).expect(201)).body.skill._id;
+
+  // Another user's skill in the list is left alone
+  const { updated } = (await agent.patch("/api/visibility/skills").send({ ids: [...ids, theirs], showInPortfolio: false }).expect(200)).body;
+  assert.equal(updated, 3);
+  const shown = (await showcase()).skills.map((item) => item.name);
+  assert.ok(names.every((name) => !shown.includes(name)));
+  assert.ok((await showcase("resume")).skills.some((item) => item.name === "Figma"));
+  const otherShowcase = (await other.get("/api/portfolio/showcase").expect(200)).body.portfolio;
+  assert.ok(otherShowcase.skills.some((item) => item.name === "Figma"));
+
+  await agent.patch("/api/visibility/skills").send({ ids, showInPortfolio: true }).expect(200);
+  const back = (await showcase()).skills.map((item) => item.name);
+  assert.ok(names.every((name) => back.includes(name)));
+
+  await agent.patch("/api/visibility/skills").send({ ids: [], showInPortfolio: true }).expect(400);
+  await agent.patch("/api/visibility/skills").send({ ids, showInPortfolio: "no" }).expect(400);
+  await agent.patch("/api/visibility/nothing").send({ ids, showInPortfolio: true }).expect(404);
+});

@@ -12,6 +12,7 @@ import {
 } from "react-bootstrap";
 
 import SkillModal from "./SkillModal";
+import GroupSwitch from "./GroupSwitch";
 import { normalizeSkillName } from "./normalizeSkillName";
 import { SKILL_LEVELS } from "./skillLevels";
 
@@ -24,13 +25,14 @@ import {
 } from "../../api/userSkillApi";
 
 // Fallbacks until the server sends its limits
-const DEFAULT_LIMITS = { maxSkills: 120, maxImportant: 50 };
+const DEFAULT_LIMITS = { maxSkills: 250, maxImportant: 55, veryImportant: 15 };
 
 const TAB_STORAGE_KEY = "skills-tab";
 
 // The first 15 important skills, in the user's order, are the very important
-// ones: the key skills on the resumes
-const VERY_IMPORTANT = 15;
+// ones (rated 5/5): always on the resumes. The other important ones are
+// rated 4/5 or more. Any other skill goes on the resumes when chosen.
+const VERY_IMPORTANT = DEFAULT_LIMITS.veryImportant;
 
 // The user's order first (unplaced skills after), then highest rating,
 // then most recently used
@@ -133,6 +135,7 @@ export default function Skills() {
 
   const importantCount = byTab.important.length;
   const full = skills.length >= limits.maxSkills;
+  const veryIds = new Set(byTab.important.slice(0, VERY_IMPORTANT).map((skill) => skill._id));
 
   // Names already in the profile (except the one being edited)
   const existingNames = skills
@@ -162,7 +165,9 @@ export default function Skills() {
     setSavingOrder(true);
 
     try {
-      await reorderSkills(activeTab, ordered.map((skill) => skill._id));
+      const { data } = await reorderSkills(activeTab, ordered.map((skill) => skill._id));
+      // A skill moved into the top 15 is now rated 5/5
+      if (data.skills) setSkills(data.skills);
       setError("");
     } catch (err) {
       setSkills(previous);
@@ -172,6 +177,25 @@ export default function Skills() {
       );
     } finally {
       setSavingOrder(false);
+    }
+  };
+
+  // After a group's switch: the same flag on each of its skills
+  const setGroupFlag = (field, ids, value) => {
+    const changed = new Set(ids);
+    setSkills((current) => current.map((skill) => (changed.has(skill._id) ? { ...skill, [field]: value } : skill)));
+  };
+
+  // One skill on the resumes or off them; slides back if the save fails
+  const toggleOnResume = async (skill) => {
+    const value = !skill.onResume;
+    setGroupFlag("onResume", [skill._id], value);
+    try {
+      await updateUserSkill(skill._id, { onResume: value });
+      setError("");
+    } catch (err) {
+      setGroupFlag("onResume", [skill._id], !value);
+      setError(err.response?.data?.message || "Unable to save that");
     }
   };
 
@@ -196,37 +220,37 @@ export default function Skills() {
     setShowModal(true);
   };
 
+  // The Important list with one skill placed at a 1-based position
+  const placedAt = (id, position) => {
+    const ordered = byTab.important.map((skill) => skill._id).filter((other) => other !== id);
+    ordered.splice(position - 1, 0, id);
+    return ordered;
+  };
+
   // position: 1-based place in the Important list, or null
   const saveSkill = async (payload, position) => {
+    // A very important skill moving below the top 15 at a lower rating moves
+    // first: the server keeps the top 15 at 5/5
+    const leavingTop = editing && veryIds.has(editing._id) && payload.isImportant && position > VERY_IMPORTANT;
+    if (leavingTop) await reorderSkills("important", placedAt(editing._id, position));
+
     const { data } = editing
       ? await updateUserSkill(editing._id, payload)
       : await createUserSkill(payload);
 
     const saved = data.skill;
 
-    let next = editing
+    // The server's list: its star rules may have raised other skills too
+    let next = data.skills || (editing
       ? skills.map((skill) => (skill._id === saved._id ? saved : skill))
-      : [...skills, saved];
-
+      : [...skills, saved]);
 
     setError("");
 
-    if (saved.isImportant && position) {
-      const others = byTab.important
-        .map((skill) => skill._id)
-        .filter((id) => id !== saved._id);
-      const ordered = [...others];
-      ordered.splice(position - 1, 0, saved._id);
-
+    if (saved.isImportant && position && !leavingTop) {
       try {
-        await reorderSkills("important", ordered);
-
-        const places = new Map(ordered.map((id, index) => [id, index]));
-        next = next.map((skill) =>
-          places.has(skill._id)
-            ? { ...skill, sortOrder: places.get(skill._id) }
-            : skill
-        );
+        const { data: ordered } = await reorderSkills("important", placedAt(saved._id, position));
+        if (ordered.skills) next = ordered.skills;
       } catch (err) {
         // The skill itself is saved; only its position failed
         setError(
@@ -267,7 +291,7 @@ export default function Skills() {
     if (query) return "No matching skills found.";
 
     if (activeTab === "important") {
-      return `No important skills yet. Edit a skill rated 3/5 or higher and turn on "Top ${limits.maxImportant} important skill".`;
+      return `No important skills yet. Edit a skill rated 4/5 or higher and turn on "Important skill".`;
     }
 
     return activeTab === "soft"
@@ -322,7 +346,8 @@ export default function Skills() {
               style={{ maxWidth: 420 }}
             >
               Add up to {limits.maxSkills} skills, rate each one, and pick
-              your top {limits.maxImportant} to highlight.
+              up to {limits.maxImportant} important ones: your top {VERY_IMPORTANT} go
+              on every resume.
             </p>
 
             <Button onClick={openAdd} className="px-4">
@@ -426,18 +451,28 @@ export default function Skills() {
                   <>
                     {(activeTab === "important" && !query
                       ? [
-                        { key: "very", title: `Very important · top ${VERY_IMPORTANT}`, note: "the key skills on your resumes", from: 0, items: visible.slice(0, VERY_IMPORTANT) },
-                        { key: "rest", title: "Important", note: "Rated 3–5/5", from: VERY_IMPORTANT, items: visible.slice(VERY_IMPORTANT) }
+                        { key: "very", title: `Very important · top ${VERY_IMPORTANT}`, note: "5★ · always on your resumes, profile and portfolio", from: 0, items: visible.slice(0, VERY_IMPORTANT) },
+                        { key: "rest", title: "Important", note: "4–5★ · on resumes when chosen", from: VERY_IMPORTANT, items: visible.slice(VERY_IMPORTANT), switchable: true }
                       ].filter((group) => group.items.length)
-                      : [{ key: "all", from: 0, items: visible }]
+                      : [{ key: "all", from: 0, items: visible, switchable: activeTab !== "important" && !query }]
                     ).map((group) => (
                       <div key={group.key} className={group.title ? "mb-3" : ""}>
-                        {group.title && (
-                          <h3 className="h6 fw-semibold mb-2 d-flex align-items-baseline gap-2">
-                            <i className={`bi ${group.key === "very" ? "bi-stars text-warning" : "bi-star-fill text-warning opacity-50"}`} aria-hidden="true" />
-                            {group.title}
-                            <span className="small fw-normal text-secondary">{group.note}</span>
-                          </h3>
+                        {(group.title || group.switchable) && (
+                          <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            {group.title && (
+                              <h3 className="h6 fw-semibold mb-0 d-flex align-items-baseline gap-2">
+                                <i className={`bi ${group.key === "very" ? "bi-stars text-warning" : "bi-star-fill text-warning opacity-50"}`} aria-hidden="true" />
+                                {group.title}
+                                <span className="small fw-normal text-secondary">{group.note}</span>
+                              </h3>
+                            )}
+                            {group.switchable && (
+                              <span className="ms-auto d-flex flex-wrap gap-2">
+                                <GroupSwitch kind="resume" skills={group.items} onChange={setGroupFlag} />
+                                <GroupSwitch kind="portfolio" skills={group.items} onChange={setGroupFlag} />
+                              </span>
+                            )}
+                          </div>
                         )}
                         <div className="d-flex flex-wrap gap-2">
                           {group.items.map((skill, offset) => {
@@ -499,6 +534,27 @@ export default function Skills() {
                                 </button>
                               )}
       
+                              {veryIds.has(skill._id) ? (
+                                <i
+                                  className="bi bi-file-earmark-check-fill text-success ms-1"
+                                  role="img"
+                                  aria-label="Always on your resumes"
+                                  title="Very important: always on your resumes"
+                                />
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={`btn btn-link p-0 lh-1 ms-1 ${skill.onResume ? "text-success" : "text-reset opacity-50"}`}
+                                  style={{ fontSize: "inherit" }}
+                                  aria-pressed={Boolean(skill.onResume)}
+                                  aria-label={`${skill.name} on your resumes`}
+                                  title={skill.onResume ? "On your resumes. Click to take it off." : "Not on your resumes. Click to add it."}
+                                  onClick={() => toggleOnResume(skill)}
+                                >
+                                  <i className={`bi ${skill.onResume ? "bi-file-earmark-check-fill" : "bi-file-earmark-plus"}`} aria-hidden="true" />
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 className="btn-close ms-1"
@@ -527,6 +583,7 @@ export default function Skills() {
         importantCount={importantCount}
         importantIds={byTab.important.map((skill) => skill._id)}
         maxImportant={limits.maxImportant}
+        veryImportant={VERY_IMPORTANT}
         existingNames={existingNames}
         onHide={() => setShowModal(false)}
         onSave={saveSkill}

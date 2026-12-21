@@ -89,6 +89,11 @@ export default function AdminUsers() {
           {data.summary.total >= data.summary.maxUsers
             ? ". Sign-up is closed until an account is deleted."
             : `, ${data.summary.maxUsers - data.summary.total} left.`}
+          {data.summary.maxGuests !== undefined && (
+            <span className="ms-1">
+              Guest accounts: {data.summary.guests} of {data.summary.maxGuests} (not counted, deleted when their time is up).
+            </span>
+          )}
         </div>
       )}
 
@@ -125,7 +130,9 @@ export default function AdminUsers() {
                       <td>
                         {user.role === "admin"
                           ? <Badge bg="primary">Admin</Badge>
-                          : <Badge bg="light" text="dark" className="border">User</Badge>}
+                          : user.isGuest
+                            ? <Badge bg="warning" text="dark" title={`Deleted with its data after ${formatDate(user.expiresAt)}`}>Guest</Badge>
+                            : <Badge bg="light" text="dark" className="border">User</Badge>}
                       </td>
                       <td>
                         {user.isDisabled
@@ -145,7 +152,11 @@ export default function AdminUsers() {
                           <Dropdown align="end">
                             <Dropdown.Toggle size="sm" variant="outline-secondary">Manage</Dropdown.Toggle>
                             <Dropdown.Menu>
-                              <Dropdown.Item onClick={() => setPending({ user, action: user.role === "admin" ? "removeAdmin" : "makeAdmin" })}>
+                              <Dropdown.Item
+                                disabled={user.isGuest}
+                                title={user.isGuest ? "A guest account can't be an admin" : undefined}
+                                onClick={() => setPending({ user, action: user.role === "admin" ? "removeAdmin" : "makeAdmin" })}
+                              >
                                 <i className="bi bi-shield-lock me-2" />
                                 {user.role === "admin" ? "Remove admin" : "Make admin"}
                               </Dropdown.Item>

@@ -21,6 +21,14 @@ export const getGoogleConfig = () =>
 export const googleSignIn = (data) =>
   authApi.post("/google", data);
 
+// A temporary account, deleted with its data when its time is up or it signs out
+export const startGuest = () =>
+  authApi.post("/guest");
+
+// data: { username, email, password, confirmPassword }: keeps the guest account
+export const keepGuest = (data) =>
+  authApi.post("/guest/keep", data);
+
 export const getCurrentUser = () =>
   authApi.get("/me");
 

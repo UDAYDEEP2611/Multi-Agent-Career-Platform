@@ -37,9 +37,10 @@ export default function ActivityLog() {
       .catch(() => setError("Unable to check the lock"));
   }, []);
 
-  // Countdown, and lock the page when the time is up
+  // Countdown, and lock the page when the time is up (a guest's log
+  // doesn't lock: it has no password to open it again)
   useEffect(() => {
-    if (!lock?.unlocked) return undefined;
+    if (!lock?.unlocked || !lock.unlockedUntil) return undefined;
 
     const timer = setInterval(() => {
       const current = Date.now();
@@ -86,7 +87,7 @@ export default function ActivityLog() {
           </p>
         </div>
 
-        {lock?.unlocked && (
+        {lock?.unlocked && lock.unlockedUntil && (
           <div className="d-flex align-items-center gap-2">
             <span className="small text-secondary">
               <i className="bi bi-unlock me-1" />

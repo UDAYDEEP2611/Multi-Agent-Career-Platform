@@ -7,7 +7,7 @@ const { userDbName, dropUserDatabaseIfEmpty } = require("../utils/userDatabase")
 const { logAdminAction } = require("../utils/adminAudit");
 const { deleteSessionsForUser } = require("../utils/sessionRecords");
 const { recordAuthEvent } = require("../utils/activityLog");
-const { maxUsers } = require("../utils/projectLimits");
+const { maxUsers, maxGuests } = require("../utils/projectLimits");
 
 const sendStatus = (res, status, message) =>
   res.status(status).json({ success: false, message });
@@ -41,6 +41,8 @@ const publicUser = (user) => ({
   email: user.email,
   role: user.role,
   isDisabled: user.isDisabled,
+  isGuest: Boolean(user.isGuest),
+  expiresAt: user.expiresAt || null,
   authProviders: user.authProviders,
   createdAt: user.createdAt,
   lastLoginAt: user.lastLoginAt
@@ -62,8 +64,11 @@ exports.getUsers = async (req, res) => {
       success: true,
       currentUserId: req.session.userId,
       summary: {
-        total: users.length,
+        // Guest accounts don't count towards maxUsers
+        total: users.filter((user) => !user.isGuest).length,
         maxUsers: maxUsers(),
+        guests: users.filter((user) => user.isGuest).length,
+        maxGuests: maxGuests(),
         admins: users.filter((user) => user.role === "admin").length,
         disabled: users.filter((user) => user.isDisabled).length,
         totalSizeBytes: withStats.reduce((sum, user) => sum + user.database.sizeBytes, 0)
@@ -106,6 +111,10 @@ exports.updateUser = async (req, res) => {
 
     const user = await User.findById(userId);
     if (!user) return sendStatus(res, 404, "User not found");
+
+    if (role === "admin" && user.isGuest) {
+      return sendStatus(res, 400, "A guest account can't be an admin");
+    }
 
     const changes = [];
     if (role !== undefined && role !== user.role) changes.push(`role ${user.role} → ${role}`);

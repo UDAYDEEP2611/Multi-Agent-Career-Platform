@@ -52,6 +52,9 @@ export default function Navbar() {
   const handleLogout = async () => {
     setError("");
 
+    // A guest can't sign back in: signing out deletes the account
+    if (user?.isGuest && !window.confirm("Signing out deletes this guest account and everything in it. Sign out?")) return;
+
     try {
       await logoutUser();
       setUser(null);
@@ -204,8 +207,11 @@ export default function Navbar() {
                           {user.role === "admin" && (
                             <span className="badge bg-dark ms-2 fw-normal">Admin</span>
                           )}
+                          {user.isGuest && (
+                            <span className="badge text-bg-warning ms-2 fw-normal">Guest</span>
+                          )}
                         </div>
-                        <div className="small text-truncate" style={{ maxWidth: 220 }}>{user.email}</div>
+                        <div className="small text-truncate" style={{ maxWidth: 220 }}>{user.isGuest ? "Temporary account" : user.email}</div>
                       </Dropdown.Header>
                       <Dropdown.Divider />
 
@@ -222,9 +228,12 @@ export default function Navbar() {
                         <i className="bi bi-shield-lock me-2"></i>
                         {user.role === "admin" ? "Audit Log" : "Activity Log"}
                       </Dropdown.Item>
-                      <Dropdown.Item as={Link} to="/dashboard/change-password" onClick={closeMenu}>
-                        <i className="bi bi-key me-2"></i>Reset Password
-                      </Dropdown.Item>
+                      {/* A guest has no password; the banner's Keep this account sets one */}
+                      {!user.isGuest && (
+                        <Dropdown.Item as={Link} to="/dashboard/change-password" onClick={closeMenu}>
+                          <i className="bi bi-key me-2"></i>Reset Password
+                        </Dropdown.Item>
+                      )}
 
                       <Dropdown.Divider />
                       {/* A switch, not a link: keep the menu open while toggling */}

@@ -25,10 +25,8 @@ const modelOf = (section) => require(`../../models/${SECTIONS[section][0]}`);
 const labelOf = (section, doc) => SECTIONS[section][1](doc) || section;
 const flagsOf = (doc) => ({ showInPortfolio: doc.showInPortfolio !== false, showInResume: doc.showInResume !== false });
 
-// { showInPortfolio?, showInResume? } -> the entry's flags, or null if not found
-async function setEntryVisibility(userId, section, id, changes = {}) {
-  if (!SECTION_IDS.includes(section)) throw new Error(`Unknown section "${section}"`);
-  if (!mongoose.isValidObjectId(id)) return null;
+// { showInPortfolio?, showInResume? } -> the fields to set
+function flagChanges(changes) {
   const set = {};
   for (const key of ["showInPortfolio", "showInResume"]) {
     if (changes[key] === undefined) continue;
@@ -36,6 +34,14 @@ async function setEntryVisibility(userId, section, id, changes = {}) {
     set[key] = changes[key];
   }
   if (!Object.keys(set).length) throw new Error("Send showInPortfolio and/or showInResume");
+  return set;
+}
+
+// { showInPortfolio?, showInResume? } -> the entry's flags, or null if not found
+async function setEntryVisibility(userId, section, id, changes = {}) {
+  if (!SECTION_IDS.includes(section)) throw new Error(`Unknown section "${section}"`);
+  if (!mongoose.isValidObjectId(id)) return null;
+  const set = flagChanges(changes);
   if (NESTED[section]) {
     const inner = Object.fromEntries(Object.entries(set).map(([key, value]) => [`projects.$.${key}`, value]));
     const parent = await require(`../../models/${NESTED[section]}`).findOneAndUpdate({ userId, "projects._id": id }, { $set: inner }, { new: true }).lean();
@@ -44,6 +50,18 @@ async function setEntryVisibility(userId, section, id, changes = {}) {
   }
   const doc = await modelOf(section).findOneAndUpdate({ _id: id, userId }, { $set: set }, { new: true }).lean();
   return doc ? { section, id: String(doc._id), label: labelOf(section, doc), ...flagsOf(doc) } : null;
+}
+
+// The same for several entries of one section at once (a whole group of
+// skills, say) -> how many were found
+async function setManyVisibility(userId, section, ids, changes = {}) {
+  if (!SECTIONS[section]) throw new Error(`Unknown section "${section}"`);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200) throw new Error("Send 1 to 200 ids");
+  const set = flagChanges(changes);
+  const valid = ids.filter((id) => mongoose.isValidObjectId(id));
+  if (!valid.length) return 0;
+  const { matchedCount } = await modelOf(section).updateMany({ _id: { $in: valid }, userId }, { $set: set });
+  return matchedCount;
 }
 
 // Every entry with its flags (optionally one section), for the agents
@@ -61,4 +79,4 @@ async function listEntries(userId, section) {
   return lists.flat();
 }
 
-module.exports = { setEntryVisibility, listEntries, SECTION_IDS };
+module.exports = { setEntryVisibility, setManyVisibility, listEntries, SECTION_IDS };

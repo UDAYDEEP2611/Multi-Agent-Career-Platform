@@ -20,9 +20,10 @@ const lockStatus = (req) => {
     : { unlocked: false, unlockedUntil: null };
 };
 
-// Lets a request through only while the log is unlocked
+// Lets a request through only while the log is unlocked. A guest account
+// has no password to confirm, and only lasts a day, so its log is open.
 exports.requireUnlocked = (req, res, next) => {
-  if (lockStatus(req).unlocked) return next();
+  if (req.accountIsGuest || lockStatus(req).unlocked) return next();
 
   return res.status(423).json({
     success: false,
@@ -34,14 +35,14 @@ exports.requireUnlocked = (req, res, next) => {
 // GET /api/account/lock
 exports.getLock = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId).select("+passwordHash googleId").lean();
+    const user = await User.findById(req.session.userId).select("+passwordHash googleId isGuest").lean();
     return res.json({
       success: true,
       unlockMinutes: UNLOCK_MINUTES,
       // How this account can confirm it's them
       hasPassword: Boolean(user?.passwordHash),
       hasGoogle: Boolean(user?.googleId),
-      ...lockStatus(req)
+      ...(user?.isGuest ? { unlocked: true, unlockedUntil: null, isGuest: true } : lockStatus(req))
     });
   } catch (error) {
     console.error("Lock status error:", error);

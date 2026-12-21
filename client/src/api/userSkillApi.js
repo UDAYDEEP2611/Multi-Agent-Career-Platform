@@ -25,3 +25,7 @@ export const reorderSkills = (group, skillIds) =>
 // Before adding: { existing, similar, suggestion, skillType, checkedBy }
 export const checkSkillName = (name) =>
   api.post("/check", { name });
+
+// Chooses a group of skills for the resumes (or takes them off) at once
+export const setSkillsOnResume = (ids, onResume) =>
+  api.patch("/resume", { ids, onResume });

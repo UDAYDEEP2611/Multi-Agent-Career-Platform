@@ -6,6 +6,8 @@ const {
   loginUser,
   getGoogleConfig,
   googleSignIn,
+  startGuest,
+  keepGuest,
   getCurrentUser,
   logoutUser
 } = require("../controllers/authController");
@@ -36,6 +38,8 @@ const forgotLimiter = limiter(15, 5, "Too many reset requests. Try again in 15 m
 const tokenLimiter = limiter(15, 20, "Too many attempts. Try again in 15 minutes.");
 // Connecting Google to an existing account takes its password, so guesses are limited
 const googleLimiter = limiter(15, 20, "Too many attempts. Try again in 15 minutes.");
+// Guest accounts per IP address, so one visitor can't take them all
+const guestLimiter = limiter(15, 5, "Too many guest accounts. Try again in 15 minutes.");
 const changeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -49,6 +53,7 @@ router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.get("/google/config", getGoogleConfig);
 router.post("/google", googleLimiter, googleSignIn);
+router.post("/guest", guestLimiter, startGuest);
 
 router.post("/forgot-password", forgotLimiter, forgotPassword);
 router.post("/reset-password/check", tokenLimiter, checkResetToken);
@@ -57,5 +62,6 @@ router.post("/reset-password", tokenLimiter, resetPassword);
 router.get("/me", requireSignedIn, getCurrentUser);
 router.post("/logout", requireSignedIn, logoutUser);
 router.post("/change-password", requireSignedIn, changeLimiter, changePassword);
+router.post("/guest/keep", requireSignedIn, keepGuest);
 
 module.exports = router;

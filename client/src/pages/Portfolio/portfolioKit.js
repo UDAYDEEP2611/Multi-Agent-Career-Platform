@@ -323,11 +323,15 @@ export function statsOf(data) {
 export const technicalSkills = (skills) => skills.filter((skill) => skill.skillType !== "soft");
 export const softSkills = (skills) => skills.filter((skill) => skill.skillType === "soft");
 
-// Skills split for the portfolios: the ones marked important are featured,
-// the rest (technical, then soft) are listed plainly
+// The very important skills: the first 15 important ones, in the user's order
+const VERY_IMPORTANT = 15;
+
+// Skills split for the portfolios: the very important ones are featured,
+// the rest (technical, then soft, the other important ones first) are listed
+// plainly
 export function skillSplit(skills = []) {
-  const featured = skills.filter((skill) => skill.isImportant);
-  const rest = skills.filter((skill) => !skill.isImportant);
+  const featured = skills.filter((skill) => skill.isImportant).slice(0, VERY_IMPORTANT);
+  const rest = skills.filter((skill) => !featured.includes(skill));
   return { featured, others: [...technicalSkills(rest), ...softSkills(rest)] };
 }
 

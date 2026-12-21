@@ -37,7 +37,9 @@ export function settingsFor(settings, designId) {
       ...(own.rewrites || {}),
       replace: [...(settings.rewrites?.replace || []), ...(own.rewrites?.replace || [])],
       contact: { ...(settings.rewrites?.contact || {}), ...(own.rewrites?.contact || {}) },
-      titles: { ...(settings.rewrites?.titles || {}), ...(own.rewrites?.titles || {}) }
+      titles: { ...(settings.rewrites?.titles || {}), ...(own.rewrites?.titles || {}) },
+      // Entries edited by hand on the resume page ("experience:<id>")
+      entries: { ...(settings.rewrites?.entries || {}), ...(own.rewrites?.entries || {}) }
     },
     hiddenEntries: own.hiddenEntries || [],
     accent: own.accent || ""

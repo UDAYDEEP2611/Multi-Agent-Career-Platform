@@ -35,7 +35,8 @@ function mergedRewrites(shared = {}, own = {}) {
     ...own,
     replace: [...(shared.replace || []), ...(own.replace || [])],
     contact: { ...(shared.contact || {}), ...(own.contact || {}) },
-    titles: { ...(shared.titles || {}), ...(own.titles || {}) }
+    titles: { ...(shared.titles || {}), ...(own.titles || {}) },
+    entries: { ...(shared.entries || {}), ...(own.entries || {}) }
   };
 }
 
@@ -73,18 +74,77 @@ function changedFields(current, changes) {
   return [...fields].slice(0, 300);
 }
 // Resume-only wording after a change. rewrite: { replace: { from, to }, summary,
-// line, contact: { phone: "..." }, titles: { experience: "..." }, clear: true }
+// line, contact: { phone: "..." }, titles: { experience: "..." },
+// entries: { "experience:<id>": { title, bullets, ... } }, skillOrder: [ids],
+// clear: true }. null for summary, line, a contact detail, an entry or the
+// skill order puts back the original.
 const REWRITE_CONTACT = ["name", "phone", "email", "location", "linkedin", "github", "portfolio"];
 const cleanText = (value, max) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : "");
+
+// Entries edited, added or removed by hand on the resume page
+// ("experience:<id>"): the text fields shown on a resume, and bullets
+const EDIT_SECTIONS = ["experience", "education", "projects", "certifications", "achievements", "volunteering", "publications", "patents", "interests", "skills"];
+const EDIT_FIELDS = ["title", "name", "organization", "location", "dates", "summary", "description", "role", "source", "subtitle", "institution", "degree", "fieldOfStudy", "grade"];
+const SKILL_TYPES = ["technical", "soft"];
+const MAX_EDITED_ENTRIES = 300;
+
+// { removed: true } takes a portfolio entry off every resume; { added: true,
+// title, ... } is an entry written on the resume page, on resumes only
+function cleanEntryEdit(edit) {
+  if (!edit || typeof edit !== "object" || Array.isArray(edit)) return null;
+  if (edit.removed === true) return { removed: true };
+  const clean = {};
+  // An empty field is kept: it leaves that detail off the resume
+  for (const field of EDIT_FIELDS) if (typeof edit[field] === "string") clean[field] = edit[field].trim().slice(0, 1500);
+  if (Array.isArray(edit.bullets)) clean.bullets = edit.bullets.map((bullet) => cleanText(bullet, 600)).filter(Boolean).slice(0, 20);
+  if (SKILL_TYPES.includes(edit.skillType)) clean.skillType = edit.skillType;
+  // A new entry needs its title (a skill, its name)
+  if (edit.added === true) return clean.title || clean.name ? { ...clean, added: true } : null;
+  return Object.keys(clean).length ? clean : null;
+}
+
+function changedEntries(current = {}, entries = {}) {
+  const next = { ...current };
+  for (const [key, edit] of Object.entries(entries)) {
+    if (!ENTRY_KEY.test(key) || !EDIT_SECTIONS.includes(key.split(":")[0])) continue;
+    const clean = edit === null ? null : cleanEntryEdit(edit);
+    if (clean) next[key] = clean;
+    else delete next[key];
+  }
+  return Object.fromEntries(Object.entries(next).slice(-MAX_EDITED_ENTRIES));
+}
+
 function changedRewrites(current = {}, rewrite = {}) {
   if (rewrite.clear) return undefined;
   const next = { ...current };
   const from = cleanText(rewrite.replace?.from, 1000);
   const to = cleanText(rewrite.replace?.to, 1000);
   if (from && to) next.replace = [...(current.replace || []).filter((item) => item.from.toLowerCase() !== from.toLowerCase()), { from, to }].slice(-100);
-  for (const key of ["summary", "line"]) if (cleanText(rewrite[key], 1500)) next[key] = cleanText(rewrite[key], 1500);
-  const contact = Object.entries(rewrite.contact || {}).filter(([id, value]) => REWRITE_CONTACT.includes(id) && cleanText(value, 200));
-  if (contact.length) next.contact = { ...(current.contact || {}), ...Object.fromEntries(contact.map(([id, value]) => [id, cleanText(value, 200)])) };
+  for (const key of ["summary", "line"]) {
+    if (rewrite[key] === null) delete next[key];
+    else if (cleanText(rewrite[key], 1500)) next[key] = cleanText(rewrite[key], 1500);
+  }
+  const contactChanges = Object.entries(rewrite.contact || {}).filter(([id]) => REWRITE_CONTACT.includes(id));
+  if (contactChanges.length) {
+    const contact = { ...(current.contact || {}) };
+    for (const [id, value] of contactChanges) {
+      if (value === null) delete contact[id];
+      else if (cleanText(value, 200)) contact[id] = cleanText(value, 200);
+    }
+    if (Object.keys(contact).length) next.contact = contact;
+    else delete next.contact;
+  }
+  // The order skills were dragged into, by skill id
+  if (rewrite.skillOrder === null) delete next.skillOrder;
+  else if (Array.isArray(rewrite.skillOrder)) {
+    const order = [...new Set(rewrite.skillOrder.filter((id) => typeof id === "string" && /^[0-9a-f]{24}$/.test(id)))].slice(0, 200);
+    if (order.length) next.skillOrder = order;
+  }
+  if (rewrite.entries && typeof rewrite.entries === "object" && !Array.isArray(rewrite.entries)) {
+    const entries = changedEntries(current.entries, rewrite.entries);
+    if (Object.keys(entries).length) next.entries = entries;
+    else delete next.entries;
+  }
   const titles = Object.entries(rewrite.titles || {}).filter(([id, value]) => RESUME_COLUMN_SECTIONS.includes(id) && cleanText(value, 60));
   if (titles.length) next.titles = { ...(current.titles || {}), ...Object.fromEntries(titles.map(([id, value]) => [id, cleanText(value, 60)])) };
   return next;
@@ -96,6 +156,17 @@ const TWEAK_LIMITS = { sideShift: [-40, 40], margin: [-100, 200], gutter: [-100,
 const validTweaks = (tweaks) => Object.fromEntries(Object.entries(tweaks || {})
   .filter(([key, value]) => TWEAK_LIMITS[key] && Number.isFinite(value) && value >= TWEAK_LIMITS[key][0] && value <= TWEAK_LIMITS[key][1]));
 const validSkillStyle = (style) => RESUME_SKILL_STYLES.includes(style);
+
+// Drops one design's own wording for the parts just changed for every resume
+function withoutOwnRewrites(override, rewrite) {
+  const own = { ...override.rewrites };
+  for (const key of ["summary", "line", "skillOrder"]) if (key in rewrite) delete own[key];
+  if (own.contact) own.contact = Object.fromEntries(Object.entries(own.contact).filter(([id]) => !(id in (rewrite.contact || {}))));
+  if (own.entries) own.entries = Object.fromEntries(Object.entries(own.entries).filter(([key]) => !(key in (rewrite.entries || {}))));
+  for (const key of ["contact", "entries"]) if (own[key] && !Object.keys(own[key]).length) delete own[key];
+  if (Object.keys(own).length) override.rewrites = own;
+  else delete override.rewrites;
+}
 
 // The settings after a change, from the current ones (as resumeSettingsView
 // gives them). Returns new settings to store; the current ones are left as they are.
@@ -168,6 +239,8 @@ function changedResumeSettings(current, changes = {}, designId = "") {
   if (changes.rewrite) {
     settings.rewrites = changedRewrites(settings.rewrites, changes.rewrite) || {};
     if (changes.rewrite.clear) for (const override of overrides) delete override.rewrites;
+    // Edited for every resume: a design's own wording for the same part gives way
+    else for (const override of overrides) if (override.rewrites) withoutOwnRewrites(override, changes.rewrite);
   }
   if (validOrder(changes.order)) {
     settings.order = changes.order;

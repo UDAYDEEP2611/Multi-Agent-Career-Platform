@@ -7,7 +7,7 @@
     radial-gradient(circle at 100% 100%, rgba(61, 130, 187, 0.26), transparent 42%),
     #0a0d18;
   color: #a3aec2;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .uuv-footer-inner {
@@ -20,31 +20,6 @@
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
 }
 
-.uuv-footer-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
-  padding: 1.75rem 0;
-}
-
-.uuv-footer-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  color: #fff;
-  font-size: 1.2rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.uuv-footer-slogan {
-  margin: 0;
-  color: #fff;
-  font-size: 1rem;
-}
-
 .uuv-footer-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -55,7 +30,7 @@
 .uuv-footer-title {
   margin-bottom: 1.25rem;
   color: #f4f1ee;
-  font-size: clamp(2.75rem, 6.5vw, 5.25rem);
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1.05;
@@ -63,8 +38,8 @@
 
 .uuv-footer-intro {
   max-width: 34rem;
-  margin-bottom: 1.75rem;
-  font-size: 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
@@ -79,7 +54,7 @@
 .uuv-footer-reach dt,
 .uuv-footer-heading {
   color: #8591a6;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -99,7 +74,7 @@
 
 .uuv-footer-reach dd {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -117,8 +92,9 @@
 
 .uuv-footer-links {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 0.9fr minmax(260px, 1.5fr);
-  gap: 2.5rem 2rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 2.5rem clamp(1.5rem, 3vw, 2.5rem);
   padding: clamp(2.5rem, 5vw, 3.5rem) 0;
 }
 
@@ -177,15 +153,143 @@
   color: #d9c7ff;
 }
 
-.uuv-footer-subscribe-title {
-  margin-bottom: 0.35rem;
-  color: #f4f1ee;
-  font-size: 1.15rem;
+/* Company: two of the five columns */
+.uuv-footer-about {
+  grid-column: span 2;
+  padding-right: clamp(0rem, 3vw, 3rem);
 }
 
-.uuv-footer-subscribe-text {
-  margin-bottom: 1rem;
-  line-height: 1.5;
+/* Brand: logo, name, intro, facts and the company pages */
+.uuv-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.uuv-footer-brand small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #b47be8;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.uuv-footer-about-text {
+  max-width: 34rem;
+  margin: 1.1rem 0 1.4rem;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.uuv-footer-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.uuv-footer-stats li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.uuv-footer-stats strong {
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.uuv-footer-company {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.uuv-footer-company-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  color: #d5dbe6;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.uuv-footer-company-link .bi {
+  color: #a78bfa;
+}
+
+.uuv-footer-company-link:hover,
+.uuv-footer-company-link:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Contact: short, with the reply time and the email box */
+.uuv-footer-contact-text {
+  margin-bottom: 0.85rem;
+  color: #d5dbe6;
+  line-height: 1.55;
+}
+
+.uuv-footer-reply {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  background: rgba(134, 239, 172, 0.08);
+  color: #d5dbe6;
+}
+
+.uuv-footer-reply .bi {
+  flex: none;
+  color: #86efac;
+  font-size: 1.05rem;
+}
+
+.uuv-footer-reply strong {
+  color: #fff;
+}
+
+.uuv-footer-updates-label {
+  margin-bottom: 0.55rem;
+  color: #8591a6;
+  font-size: 0.8125rem;
+}
+
+.uuv-footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  color: #f4f1ee;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.uuv-footer-contact-link:hover,
+.uuv-footer-contact-link:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .uuv-footer-try {
@@ -199,13 +303,15 @@
   position: relative;
   display: flex;
   align-items: center;
-  border: 1px solid rgba(244, 241, 238, 0.45);
+  border: 1px solid rgba(244, 241, 238, 0.28);
   border-radius: 999px;
-  transition: border-color 0.15s ease;
+  background: rgba(255, 255, 255, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .uuv-footer-subscribe:focus-within {
-  border-color: #fff;
+  border-color: #b47be8;
+  box-shadow: 0 0 0 3px rgba(180, 123, 232, 0.25);
 }
 
 .uuv-footer-subscribe-icon {
@@ -232,18 +338,19 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   margin-right: 0.3rem;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: linear-gradient(135deg, #b47be8, #3d82bb);
   color: #fff;
+  transition: filter 0.15s ease;
 }
 
 .uuv-footer-subscribe button:hover:not(:disabled),
 .uuv-footer-subscribe button:focus-visible {
-  background: rgba(255, 255, 255, 0.14);
+  filter: brightness(1.15);
 }
 
 /* Out of sight, but still in the page for bots to find */
@@ -256,7 +363,7 @@
 
 .uuv-footer-subscribe-note {
   min-height: 1.3rem;
-  margin: 0.6rem 0 0;
+  margin: 0.5rem 0 0.4rem;
   color: #86efac;
   font-size: 0.8125rem;
 }
@@ -271,7 +378,7 @@
   align-items: center;
   gap: 1.25rem 2rem;
   padding: 1.75rem 0;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .uuv-footer-bottom p {
@@ -327,9 +434,9 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .uuv-footer-links > :last-child {
+  .uuv-footer-about {
     grid-column: 1 / -1;
-    max-width: 28rem;
+    padding-right: 0;
   }
 }
 
@@ -349,8 +456,23 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 760px) {
   .uuv-footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .uuv-footer-contact {
+    grid-column: 1 / -1;
+    max-width: 26rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .uuv-footer-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .uuv-footer-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

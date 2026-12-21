@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../../api/authApi";
 import GoogleSignIn from "./GoogleSignIn";
+import GuestSignIn from "./GuestSignIn";
 import { publicUrl } from "../../staticSite";
 
 export default function Signup() {
@@ -144,6 +145,8 @@ export default function Signup() {
               {loading ? "Creating account..." : "Create account"}
             </button>
           </form>
+
+          <GuestSignIn />
         </div>
       </div>
     </main>

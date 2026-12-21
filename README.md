@@ -53,12 +53,15 @@ Choose **Try the demo** and pick an account. Each one is a made-up person with a
 | Lila Moore | Fashion Architect |
 | Amberson Gabby | Admin: sees the admin console only |
 
+Or choose **Continue as a guest** to start with an empty account and add your own details. A guest account stays in your browser only, and it's deleted with everything in it after a day or when you exit the demo.
+
 What to try:
 
 - Open the **Assistant** (bottom right) and tap a suggestion, or type "add Kubernetes to my skills" or "make a dark blue Aurora design called Midnight".
 - Open any resume design, choose **Customize**, and try "hide the internship", "move education to the right column", or "rewrite my summary to sound more senior".
 - Open **JobPilot**, pick a sample job or paste your own, and see the match, the evidence, and suggested rewrites.
-- Open **CV Maker**, choose what to include, and build a resume, with or without AI. Save it as a PDF.
+- Open **CV Maker**, choose what to include, and build a resume, with or without AI. Click any part of it to edit it, and save it as a PDF.
+- Open a design under **My Resumes** and click any part to edit it, add an entry, or remove one from that resume only. Drag skills to reorder them.
 - Edit anything. Changes stay in your browser until you choose **Reset demo**, and every agent change has an **Undo** button.
 
 The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. File uploads and password emails need the full app.
@@ -70,6 +73,7 @@ The demo runs without a server. Its data comes from JSON, and the agents and CV 
 Record your career once, then reuse it everywhere:
 
 - Profile, professional summary, skills, and certifications
+- Up to 250 skills: up to 55 important ones, of which the first 15 are very important (5 stars, always on your resumes) and the rest have at least 4 stars. You choose which other skills go on your resumes
 - Work experience and education, with their own projects, tasks, and attachments
 - Personal projects, achievements, volunteering, publications, patents, and interests
 - Recommendations from people you've worked with
@@ -83,9 +87,11 @@ View your portfolio in 45 designs, each in light and dark mode, grouped into Min
 
 Choose from one-column and two-column designs, change the colour, choose what each resume shows, and save it as a PDF.
 
+Click any part of a resume to edit it in place. Edits and new entries apply to every resume design, while removing an entry or skill takes it off that design only, with a **Bring back** link. Drag skills, or use Alt and the arrow keys, to reorder them. Your portfolio itself never changes.
+
 ### CV Maker
 
-Build a plain, ATS-focused resume from your portfolio and tailor it to a job description.
+Build a plain, ATS-focused resume from your portfolio and tailor it to a job description. Click any part of the finished resume to edit it, and see the change as you type.
 
 ### JobPilot resume match
 
@@ -112,7 +118,9 @@ The data entry agent asks for any required details that are missing, then holds 
 
 ### Accounts and administration
 
-Session-based login, password reset, activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, and audit logs.
+Session-based login, Google sign-in, password reset, activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, and audit logs.
+
+**Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 
 ## Screenshots
 
@@ -307,6 +315,8 @@ Add these to `server/.env` as needed:
 | `OLLAMA_MODEL` | Language model | `mistral` |
 | `OLLAMA_EMBED_MODEL` | Embedding model | `nomic-embed-text` |
 | `MAX_USERS` | Maximum number of accounts | `10` |
+| `MAX_GUESTS` | Guest accounts at once (not counted in `MAX_USERS`) | `3` |
+| `GUEST_HOURS` | How long a guest account lasts before it's deleted with its data | `24` |
 | `STORAGE_LIMIT_MB` | Total upload storage | `200` |
 | `USER_STORAGE_LIMIT_MB` | Upload storage per user | Total divided by `MAX_USERS` |
 | `A2A_REVIEWER_PORT` | ATS Reviewer port | `5051` |
@@ -361,7 +371,7 @@ Limits on the free plans:
 - The service sleeps when idle, so the first visit afterwards takes about a minute.
 - Uploaded files are stored on the server's disk and are lost on every restart. Keeping them needs a paid Render disk, with `UPLOAD_DIR` pointing at it.
 - There's no Ollama on the host, so the agents can only use their rules. Pointing `OLLAMA_BASE_URL` at a machine running Ollama brings the language model back.
-- Atlas's free cluster allows 500 collections, and each account has its own database. Keep `MAX_USERS` at its default of 10.
+- Atlas's free cluster allows 500 collections, and each account has its own database. Keep `MAX_USERS` at its default of 10 and `MAX_GUESTS` at 3.
 - Password reset and contact emails need the `SMTP_*` settings.
 
 ## Project structure
@@ -391,7 +401,8 @@ docs/images/   README screenshots
 - Each user's portfolio is stored in that user's own database.
 - Passwords are hashed with bcrypt, and sessions are stored in MongoDB.
 - Uploaded files are only served through endpoints that require login.
-- Sensitive routes, such as password reset, are rate limited.
+- Sensitive routes, such as password reset and starting a guest account, are rate limited.
+- Guest accounts are deleted with their whole database when their time is up or they sign out. The server also checks for expired guests every 15 minutes.
 - Secrets stay in `server/.env`, which isn't committed to the repo.
 - The demo's edits stay in the visitor's own browser; nothing is sent to a server except the agents' model calls to the Worker.
 - The Worker accepts only the agents' own prompts, only from the demo's site, with per-visitor and total rate limits.
@@ -400,7 +411,7 @@ docs/images/   README screenshots
 
 - **Live demo:** [udaydeep2611.github.io/Multi-Agent-Career-Platform](https://udaydeep2611.github.io/Multi-Agent-Career-Platform/), with real AI through Workers AI.
 - **Full app:** runs locally and is ready to host on Render and MongoDB Atlas; see [Host it online](#host-it-online).
-- **Tests:** 397 server tests pass, and the agents pass all 109 cases of the evaluation set.
+- **Tests:** 403 server tests pass, and the agents pass all 109 cases of the evaluation set.
 
 ## Author
 

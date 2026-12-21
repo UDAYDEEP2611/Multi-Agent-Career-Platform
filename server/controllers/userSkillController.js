@@ -8,16 +8,20 @@ const { checkSkillWithAi } = require("../services/skillCheckAi");
 const { SKILL_TYPES, normalizeSkillName } = require("../models/UserSkill");
 const { SKILL_LIMITS } = require("../models/UserSkillQuota");
 
-const MIN_IMPORTANT_RATING = 3;
+// Star rules: important skills are rated 4/5 or more, and the very
+// important ones (the first 15 important, in the user's order) 5/5
+const MIN_IMPORTANT_RATING = 4;
+const VERY_IMPORTANT_RATING = 5;
 
-const { maxSkills: MAX_SKILLS, maxImportant: MAX_IMPORTANT } = SKILL_LIMITS;
+const { maxSkills: MAX_SKILLS, maxImportant: MAX_IMPORTANT, veryImportant: VERY_IMPORTANT } = SKILL_LIMITS;
 
 const editableFields = [
   "name",
   "rating",
   "lastUsedYear",
   "skillType",
-  "isImportant"
+  "isImportant",
+  "onResume"
 ];
 
 // Merges the request onto the existing skill (for PATCH) and validates
@@ -33,10 +37,12 @@ function validateSkill(body, existing = null) {
     body[key] === undefined ? existing?.[key] ?? fallback : body[key];
 
   const name = pick("name", undefined);
-  const rating = pick("rating", 3);
+  const isImportant = pick("isImportant", false);
+  // With no rating given: 3/5, or the lowest an important skill can have
+  const rating = pick("rating", isImportant === true ? MIN_IMPORTANT_RATING : 3);
   const lastUsedYear = pick("lastUsedYear", null);
   const skillType = pick("skillType", "technical");
-  const isImportant = pick("isImportant", false);
+  const onResume = pick("onResume", false);
 
   if (
     typeof name !== "string" ||
@@ -69,7 +75,11 @@ function validateSkill(body, existing = null) {
     return { error: "isImportant must be true or false" };
   }
 
-  // Important skills are the strong ones: rated 3/5 or higher
+  if (typeof onResume !== "boolean") {
+    return { error: "onResume must be true or false" };
+  }
+
+  // Important skills are the strong ones: rated 4/5 or higher
   if (isImportant && rating < MIN_IMPORTANT_RATING) {
     return { error: `Important skills must be rated ${MIN_IMPORTANT_RATING}/5 or higher` };
   }
@@ -83,7 +93,10 @@ function validateSkill(body, existing = null) {
       rating,
       lastUsedYear,
       skillType,
-      isImportant
+      isImportant,
+      onResume,
+      // Chosen for the resumes: no longer left off them either
+      ...(onResume ? { showInResume: true } : {})
     }
   };
 }
@@ -142,22 +155,48 @@ const compareSkills = (a, b) =>
   (b.lastUsedYear ?? 0) - (a.lastUsedYear ?? 0) ||
   a.normalizedName.localeCompare(b.normalizedName);
 
+// The very important skills: the first 15 important ones in the user's order
+async function veryImportantIds(userId) {
+  const important = await UserSkill.find({ userId, isImportant: true }).lean();
+  return important.sort(compareSkills).slice(0, VERY_IMPORTANT).map((skill) => String(skill._id));
+}
+
+// Raises any skill rated below its tier: important ones to 4/5, very
+// important ones to 5/5. Runs after every change that can move a skill into
+// a tier (marking it important, reordering, deleting one above it), and
+// when the skills load, which also brings older skills up to these rules.
+async function applyStarRules(userId) {
+  await UserSkill.updateMany(
+    { userId, isImportant: true, rating: { $lt: MIN_IMPORTANT_RATING } },
+    { $set: { rating: MIN_IMPORTANT_RATING } }
+  );
+  await UserSkill.updateMany(
+    { userId, _id: { $in: await veryImportantIds(userId) }, rating: { $lt: VERY_IMPORTANT_RATING } },
+    { $set: { rating: VERY_IMPORTANT_RATING } }
+  );
+}
+
+// Every skill, in Skills page order, with the counts and limits
+async function skillList(userId) {
+  const skills = (await UserSkill.find({ userId })).sort(compareSkills);
+  return {
+    total: skills.length,
+    importantCount: skills.filter((skill) => skill.isImportant).length,
+    limits: {
+      maxSkills: MAX_SKILLS,
+      maxImportant: MAX_IMPORTANT,
+      veryImportant: VERY_IMPORTANT
+    },
+    skills
+  };
+}
+
 // GET /api/skills
 exports.getSkills = async (req, res) => {
   try {
-    const skills = (await UserSkill.find({ userId: req.session.userId }))
-      .sort(compareSkills);
+    await applyStarRules(req.session.userId);
 
-    return res.json({
-      success: true,
-      total: skills.length,
-      importantCount: skills.filter((skill) => skill.isImportant).length,
-      limits: {
-        maxSkills: MAX_SKILLS,
-        maxImportant: MAX_IMPORTANT
-      },
-      skills
-    });
+    return res.json({ success: true, ...(await skillList(req.session.userId)) });
   } catch (error) {
     return handleError(res, error);
   }
@@ -196,9 +235,14 @@ exports.createSkill = async (req, res) => {
       throw error;
     }
 
+    // One of the first 15 important skills is rated 5/5
+    if (skill.isImportant) await applyStarRules(userId);
+    const list = await skillList(userId);
+
     return res.status(201).json({
       success: true,
-      skill
+      skill: list.skills.find((item) => item._id.equals(skill._id)) || skill,
+      ...list
     });
   } catch (error) {
     return handleError(res, error);
@@ -236,6 +280,19 @@ exports.updateSkill = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: result.error
+      });
+    }
+
+    // A very important skill stays 5/5 while it's in the top 15
+    if (
+      result.data.isImportant &&
+      result.data.rating < VERY_IMPORTANT_RATING &&
+      skill.isImportant &&
+      (await veryImportantIds(userId)).includes(String(skill._id))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Very important skills are rated ${VERY_IMPORTANT_RATING}/5. Move it below the top ${VERY_IMPORTANT} on the Important list to rate it lower.`
       });
     }
 
@@ -279,9 +336,13 @@ exports.updateSkill = async (req, res) => {
 
     if (demoted) await UserSkillQuota.release(userId, { important: 1 });
 
+    if (promoted || demoted) await applyStarRules(userId);
+    const list = await skillList(userId);
+
     return res.json({
       success: true,
-      skill: updated
+      skill: list.skills.find((item) => item._id.equals(updated._id)) || updated,
+      ...list
     });
   } catch (error) {
     return handleError(res, error);
@@ -332,9 +393,13 @@ exports.reorderSkills = async (req, res) => {
       }))
     );
 
+    // A skill moved into the top 15 is rated 5/5
+    if (group === "important") await applyStarRules(userId);
+
     return res.json({
       success: true,
-      message: "Order saved"
+      message: "Order saved",
+      ...(await skillList(userId))
     });
   } catch (error) {
     return handleError(res, error);
@@ -407,6 +472,40 @@ exports.checkSkill = async (req, res) => {
   }
 };
 
+// PATCH /api/skills/resume  { ids, onResume }
+// Chooses a group of skills for the resumes, or takes them off, at once
+exports.setOnResume = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const { ids, onResume } = req.body || {};
+
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > MAX_SKILLS ||
+      !ids.every((id) => mongoose.isValidObjectId(id)) ||
+      typeof onResume !== "boolean"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Send the skill ids and onResume (true or false)"
+      });
+    }
+
+    const result = await UserSkill.updateMany(
+      { userId, _id: { $in: ids } },
+      { $set: { onResume, ...(onResume ? { showInResume: true } : {}) } }
+    );
+
+    return res.json({
+      success: true,
+      updated: result.matchedCount
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
 // DELETE /api/skills/:skillId
 // Removes the skill, its links and its quota slots
 exports.deleteSkill = async (req, res) => {
@@ -437,6 +536,9 @@ exports.deleteSkill = async (req, res) => {
     });
 
     await SkillAssociation.deleteMany({ userId, skillId: skill._id });
+
+    // The next important skill may move up into the top 15
+    if (skill.isImportant) await applyStarRules(userId);
 
     return res.json({
       success: true,

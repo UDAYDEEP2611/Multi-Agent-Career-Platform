@@ -234,18 +234,40 @@
   margin-bottom: 2px;
 }
 
-.resume-editable {
+/* Parts of the resume that open the edit modal */
+.resume-edit-spot {
   border-radius: 3px;
   outline: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.resume-editable:hover {
+.resume-edit-spot:hover {
   background: #f1f6ff;
+  box-shadow: 0 0 0 3px #f1f6ff;
 }
 
-.resume-editable:focus {
+.resume-edit-spot:focus-visible {
   background: #e8f0ff;
   box-shadow: 0 0 0 2px #b9cff7;
+}
+
+/* The edit modal sits at the side, over a light backdrop, so the resume
+   stays in view while it changes */
+.resume-edit-backdrop.show {
+  opacity: 0.15;
+}
+
+@media (min-width: 992px) {
+  .resume-edit-dialog {
+    max-width: 440px;
+    margin: 1.25rem 1.25rem 1.25rem auto;
+  }
+}
+
+.resume-edit-group + .resume-edit-group {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--bs-border-color);
 }
 
 /* Technical (AI/ML): Calibri-style, navy headings, sizes from the
@@ -586,8 +608,9 @@
     print-color-adjust: exact;
   }
 
-  .resume-editable:hover,
-  .resume-editable:focus {
+  .resume-edit-spot,
+  .resume-edit-spot:hover,
+  .resume-edit-spot:focus-visible {
     background: none;
     box-shadow: none;
   }
