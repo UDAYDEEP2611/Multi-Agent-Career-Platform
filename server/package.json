@@ -14,7 +14,8 @@
     "make-admin": "node scripts/makeAdmin.js",
     "mcp": "node mcp/stdio.js",
     "agent:reviewer": "node a2a/startAtsReviewer.js",
-    "eval": "node eval/runEval.js"
+    "eval": "node eval/runEval.js",
+    "eval:retrieval": "node eval/retrieval.js"
   },
   "keywords": [],
   "author": "",

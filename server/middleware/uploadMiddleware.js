@@ -121,10 +121,11 @@ function singleFileUpload(allowedTypes) {
   };
 }
 
-// A resume to compare with a job: PDF, DOCX, RTF or plain text (.txt, .md).
-// Old binary Word files (.doc) can't be read reliably, so they get a clear
-// message. Sets req.file.detectedType like singleFileUpload.
-function resumeFileUpload(req, res, nextInRequest) {
+// A document to read the text of (a resume to compare with a job, a
+// document for the agents' knowledge): PDF, DOCX, RTF or plain text (.txt,
+// .md). Old binary Word files (.doc) can't be read reliably, so they get a
+// clear message. Sets req.file.detectedType like singleFileUpload.
+const textFileUpload = (what) => function textFileUploadFor(req, res, nextInRequest) {
   const next = AsyncLocalStorage.bind(nextInRequest);
 
   upload.single("file")(req, res, async (error) => {
@@ -144,15 +145,16 @@ function resumeFileUpload(req, res, nextInRequest) {
     if (!type && /\.(txt|md|text)$/i.test(originalname) && !buffer.subarray(0, 4096).includes(0)) type = "text/plain";
 
     if (![...["application/pdf", DOCX], "application/rtf", "text/plain"].includes(type)) {
-      return res.status(400).json({ success: false, message: "Upload the resume as PDF, DOCX, RTF or TXT" });
+      return res.status(400).json({ success: false, message: `Upload ${what} as PDF, DOCX, RTF or TXT` });
     }
     req.file.detectedType = type;
     return next();
   });
-}
+};
 
 module.exports = {
   uploadSingleFile: singleFileUpload(IMAGE_AND_PDF_TYPES),
   uploadDocumentFile: singleFileUpload(DOCUMENT_TYPES),
-  uploadResumeFile: resumeFileUpload
+  uploadResumeFile: textFileUpload("the resume"),
+  uploadTextDocument: textFileUpload("the document")
 };

@@ -23,7 +23,7 @@ const { evaluateJobMatch } = require("../services/match/jobMatchAgent");
 // mcp/stdio.js, e.g. for Claude Desktop, and the chat agents):
 //   get_portfolio        the user's portfolio, as the resume builder sees it
 //   build_resume         runs the full resume agent
-//   search_portfolio     hybrid RAG search plus GraphRAG facts
+//   search_portfolio     hybrid RAG search (portfolio + uploaded documents) plus GraphRAG facts
 //   find_existing_entry  an entry the user already has that looks the same
 //   check_skill          whether a skill is already there (any case), and look-alikes
 //   get_section_record   whether the profile or summary exists, and what's in it
@@ -163,12 +163,8 @@ function createPortfolioMcpServer({ user = null, run = (fn) => fn() } = {}) {
 
   // Loaded on first use: these need the user models
   const workspace = () => require("../services/agents/workspace");
-  const knowledge = async () => {
-    const { gatherResumeData } = require("../services/resume/resumeData");
-    const { knowledgeFor } = require("../services/agents/portfolioKnowledge");
-    const source = await run(() => gatherResumeData(user.id, user));
-    return knowledgeFor(user.id, source);
-  };
+  // The portfolio plus the user's uploaded documents
+  const knowledge = () => run(() => require("../services/agents/userKnowledge").userKnowledgeIndex(user));
   const record = z.record(z.string(), z.any());
   // Keeps what a change replaced; a failed record never fails the change
   const remember = async (kind, before) => {
@@ -184,7 +180,7 @@ function createPortfolioMcpServer({ user = null, run = (fn) => fn() } = {}) {
     "search_portfolio",
     {
       title: "Search my portfolio",
-      description: "Finds the parts of the portfolio that answer a question: hybrid search (BM25, plus embeddings when an embedding model is installed) over jobs, schools, projects and more, and GraphRAG facts from the portfolio's knowledge graph around the entities the question names.",
+      description: "Finds the parts of the portfolio that answer a question: hybrid search (BM25, plus embeddings when an embedding model is installed) over jobs, schools, projects and more, and the documents the user uploaded (chunked), and GraphRAG facts from the portfolio's knowledge graph around the entities the question names.",
       inputSchema: { query: z.string().max(1000), k: z.number().int().min(1).max(10).optional() }
     },
     async ({ query, k = 5 }) => {
@@ -193,7 +189,8 @@ function createPortfolioMcpServer({ user = null, run = (fn) => fn() } = {}) {
       const results = await index.search(query, k);
       return json({
         mode: index.mode,
-        results: results.map((doc) => ({ ...doc.metadata, text: doc.pageContent })),
+        // Without the stored vectors: they're for ranking, not reading
+        results: results.map(({ metadata: { vector, vectorModel, ...metadata }, pageContent }) => ({ ...metadata, text: pageContent })),
         graph: graphFacts(index.graph, query)
       });
     }

@@ -31,7 +31,8 @@ const extraItems = [
 
 // What the agents keep and use, and who can reach them
 const agentItems = [
-  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory" }
+  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory" },
+  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs" }
 ];
 
 const adminItems = [

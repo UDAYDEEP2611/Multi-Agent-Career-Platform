@@ -17,7 +17,13 @@ function envWith({ reply = '{"agent": "qa"}', allowVisitor = true } = {}) {
     calls,
     ALLOWED_ORIGINS: `${SITE}, http://localhost:4311`,
     MODEL: "@cf/mistralai/mistral-small-3.1-24b-instruct",
-    AI: { run: async (model, input) => { calls.push({ model, input }); return { response: reply }; } },
+    EMBED_MODEL: "@cf/baai/bge-base-en-v1.5",
+    AI: {
+      run: async (model, input) => {
+        calls.push({ model, input });
+        return input.text ? { shape: [input.text.length, 3], data: input.text.map((_, index) => [index, 0.5, 1]) } : { response: reply };
+      }
+    },
     VISITOR_LIMIT: { limit: async () => ({ success: allowVisitor }) },
     TOTAL_LIMIT: { limit: async () => ({ success: true }) },
     FORM_LIMIT: { limit: async () => ({ success: allowVisitor }) },
@@ -96,4 +102,30 @@ test("the contact form and sign-ups are kept as JSON, checked like the server do
 
   assert.equal((await post(env, "/subscribe", { email: "x@example.com" }, "https://evil.example")).status, 403);
   assert.equal((await post(envWith({ allowVisitor: false }), "/contact", { name: "A", email: "a@example.com", message: "Hello hello hello" })).status, 429);
+});
+
+const embedCall = (env, body, origin = SITE) => worker.fetch(new Request("https://proxy.example/embed", {
+  method: "POST",
+  headers: { Origin: origin, "Content-Type": "application/json" },
+  body: JSON.stringify(body)
+}), env);
+
+test("embeds a batch of texts for the demo's semantic search, within limits", async () => {
+  const env = envWith();
+  let response = await embedCall(env, { texts: ["LangGraph agents", "RAG pipelines"] });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.model, "bge-base-en-v1.5");
+  assert.deepEqual(body.vectors, [[0, 0.5, 1], [1, 0.5, 1]]);
+  assert.equal(env.calls[0].model, "@cf/baai/bge-base-en-v1.5");
+
+  assert.equal((await embedCall(env, { texts: [] })).status, 400);
+  assert.equal((await embedCall(env, { texts: Array(33).fill("x") })).status, 400);
+  assert.equal((await embedCall(env, { texts: [42] })).status, 400);
+  assert.equal((await embedCall(env, { texts: ["x"] }, "https://elsewhere.example")).status, 403);
+  // Long texts are cut, not refused
+  await embedCall(env, { texts: ["y".repeat(5000)] });
+  assert.equal(env.calls.at(-1).input.text[0].length, 2000);
+  // Embedding calls share the visitor's rate limit
+  assert.equal((await embedCall(envWith({ allowVisitor: false }), { texts: ["x"] })).status, 429);
 });

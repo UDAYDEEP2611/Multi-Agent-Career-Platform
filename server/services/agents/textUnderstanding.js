@@ -170,9 +170,11 @@ let centroidsPromise = null;
 function centroids() {
   if (!centroidsPromise) {
     centroidsPromise = (async () => {
-      const { makeEmbedder } = require("./portfolioKnowledge");
+      const { makeEmbedder } = require("./embeddings");
       const embedder = await makeEmbedder();
-      if (!embedder) return null;
+      // A remote embedder (the demo's AI proxy) would spend a visitor's
+      // rate limit on every example sentence; routing does without it
+      if (!embedder || embedder.remote) return null;
       const build = async (examples) => {
         const result = {};
         for (const [label, list] of Object.entries(examples)) {

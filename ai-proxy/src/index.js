@@ -7,6 +7,7 @@ import { formReply } from "./forms.js";
 //
 //   GET  /status     { available, model }
 //   POST /invoke     { system, payload } -> { reply }
+//   POST /embed      { texts: [string] } -> { model, vectors } (semantic search)
 //   POST /contact    the Contact Us form, kept as JSON (src/forms.js)
 //   POST /subscribe  the newsletter sign-up, kept as JSON
 //
@@ -16,6 +17,9 @@ import { formReply } from "./forms.js";
 // characters of JSON: a CV Maker call carries the job description and bullets
 const MAX_PAYLOAD = 24000;
 const MAX_TOKENS = 1024;
+// Embeddings: up to 32 texts of 2,000 characters a call
+const MAX_EMBED_TEXTS = 32;
+const MAX_EMBED_CHARS = 2000;
 
 const allowedOrigin = (request, env) => {
   const origin = request.headers.get("Origin") || "";
@@ -42,6 +46,28 @@ const parseJson = (text) => {
   const raw = String(text || "");
   return JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
 };
+
+// Embeddings for the demo's semantic search (client/src/demo/agents/shims/embeddings.js)
+async function embed(request, env, origin) {
+  let body;
+  try {
+    body = JSON.parse((await request.text()).slice(0, MAX_EMBED_TEXTS * MAX_EMBED_CHARS + 2000));
+  } catch {
+    return json({ error: "Send JSON" }, 400, origin);
+  }
+  const texts = Array.isArray(body?.texts) ? body.texts : [];
+  if (!texts.length || texts.length > MAX_EMBED_TEXTS || texts.some((text) => typeof text !== "string" || !text.trim())) {
+    return json({ error: `Send 1-${MAX_EMBED_TEXTS} texts` }, 400, origin);
+  }
+  try {
+    const result = await env.AI.run(env.EMBED_MODEL, { text: texts.map((text) => text.slice(0, MAX_EMBED_CHARS)) });
+    if (!Array.isArray(result?.data) || result.data.length !== texts.length) throw new Error("no vectors");
+    return json({ model: env.EMBED_MODEL.split("/").pop(), vectors: result.data }, 200, origin);
+  } catch {
+    // Search falls back to keywords
+    return json({ error: "The embedding model didn't answer" }, 502, origin);
+  }
+}
 
 export default {
   async fetch(request, env) {
@@ -76,11 +102,13 @@ export default {
       const reply = await formReply(pathname, body, env);
       return json(reply.body, reply.status, origin);
     }
-    if (request.method !== "POST" || pathname !== "/invoke") return json({ error: "Not found" }, 404, origin);
+    if (request.method !== "POST" || !["/invoke", "/embed"].includes(pathname)) return json({ error: "Not found" }, 404, origin);
 
     const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
     const [mine, total] = await Promise.all([env.VISITOR_LIMIT.limit({ key: visitor }), env.TOTAL_LIMIT.limit({ key: "all" })]);
     if (!mine.success || !total.success) return json({ error: "Too many requests; try again in a minute" }, 429, origin);
+
+    if (pathname === "/embed") return embed(request, env, origin);
 
     let body;
     try {

@@ -5,6 +5,9 @@ import { runResumeCustomizer } from "../../../../server/services/agents/resumeCu
 import { specOf } from "../../../../server/services/agents/sectionSpecs";
 import { runSupervisor } from "../../../../server/services/agents/supervisor";
 import * as memoryRules from "../../../../server/services/agents/memory";
+import { userKnowledgeIndex } from "../../../../server/services/agents/userKnowledge";
+import { documentView, ingestText, LIMITS } from "../../../../server/services/knowledge/ingest";
+import { knowledgeDocs } from "./shims/knowledgeStore";
 import { modelCard } from "../../../../server/services/nlp/trainedModels";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 import { newId } from "../demoStore";
@@ -210,6 +213,61 @@ function memoryReply(store, method, id, itemId, search, body) {
   return fail(404, "This isn't included in the demo.");
 }
 
+// The server's /api/knowledge (controllers/knowledgeController.js). Text
+// and Markdown files are read in the browser; PDF and Word need the server.
+// Smaller limits than the server's: the demo data lives in localStorage
+const DEMO_KNOWLEDGE = { documents: 5, characters: 30000 };
+
+async function knowledgeReply(store, account, method, id, body) {
+  const docs = knowledgeDocs();
+  const limits = { ...LIMITS, ...DEMO_KNOWLEDGE };
+  const titleFrom = (value, fallback) => (typeof value === "string" && value.trim() ? value.trim() : fallback).replace(/\s+/g, " ").slice(0, LIMITS.titleLength);
+  const save = async ({ title, text, origin, fileName = "", bytes = 0 }) => {
+    if (docs.length >= limits.documents) return fail(400, `The demo keeps up to ${limits.documents} documents. Delete one first.`);
+    const ingested = await ingestText({ title, text: text.slice(0, limits.characters) });
+    if (!ingested.chunks.length) return fail(422, "There's no text to keep in that.");
+    const doc = { id: newId(), title, origin, fileName, mimeType: "text/plain", bytes, characters: ingested.characters, chunks: ingested.chunks, embeddingModel: ingested.embeddingModel, createdAt: new Date().toISOString() };
+    docs.push(doc);
+    return ok({ document: documentView(doc), steps: ingested.steps, truncated: ingested.truncated }, 201);
+  };
+
+  if (method === "get" && !id) return ok({ documents: [...docs].reverse().map((doc) => documentView(doc)), limits });
+  if (method === "get" && id) {
+    const doc = docs.find((item) => item.id === id);
+    return doc ? ok({ document: documentView(doc, { withChunks: true }) }) : fail(404, "Document not found");
+  }
+  if (method === "post" && id === "text") {
+    const text = typeof body?.text === "string" ? body.text : "";
+    if (text.trim().length < 20) return fail(400, "Paste at least a sentence or two");
+    if (text.length > limits.characters * 2) return fail(400, `Paste up to ${limits.characters.toLocaleString("en-US")} characters`);
+    return save({ title: titleFrom(body?.title, "Pasted notes"), text, origin: "pasted", bytes: new Blob([text]).size });
+  }
+  if (method === "post" && id === "upload") {
+    const file = typeof FormData !== "undefined" && body instanceof FormData ? body.get("file") : null;
+    if (!file) return fail(400, "No file uploaded");
+    if (!/\.(txt|md|text)$/i.test(file.name || "")) return fail(403, "The demo reads text and Markdown files. PDF and Word files need the full app, or paste their text instead.");
+    if (file.size > 10 * 1024 * 1024) return fail(400, "File is too large (maximum 10 MB)");
+    const text = await file.text();
+    if (text.replace(/\s/g, "").length < 20) return fail(422, "This file has almost no text.");
+    return save({ title: titleFrom(body.get("title"), file.name.replace(/\.[a-z0-9]+$/i, "") || "Uploaded document"), text, origin: "upload", fileName: file.name.slice(0, 200), bytes: file.size });
+  }
+  if (method === "post" && id === "search") {
+    const query = typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
+    if (!query) return fail(400, "Type something to search for");
+    const user = store["/api/auth/me"]?.user || {};
+    const index = await userKnowledgeIndex({ id: account, username: user.username || account, email: user.email || "" });
+    const results = await index.search(query, 5);
+    return ok({ mode: index.mode, stats: index.stats, results: results.map((doc) => ({ title: doc.metadata.title, section: doc.metadata.section, chunk: doc.metadata.chunk ?? null, link: doc.metadata.link, text: doc.pageContent.slice(0, 2000) })) });
+  }
+  if (method === "delete" && id) {
+    const index = docs.findIndex((item) => item.id === id);
+    if (index < 0) return fail(404, "Document not found");
+    docs.splice(index, 1);
+    return ok({});
+  }
+  return fail(404, "This isn't included in the demo.");
+}
+
 // The reply to an agent endpoint, or null if the path isn't one.
 // { status, body }; the caller saves the demo data afterwards.
 export async function agentReply(store, account, method, path, search, body) {
@@ -234,6 +292,7 @@ export async function agentReply(store, account, method, path, search, body) {
   }
 
   if (area === "memory") return memoryReply(store, method, id, action, search, body);
+  if (area === "knowledge") return knowledgeReply(store, account, method, id, body);
 
   if (area === "resume-chat") {
     if (method === "get" && id === "status") {

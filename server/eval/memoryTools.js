@@ -171,4 +171,4 @@ function memoryTools() {
   return { tools, state };
 }
 
-module.exports = { memoryTools };
+module.exports = { memoryTools, portfolio };

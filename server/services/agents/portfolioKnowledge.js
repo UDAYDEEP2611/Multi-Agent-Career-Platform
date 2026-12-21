@@ -1,13 +1,17 @@
 const crypto = require("node:crypto");
 const { Document } = require("@langchain/core/documents");
+const { makeEmbedder, cosine } = require("./embeddings");
+const { chunkText } = require("./chunking");
 
 // What the agents know about a user's portfolio, in two forms:
 //
 // RAG: the portfolio cut into small documents (one per job, school,
-// project…), found by hybrid search: BM25 keyword ranking, plus vector
-// similarity when an Ollama embedding model is installed
-// (OLLAMA_EMBED_MODEL, default nomic-embed-text), merged by reciprocal rank
-// fusion.
+// project…), plus the documents the user uploaded on the Knowledge page
+// (services/knowledge/ingest.js). Anything long is split into overlapping
+// chunks, each headed with what it belongs to (chunking.js). Found by hybrid
+// search: BM25 keyword ranking, plus vector similarity when an embedding
+// model is available (embeddings.js), merged by reciprocal rank fusion;
+// one result per source, its best chunk.
 //
 // GraphRAG: the same portfolio as a knowledge graph. Nodes are the person,
 // jobs, organizations, schools, degrees, projects, skills, certifications…;
@@ -23,12 +27,23 @@ const norm = (text) => String(text || "").toLowerCase().replace(/[^a-z0-9+#.]+/g
 
 // ---- Documents -------------------------------------------------------------
 
-function documentsOf(source) {
+const CHUNK_SIZE = 800;
+const CHUNK_OVERLAP = 120;
+
+// options.chunk: false keeps every entry whole (to compare, in eval/retrieval.js)
+function documentsOf(source, { chunk = true } = {}) {
   const docs = [];
-  const add = (id, section, title, lines, link) => docs.push(new Document({
-    pageContent: [title, ...lines].filter(Boolean).join("\n"),
-    metadata: { id, section, title, link }
-  }));
+  const add = (id, section, title, lines, link) => {
+    const body = lines.filter(Boolean).join("\n");
+    const whole = [title, body].filter(Boolean).join("\n");
+    if (!chunk || whole.length <= CHUNK_SIZE) {
+      docs.push(new Document({ pageContent: whole, metadata: { id, section, title, link } }));
+      return;
+    }
+    for (const piece of chunkText(body, { size: CHUNK_SIZE, overlap: CHUNK_OVERLAP, heading: title })) {
+      docs.push(new Document({ pageContent: piece.text, metadata: { id, section, title, link, chunk: piece.n } }));
+    }
+  };
 
   if (source.summary) add("summary", "about", "About me", [source.summary], "/dashboard/summary");
   for (const job of source.experiences || []) {
@@ -65,13 +80,32 @@ function documentsOf(source) {
       add(`${key}:${item.id}`, key, `${label}: ${item.title}`, [item.subtitle, dateText(item.date) || range(item), item.description, item.detail], `/dashboard/${key}`);
     }
   }
+  // Uploaded documents come already chunked, with their vectors when the
+  // embedding model was running at upload
+  for (const item of source.documents || []) {
+    for (const piece of item.chunks || []) {
+      docs.push(new Document({
+        pageContent: piece.text,
+        metadata: { id: `document:${item.id}`, section: "documents", title: item.title, link: "/dashboard/knowledge", chunk: piece.n, vector: piece.vector || null, vectorModel: item.embeddingModel || "" }
+      }));
+    }
+  }
   return docs;
 }
 
 // ---- BM25 ------------------------------------------------------------------
 
 const STOP = new Set("a an and are as at be by did do does for from has have how i in is it my of on or that the this to was what when where which who with you your me".split(" "));
-const tokens = (text) => norm(text).split(" ").filter((word) => word && !STOP.has(word));
+// A light suffix stemmer, so "internship" finds "Intern" and "published"
+// finds "publish". Short words and tech names (c++, node.js) are left alone.
+function stem(word) {
+  if (word.length < 5 || /[^a-z]/.test(word)) return word;
+  for (const [suffix, keep] of [["ships", 5], ["ship", 4], ["ations", 6], ["ation", 5], ["ments", 5], ["ment", 4], ["ings", 4], ["ing", 3], ["ies", 3], ["ers", 3], ["ed", 2], ["es", 2], ["er", 2], ["s", 1]]) {
+    if (word.endsWith(suffix) && word.length - keep >= 4) return suffix === "ies" ? `${word.slice(0, -3)}y` : word.slice(0, -keep);
+  }
+  return word;
+}
+const tokens = (text) => norm(text).split(" ").filter((word) => word && !STOP.has(word)).map(stem);
 
 function bm25Index(docs) {
   const docTokens = docs.map((doc) => tokens(doc.pageContent));
@@ -94,41 +128,6 @@ function bm25Index(docs) {
     return scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score).slice(0, k).map((item) => item.index);
   };
 }
-
-// ---- Embeddings (optional) -------------------------------------------------
-
-const embedModel = () => process.env.OLLAMA_EMBED_MODEL || "nomic-embed-text";
-const baseUrl = () => (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
-
-// OLLAMA_EMBED_MODEL=off: keyword search only, without asking Ollama
-async function embeddingsAvailable() {
-  if (embedModel() === "off") return false;
-  try {
-    const response = await fetch(`${baseUrl()}/api/tags`, { signal: AbortSignal.timeout(1500) });
-    const { models = [] } = await response.json();
-    return models.some((entry) => entry.name === embedModel() || entry.name === `${embedModel()}:latest`);
-  } catch {
-    return false;
-  }
-}
-
-async function makeEmbedder() {
-  if (!(await embeddingsAvailable())) return null;
-  const { OllamaEmbeddings } = require("@langchain/ollama");
-  return new OllamaEmbeddings({ model: embedModel(), baseUrl: baseUrl() });
-}
-
-const cosine = (a, b) => {
-  let dot = 0;
-  let left = 0;
-  let right = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    dot += a[i] * b[i];
-    left += a[i] * a[i];
-    right += b[i] * b[i];
-  }
-  return dot / (Math.sqrt(left * right) || 1);
-};
 
 // ---- Knowledge graph -------------------------------------------------------
 
@@ -243,21 +242,33 @@ const SECTION_HINTS = {
   projects: /\b(projects?|built|build|made)\b/i,
   skills: /\b(skills?|technolog\w*|tools?|languages?|stack)\b/i,
   certifications: /\b(certif\w*|credentials?)\b/i,
-  about: /\b(summary|about me|who am i|bio)\b/i
+  about: /\b(summary|about me|who am i|bio)\b/i,
+  documents: /\b(documents?|files?|uploads?|uploaded|notes?|pdfs?)\b/i,
+  publications: /\b(publish\w*|papers?|journals?|articles?)\b/i,
+  achievements: /\b(awards?|won|honou?rs?|prizes?)\b/i,
+  volunteering: /\b(volunteer\w*|mentor\w*|non-?profit)\b/i
 };
 
 const cache = new Map(); // userId -> { key, index }
 
-async function buildIndex(source) {
-  const docs = documentsOf(source);
+// options: { chunk, hints, embeddings } turn parts off, to compare them
+async function buildIndex(source, { chunk = true, hints = true, embeddings = true } = {}) {
+  const docs = documentsOf(source, { chunk });
   const graph = graphOf(source);
   const bm25 = bm25Index(docs);
   let vectors = null;
   let embedder = null;
 
   try {
-    embedder = docs.length ? await makeEmbedder() : null;
-    if (embedder) vectors = await embedder.embedDocuments(docs.map((doc) => doc.pageContent));
+    embedder = docs.length && embeddings ? await makeEmbedder() : null;
+    if (embedder) {
+      // Stored vectors from the same model are reused; the rest are embedded now
+      const reuse = (doc) => doc.metadata.vector && doc.metadata.vectorModel === embedder.modelName;
+      const missing = docs.filter((doc) => !reuse(doc));
+      const fresh = missing.length ? await embedder.embedDocuments(missing.map((doc) => doc.pageContent)) : [];
+      const byDoc = new Map(missing.map((doc, index) => [doc, fresh[index]]));
+      vectors = docs.map((doc) => (reuse(doc) ? doc.metadata.vector : byDoc.get(doc)));
+    }
   } catch {
     embedder = null;
     vectors = null;
@@ -267,24 +278,36 @@ async function buildIndex(source) {
   // plus the documents of any section the question is about ("Where did I
   // study?" is about education even though no document says "study")
   async function search(query, k = 5) {
-    const rankings = [bm25(query, 10)];
-    const hinted = Object.entries(SECTION_HINTS).filter(([, pattern]) => pattern.test(query)).map(([section]) => section);
+    const rankings = [bm25(query, 20)];
+    const hinted = hints ? Object.entries(SECTION_HINTS).filter(([, pattern]) => pattern.test(query)).map(([section]) => section) : [];
     if (hinted.length) rankings.push(docs.map((doc, index) => (hinted.includes(doc.metadata.section) ? index : -1)).filter((index) => index >= 0));
     if (embedder && vectors) {
       try {
         const queryVector = await embedder.embedQuery(query);
         rankings.push(vectors.map((vector, index) => ({ index, score: cosine(queryVector, vector) }))
-          .sort((a, b) => b.score - a.score).slice(0, 10).map((item) => item.index));
+          .sort((a, b) => b.score - a.score).slice(0, 20).map((item) => item.index));
       } catch {
         // keyword ranking alone
       }
     }
     const fused = new Map();
     for (const ranking of rankings) ranking.forEach((index, rank) => fused.set(index, (fused.get(index) || 0) + 1 / (60 + rank)));
-    return [...fused.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([index]) => docs[index]);
+    // One result per source: its best-ranked chunk
+    const seen = new Set();
+    const results = [];
+    for (const [index] of [...fused.entries()].sort((a, b) => b[1] - a[1])) {
+      const doc = docs[index];
+      if (seen.has(doc.metadata.id)) continue;
+      seen.add(doc.metadata.id);
+      results.push(doc);
+      if (results.length >= k) break;
+    }
+    return results;
   }
 
-  return { docs, graph, search, mode: vectors ? "hybrid (BM25 + embeddings)" : "keyword (BM25)" };
+  const chunked = docs.filter((doc) => doc.metadata.chunk !== undefined).length;
+  const mode = vectors ? `hybrid (BM25 + ${embedder.modelName} embeddings)` : "keyword (BM25)";
+  return { docs, graph, search, mode, stats: { chunks: docs.length, chunked, sources: new Set(docs.map((doc) => doc.metadata.id)).size } };
 }
 
 // The user's index, rebuilt only when their portfolio changes

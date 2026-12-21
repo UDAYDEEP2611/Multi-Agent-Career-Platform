@@ -7,6 +7,7 @@ require("./Draft");
 require("./CustomDesign");
 require("./ChatThread");
 require("./AgentMemory");
+require("./KnowledgeDocument");
 require("./IntentEvent");
 require("./ResumeSettings");
 require("./AgentChange");
