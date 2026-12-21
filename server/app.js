@@ -45,6 +45,7 @@ const agentChangeRoutes = require("./routes/agentChangeRoutes");
 const accountRoutes = require("./routes/accountRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
 const contactRoutes = require("./routes/contactRoutes");
+const memoryRoutes = require("./routes/memoryRoutes");
 
 // Builds the Express app without connecting to MongoDB or listening.
 // options.sessionStore: replace the MongoDB session store (tests)
@@ -221,6 +222,7 @@ function createApp(options = {}) {
   app.use("/api/account", accountRoutes);
   app.use("/api/resume", resumeRoutes);
   app.use("/api/contact", contactRoutes);
+  app.use("/api/memory", memoryRoutes);
 
   // In production the server also hosts the built app, so sign-in cookies stay
   // first-party in every browser. Anything that isn't /api is an app page.

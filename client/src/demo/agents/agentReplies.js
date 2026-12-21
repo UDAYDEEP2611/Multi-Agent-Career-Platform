@@ -4,6 +4,7 @@ import { base, modelFor } from "../../../../server/services/agents/ml/intentEnse
 import { runResumeCustomizer } from "../../../../server/services/agents/resumeCustomizer";
 import { specOf } from "../../../../server/services/agents/sectionSpecs";
 import { runSupervisor } from "../../../../server/services/agents/supervisor";
+import * as memoryRules from "../../../../server/services/agents/memory";
 import { modelCard } from "../../../../server/services/nlp/trainedModels";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 import { newId } from "../demoStore";
@@ -38,6 +39,9 @@ const thread = (store) => (store.chatThread ||= { messages: [], pending: null })
 const pendingView = (pending) => (pending ? { section: pending.section, asked: pending.asked } : null);
 const messageView = (message) => ({ choices: [], links: [], sources: [], steps: [], changeId: "", undone: false, ...message });
 
+// The agents' memory (server/services/agents/memory.js), kept in the demo data
+const memoryOf = (store) => (store.agentMemory = memoryRules.normalizeMemory(store.agentMemory));
+
 const toolsFor = (account, store) => connectForUser({ id: account, username: store["/api/auth/me"]?.user?.username || account, email: store["/api/auth/me"]?.user?.email || "" });
 
 async function chatMessage(store, account, body) {
@@ -51,7 +55,10 @@ async function chatMessage(store, account, body) {
   const ai = await ollamaStatus();
   const tools = await toolsFor(account, store);
   try {
-    const result = await runSupervisor({ text, mode, pending: chat.pending, context: { path }, llm: ai.available ? createOllamaLlm() : null, tools, intentModel });
+    const memoryRecord = memoryOf(store);
+    const memory = { record: memoryRecord, context: memoryRules.contextFor(memoryRecord, text, chat.messages) };
+    const result = await runSupervisor({ text, mode, pending: chat.pending, context: { path }, llm: ai.available ? createOllamaLlm() : null, tools, intentModel, memory });
+    const observed = memoryRules.observeTurn(memoryRecord, { userText: text, agent: result.agent, reply: result.reply });
     const now = new Date().toISOString();
     const added = [
       { id: newId(), role: "user", agent: "", text: body?.rerunAs ? `↻ ${text}` : text, createdAt: now },
@@ -96,7 +103,8 @@ async function chatMessage(store, account, body) {
         designId: result.designId
       },
       ai: { available: ai.available, model: ai.model },
-      intentModel: modelSummary(intentModel)
+      intentModel: modelSummary(intentModel),
+      memory: { learned: observed.facts.map((fact) => fact.text), changed: result.memoryChanged || observed.facts.length > 0 }
     });
   } finally {
     await tools.close().catch(() => {});
@@ -177,6 +185,31 @@ async function customDesignSave(store, account, action, designId, body) {
   }
 }
 
+// The server's /api/memory (controllers/memoryController.js)
+function memoryReply(store, method, id, itemId, search, body) {
+  const record = memoryOf(store);
+  const view = () => ok({ memory: memoryRules.memoryView(record) });
+  if (method === "get" && !id) return view();
+  if (method === "get" && id === "recall") {
+    const query = (new URLSearchParams(search).get("q") || "").trim().slice(0, 500);
+    return ok({ query, facts: memoryRules.recallFacts(record, query), episodes: memoryRules.recallEpisodes(record, query, { k: 5, excludeOpen: false }) });
+  }
+  if (method === "post" && id === "facts") {
+    const text = typeof body?.text === "string" ? body.text.trim() : "";
+    if (text.length < 3 || text.length > 300) return fail(400, "Write 3–300 characters");
+    const stated = memoryRules.extractFacts(text);
+    memoryRules.upsertFacts(record, stated.length ? stated : [{ kind: "note", text }], { source: "you" });
+    return { ...view(), status: 201 };
+  }
+  if (method === "delete" && id === "facts" && itemId) return memoryRules.removeFact(record, itemId) ? view() : fail(404, "That fact isn't in the memory");
+  if (method === "delete" && id === "episodes" && itemId) return memoryRules.removeEpisode(record, itemId) ? view() : fail(404, "That conversation isn't in the memory");
+  if (method === "delete" && !id) {
+    store.agentMemory = memoryRules.emptyMemory();
+    return view();
+  }
+  return fail(404, "This isn't included in the demo.");
+}
+
 // The reply to an agent endpoint, or null if the path isn't one.
 // { status, body }; the caller saves the demo data afterwards.
 export async function agentReply(store, account, method, path, search, body) {
@@ -195,9 +228,12 @@ export async function agentReply(store, account, method, path, search, body) {
     if (method === "post" && id === "feedback") return chatFeedback(store, account, body);
     if (method === "delete" && !id) {
       store.chatThread = { messages: [], pending: null };
+      memoryRules.endEpisode(memoryOf(store));
       return ok({});
     }
   }
+
+  if (area === "memory") return memoryReply(store, method, id, action, search, body);
 
   if (area === "resume-chat") {
     if (method === "get" && id === "status") {

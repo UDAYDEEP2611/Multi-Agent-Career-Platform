@@ -38,6 +38,7 @@ import Interests from "./pages/Interests/Interests";
 import Publications from "./pages/Publications/Publications";
 import Patents from "./pages/Patents/Patents";
 import ActivityLog from "./pages/Activity/ActivityLog";
+import Memory from "./pages/Memory/Memory";
 import ChangePassword from "./pages/Auth/ChangePassword";
 import Resume from "./pages/Resume/Resume";
 import ResumeMatch from "./pages/Resume/ResumeMatch";
@@ -150,6 +151,7 @@ export default function App() {
               <Route path="publications" element={<Publications />} />
               <Route path="patents" element={<Patents />} />
               <Route path="activity" element={<ActivityLog />} />
+              <Route path="memory" element={<Memory />} />
               <Route path="change-password" element={<ChangePassword />} />
               <Route path="resume" element={<Resume />} />
               <Route path="resume-match" element={<ResumeMatch />} />

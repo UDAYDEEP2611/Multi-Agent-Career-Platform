@@ -29,6 +29,11 @@ const extraItems = [
   { path: "/dashboard/patents", icon: "bi-lightbulb", label: "Patents" }
 ];
 
+// What the agents keep and use, and who can reach them
+const agentItems = [
+  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory" }
+];
+
 const adminItems = [
   { path: "/dashboard/admin", icon: "bi-speedometer2", label: "Overview", end: true },
   { path: "/dashboard/admin/users", icon: "bi-people", label: "Users" },
@@ -164,6 +169,9 @@ export default function Sidebar() {
       <div className="sidebar-more-slot">
         <MoreSections compact={compact} />
       </div>
+
+      <div className="sidebar-heading sidebar-heading-account">AI AGENTS</div>
+      {links(agentItems)}
 
       <div className="sidebar-heading sidebar-heading-account">ACCOUNT</div>
       {links([{ path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log" }])}

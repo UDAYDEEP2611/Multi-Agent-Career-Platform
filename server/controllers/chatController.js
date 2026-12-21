@@ -6,6 +6,8 @@ const { runSupervisor } = require("../services/agents/supervisor");
 const IntentEvent = require("../models/IntentEvent");
 const { modelFor, base } = require("../services/agents/ml/intentEnsemble");
 const { modelCard } = require("../services/nlp/trainedModels");
+const memoryRules = require("../services/agents/memory");
+const { loadMemory, saveMemory } = require("../services/agents/memoryStore");
 
 const AGENTS = ["entry", "design", "qa"];
 
@@ -91,6 +93,10 @@ exports.sendMessage = async (req, res) => {
     tools = await connectForUser({ id: userId, username: account.username, email: account.email });
 
     const intentModel = await intentModelFor(userId);
+    // Memory: remembered facts and past conversations for this message, and
+    // this chat's recent turns
+    const memoryRecord = await loadMemory(userId);
+    const memory = { record: memoryRecord, context: memoryRules.contextFor(memoryRecord, text, thread.messages) };
     const result = await runSupervisor({
       text,
       mode,
@@ -99,7 +105,8 @@ exports.sendMessage = async (req, res) => {
       llm: ai.available ? createOllamaLlm() : null,
       tools,
       signal: controller.signal,
-      intentModel
+      intentModel,
+      memory
     });
 
     // A re-run after "Not what I meant" shows which agent it went to
@@ -118,6 +125,11 @@ exports.sendMessage = async (req, res) => {
     thread.pending = result.pending || null;
     thread.markModified("pending");
     await thread.save();
+
+    // The turn joins this conversation's episode, and any fact it states
+    // ("I'm targeting ML roles") is kept
+    const observed = memoryRules.observeTurn(memoryRecord, { userText: text, agent: result.agent, reply: result.reply });
+    await saveMemory(userId, memoryRecord);
 
     const added = thread.messages.slice(-2).map(messageView);
 
@@ -144,7 +156,8 @@ exports.sendMessage = async (req, res) => {
         designId: result.designId
       },
       ai: { available: ai.available, model: ai.model },
-      intentModel: modelSummary(intentModel)
+      intentModel: modelSummary(intentModel),
+      memory: { learned: observed.facts.map((fact) => fact.text), changed: result.memoryChanged || observed.facts.length > 0 }
     });
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -160,6 +173,10 @@ exports.sendMessage = async (req, res) => {
 exports.clearThread = async (req, res) => {
   try {
     await ChatThread.deleteOne({ userId: req.session.userId });
+    // The conversation ends, so it becomes a past episode
+    const memoryRecord = await loadMemory(req.session.userId);
+    memoryRules.endEpisode(memoryRecord);
+    await saveMemory(req.session.userId, memoryRecord);
     res.json({ success: true });
   } catch (error) {
     console.error("Chat clear error:", error);

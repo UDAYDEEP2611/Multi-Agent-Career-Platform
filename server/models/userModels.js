@@ -6,6 +6,7 @@ require("./HeroSummary");
 require("./Draft");
 require("./CustomDesign");
 require("./ChatThread");
+require("./AgentMemory");
 require("./IntentEvent");
 require("./ResumeSettings");
 require("./AgentChange");
