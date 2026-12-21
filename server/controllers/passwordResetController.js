@@ -6,12 +6,20 @@ const { recordAuthEvent } = require("../utils/activityLog");
 const { deleteSessionsForUser, deleteOtherSessions } = require("../utils/sessionRecords");
 
 // Forgotten passwords: the emailed reset link carries a random token; only
-// its SHA-256 hash is stored, and it works once until it expires.
+// its SHA-256 hash is stored, and it works until it expires. The latest
+// RESET_LINKS links all work, so asking twice doesn't break the first
+// email; using any one of them, or changing the password, ends them all.
 // Signed-in users can also set a new password directly.
 
 const RESET_MINUTES = 60;
+const RESET_LINKS = 3;
 
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+// A user with this reset link, still unexpired
+const liveLink = (token) => ({
+  resetPasswordTokens: { $elemMatch: { hash: hashToken(token), expiresAt: { $gt: new Date() } } }
+});
 
 const newToken = () => {
   const token = crypto.randomBytes(32).toString("hex");
@@ -58,12 +66,16 @@ const forgotPassword = async (req, res) => {
 
     const { token, hash } = newToken();
 
+    // Expired links go first, then the new one joins the latest few
+    await User.updateOne({ _id: user._id }, { $pull: { resetPasswordTokens: { expiresAt: { $lte: new Date() } } } });
     await User.updateOne(
       { _id: user._id },
       {
-        $set: {
-          resetPasswordTokenHash: hash,
-          resetPasswordExpiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000)
+        $push: {
+          resetPasswordTokens: {
+            $each: [{ hash, expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000) }],
+            $slice: -RESET_LINKS
+          }
         }
       }
     );
@@ -100,10 +112,7 @@ const checkResetToken = async (req, res) => {
     const { token } = req.body || {};
     if (!isToken(token)) return invalidLink(res, resetFailed);
 
-    const exists = await User.exists({
-      resetPasswordTokenHash: hashToken(token),
-      resetPasswordExpiresAt: { $gt: new Date() }
-    });
+    const exists = await User.exists({ ...liveLink(token), isDisabled: { $ne: true } });
 
     if (!exists) return invalidLink(res, resetFailed);
     return res.json({ success: true });
@@ -125,21 +134,12 @@ const resetPassword = async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // Matching on the token and clearing it in one update means a link can
-    // only be used once, even by two requests at the same moment
+    // Matching on the token and clearing every link in one update means a
+    // link can only be used once, even by two requests at the same moment
     const user = await User.findOneAndUpdate(
+      { ...liveLink(token), isDisabled: { $ne: true } },
       {
-        resetPasswordTokenHash: hashToken(token),
-        resetPasswordExpiresAt: { $gt: new Date() },
-        isDisabled: { $ne: true }
-      },
-      {
-        $set: {
-          passwordHash,
-          passwordChangedAt: new Date(),
-          resetPasswordTokenHash: null,
-          resetPasswordExpiresAt: null
-        },
+        $set: { passwordHash, passwordChangedAt: new Date(), resetPasswordTokens: [] },
         $addToSet: { authProviders: "local" }
       },
       { returnDocument: "after" }
@@ -178,7 +178,7 @@ const changePassword = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.session.userId,
       {
-        $set: { passwordHash, passwordChangedAt: changedAt, resetPasswordTokenHash: null, resetPasswordExpiresAt: null },
+        $set: { passwordHash, passwordChangedAt: changedAt, resetPasswordTokens: [] },
         $addToSet: { authProviders: "local" }
       },
       { returnDocument: "after" }

@@ -93,8 +93,9 @@ test("expired reset links are rejected", async () => {
   await request(app).post("/api/auth/forgot-password").send({ email: "too_late@example.com" }).expect(200);
   const token = tokenIn(lastMailTo("too_late@example.com"));
 
-  await User.updateOne({ username: "too_late" }, { $set: { resetPasswordExpiresAt: new Date(Date.now() - 1000) } });
+  await User.updateOne({ username: "too_late" }, { $set: { "resetPasswordTokens.$[].expiresAt": new Date(Date.now() - 1000) } });
 
+  await request(app).post("/api/auth/reset-password/check").send({ token }).expect(400);
   await request(app).post("/api/auth/reset-password")
     .send({ token, password: newPassword, confirmPassword: newPassword }).expect(400);
   await request(app).post("/api/auth/login").send({ identifier: "too_late", password }).expect(200);

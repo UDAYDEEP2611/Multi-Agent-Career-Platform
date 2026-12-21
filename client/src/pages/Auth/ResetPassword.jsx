@@ -21,9 +21,16 @@ export default function ResetPassword() {
 
     let active = true;
 
+    // Only a 400 means the link is dead; anything else (server down, too many
+    // tries) says what went wrong, and the link may still work later
     checkResetToken(token)
       .then(() => active && setStatus("ready"))
-      .catch(() => active && setStatus("invalid"));
+      .catch((err) => {
+        if (!active) return;
+        if (err.response?.status === 400) return setStatus("invalid");
+        setStatus("unreachable");
+        setError(err.response?.data?.message || "Couldn't reach the server to check your link. Make sure it's running, then open the link from your email again.");
+      });
 
     return () => {
       active = false;
@@ -77,10 +84,17 @@ export default function ResetPassword() {
           {status === "invalid" && (
             <div className="auth-message">
               <i className="bi bi-link-45deg text-danger" aria-hidden="true" />
-              <p>This reset link is invalid or has expired. Links work once, for 60 minutes.</p>
+              <p>This reset link is invalid or has expired. Each link works for 60 minutes, and only the latest 3 emails work. Once you've set a new password, every link stops working.</p>
               <Link className="primary-button mt-3" to="/forgot-password">
                 Request a new link
               </Link>
+            </div>
+          )}
+
+          {status === "unreachable" && (
+            <div className="auth-message">
+              <i className="bi bi-exclamation-triangle text-warning" aria-hidden="true" />
+              <p role="alert">{error}</p>
             </div>
           )}
 

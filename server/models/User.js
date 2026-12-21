@@ -47,15 +47,11 @@ const userSchema = new mongoose.Schema(
       default: false
     },
 
-    resetPasswordTokenHash: {
-      type: String,
-      default: null,
-      select: false
-    },
-
-    resetPasswordExpiresAt: {
-      type: Date,
-      default: null,
+    // The latest few password reset links (SHA-256 of each token), so an
+    // earlier email still works after the user asks again
+    resetPasswordTokens: {
+      type: [{ _id: false, hash: String, expiresAt: Date }],
+      default: [],
       select: false
     },
 
