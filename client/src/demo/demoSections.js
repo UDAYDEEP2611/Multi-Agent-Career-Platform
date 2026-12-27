@@ -1,7 +1,20 @@
 import { MAX_COURSES, newestCourseFirst, validateCourse } from "../../../server/services/sections/courseRules";
 import { MAX_LANGUAGES, PROFICIENCIES, byProficiency, normalizeLanguageName, validateLanguage } from "../../../server/services/sections/languageRules";
 import { MAX_TEST_SCORES, newestTestFirst, validateTestScore } from "../../../server/services/sections/testScoreRules";
+import { MAX_APPLICATIONS, STATUSES, byLatestMove, checkFrom, validateApplication } from "../../../server/services/sections/jobApplicationRules";
 import { newId } from "./demoStore";
+
+// The Job Tracker's checks, with the demo's own Log Book for Resume Check scores
+function validateCard(body, existing, store) {
+  const { matchLogId, ...rest } = body;
+  const result = validateApplication(rest, existing);
+  if (result.error) return result;
+  if (matchLogId === undefined) return result;
+  if (matchLogId === null || matchLogId === "") return { data: { ...result.data, check: null } };
+  const log = (store.jobLogs || []).find((entry) => entry.id === matchLogId);
+  if (!log) return { error: "That Resume Check isn't in your Log Book any more (entries last 72 hours)" };
+  return { data: { ...result.data, check: checkFrom(log) } };
+}
 
 // The server's /api/courses, /api/languages and /api/test-scores
 // (controllers/courseController.js, languageController.js, testScoreController.js), by the same rules (server/services/sections/), on the
@@ -40,6 +53,17 @@ const SECTIONS = {
   }
 };
 
+SECTIONS.applications = {
+  one: "application",
+  label: "Application",
+  plural: "applications",
+  max: MAX_APPLICATIONS,
+  validate: validateCard,
+  order: (a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || byLatestMove(a, b),
+  extra: () => ({ statuses: STATUSES }),
+  fresh: { check: null }
+};
+
 // URL segments that aren't the data's own name
 const SECTION_OF_PATH = { "test-scores": "testScores" };
 
@@ -65,13 +89,13 @@ export function sectionReply(store, method, path, body) {
 
   if (method === "post" && !id) {
     if (list.length >= spec.max) return fail(400, `You can add up to ${spec.max} ${spec.plural || section}`);
-    const result = spec.validate(body || {});
+    const result = spec.validate(body || {}, null, store);
     if (result.error) return fail(400, result.error);
     const problem = spec.check?.(store, result.data);
     if (problem) return fail(400, problem);
     if (spec.duplicate?.(list, result.data)) return fail(409, spec.duplicateMessage);
     const now = new Date().toISOString();
-    const item = { _id: newId(), ...result.data, showInPortfolio: true, showInResume: true, createdAt: now, updatedAt: now };
+    const item = { _id: newId(), ...(spec.fresh || {}), ...result.data, showInPortfolio: true, showInResume: true, createdAt: now, updatedAt: now };
     list.push(item);
     list.sort(spec.order);
     return ok({ [spec.one]: item }, 201);
@@ -82,7 +106,7 @@ export function sectionReply(store, method, path, body) {
   if (!item) return fail(404, `${spec.label} not found`);
 
   if (method === "patch") {
-    const result = spec.validate(body || {}, item);
+    const result = spec.validate(body || {}, item, store);
     if (result.error) return fail(400, result.error);
     const problem = spec.check?.(store, result.data);
     if (problem) return fail(400, problem);

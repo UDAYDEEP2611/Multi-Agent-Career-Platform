@@ -135,9 +135,9 @@ export default function Navbar() {
                     <NavLink
                       to={user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
                       onClick={closeMenu}
-                      // CV Maker, JobPilot and My Portfolios live under /dashboard but have their own links
+                      // CV Maker, JobPilot, Job Tracker and My Portfolios live under /dashboard but have their own links
                       className={({ isActive }) =>
-                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") &&
+                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") &&
                           !location.pathname.startsWith("/dashboard/portfolios") && !location.pathname.startsWith("/dashboard/resumes") ? " active" : ""}`}
                     >
                       {user.role === "admin" ? "Admin Console" : "Dashboard"}
@@ -156,6 +156,14 @@ export default function Navbar() {
                     <li className="nav-item">
                       <NavLink to="/dashboard/resume-match" onClick={closeMenu} className="nav-link">
                         <JobPilotIcon className="me-1" />JobPilot
+                      </NavLink>
+                    </li>
+                  )}
+
+                  {user.role !== "admin" && (
+                    <li className="nav-item">
+                      <NavLink to="/dashboard/applications" onClick={closeMenu} className="nav-link">
+                        <i className="bi bi-kanban me-1" aria-hidden="true"></i>Job Tracker
                       </NavLink>
                     </li>
                   )}

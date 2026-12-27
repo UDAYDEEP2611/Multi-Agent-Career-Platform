@@ -34,6 +34,7 @@ const interestRoutes = require("./routes/interestRoutes");
 const courseRoutes = require("./routes/courseRoutes");
 const languageRoutes = require("./routes/languageRoutes");
 const testScoreRoutes = require("./routes/testScoreRoutes");
+const jobApplicationRoutes = require("./routes/jobApplicationRoutes");
 const publicationRoutes = require("./routes/publicationRoutes");
 const patentRoutes = require("./routes/patentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -220,6 +221,7 @@ function createApp(options = {}) {
   app.use("/api/courses", courseRoutes);
   app.use("/api/languages", languageRoutes);
   app.use("/api/test-scores", testScoreRoutes);
+  app.use("/api/applications", jobApplicationRoutes);
   app.use("/api/publications", publicationRoutes);
   app.use("/api/patents", patentRoutes);
   app.use("/api/admin", adminRoutes);

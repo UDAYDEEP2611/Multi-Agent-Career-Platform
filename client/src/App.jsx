@@ -38,6 +38,7 @@ import Interests from "./pages/Interests/Interests";
 import Courses from "./pages/Courses/Courses";
 import Languages from "./pages/Languages/Languages";
 import TestScores from "./pages/TestScores/TestScores";
+import JobTracker from "./pages/JobTracker/JobTracker";
 import Publications from "./pages/Publications/Publications";
 import Patents from "./pages/Patents/Patents";
 import ActivityLog from "./pages/Activity/ActivityLog";
@@ -156,6 +157,7 @@ export default function App() {
               <Route path="courses" element={<Courses />} />
               <Route path="languages" element={<Languages />} />
               <Route path="test-scores" element={<TestScores />} />
+              <Route path="applications" element={<JobTracker />} />
               <Route path="publications" element={<Publications />} />
               <Route path="patents" element={<Patents />} />
               <Route path="activity" element={<ActivityLog />} />

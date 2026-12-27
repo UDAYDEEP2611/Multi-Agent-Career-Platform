@@ -65,6 +65,7 @@ What to try:
 - Tell the assistant "remember that I'm targeting ML engineer roles", then ask "what do you remember about me?". Clear the chat and ask "what did we talk about last time?". See and delete it all under **Agent Memory**.
 - Under **Knowledge Docs**, paste some notes or upload a PDF, Word or text file, then ask the assistant about them.
 - Sign in as the admin and open **MCP Status** to see the MCP tool calls the agents made in your browser, with latency and errors, and run a probe.
+- Open **Job Tracker** to see the sample person's applications on a board, drag one to the next stage, or press **Track this job** on a Resume Check in JobPilot's Log Book.
 - Edit anything. Changes stay in your browser until you choose **Reset demo**, and every agent change has an **Undo** button.
 
 The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. Sign-up, sign-in, keeping a guest account and changing or resetting a password follow the server's rules (`server/services/auth/`), with accounts kept in your browser (passwords as salted PBKDF2 hashes). Forgot password shows the reset email on screen instead of sending it. Knowledge documents can be PDF, Word, RTF or text, read in your browser. Other file uploads (images, resume files for JobPilot) need the full app.
@@ -107,6 +108,10 @@ Upload a resume as a PDF, DOCX, RTF, or TXT file and paste a job description. Jo
 - Runs a separate ATS check
 - Suggests rewrites of your own bullets that name what the job asks for where your work already shows it, with the match and keyword scores before and after. It never adds a skill the resume doesn't support
 - Saves each result to a Log Book for 72 hours
+
+### Job Tracker
+
+Track every job you apply for on a board: **Saved → Applied → Interview → Offer / Rejected**. Drag a card to another column, or use its Move menu (keyboard and phone friendly). Each card has the company, title, job link, location, the dates of each stage (filled in with today the first time a card reaches it), notes, the resume version you sent (one of your My Resumes designs), and that job's Resume Check score. JobPilot's Log Book deletes its entries after 72 hours, so the card keeps a copy of the score; **Track this job** on a Resume Check starts a card filled in from it. Up to 200 jobs, searchable by company, title or notes.
 
 ### Portfolio assistant
 

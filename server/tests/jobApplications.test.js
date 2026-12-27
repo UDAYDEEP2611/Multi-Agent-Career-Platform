@@ -1,0 +1,126 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const request = require("supertest");
+const mongoose = require("mongoose");
+const session = require("express-session");
+const { MongoMemoryServer } = require("mongodb-memory-server");
+
+process.env.NODE_ENV = "test";
+process.env.SESSION_SECRET = "integration-test-secret-not-for-production";
+
+let mongoServer;
+let app;
+let agentA;
+let agentB;
+let userA;
+let userB;
+
+before(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+
+  const createApp = require("../app");
+  app = createApp({ sessionStore: new session.MemoryStore() });
+
+  agentA = request.agent(app);
+  agentB = request.agent(app);
+  const ids = [];
+  for (const [agent, username] of [[agentA, "job_hunter"], [agentB, "someone_else"]]) {
+    const password = "a-long-test-password";
+    await agent.post("/api/auth/register").send({ username, email: `${username}@example.com`, password, confirmPassword: password }).expect(201);
+    await agent.post("/api/auth/login").send({ identifier: username, password }).expect(200);
+    ids.push((await agent.get("/api/auth/me").expect(200)).body.user.id);
+  }
+  [userA, userB] = ids;
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  if (mongoServer) await mongoServer.stop();
+});
+
+// A Log Book entry, as JobPilot leaves one
+async function matchLog(userId, fields) {
+  const { runAsUser, prepareUserDatabase } = require("../utils/userDatabase");
+  const ResumeMatchLog = require("../models/ResumeMatchLog");
+  await prepareUserDatabase(userId);
+  return runAsUser(userId, () => ResumeMatchLog.create({
+    userId, fileName: "resume.pdf", fileType: "application/pdf", file: Buffer.from("%PDF"),
+    jobDescription: "Build ML systems.", result: { match: {} }, ...fields
+  }));
+}
+
+test("the tracker requires sign-in", async () => {
+  await request(app).get("/api/applications").expect(401);
+});
+
+test("cards are added, validated, and dated as they move across the board", async () => {
+  const saved = (await agentA.post("/api/applications").send({
+    company: "  Acme   AI ", role: "ML Engineer", jobUrl: "https://acme.example/jobs/42", location: "Remote"
+  }).expect(201)).body.application;
+  assert.equal(saved.company, "Acme AI");
+  assert.equal(saved.status, "saved");
+  assert.equal(saved.appliedOn, null);
+
+  const invalid = [
+    [{ role: "x" }, /Company/],
+    [{ company: "A" }, /Job title/],
+    [{ company: "A", role: "B", jobUrl: "javascript:alert(1)" }, /http/],
+    [{ company: "A", role: "B", status: "ghosted" }, /Status/],
+    [{ company: "A", role: "B", appliedOn: "12/01/2026" }, /YYYY-MM-DD/],
+    [{ company: "A", role: "B", resume: { designId: "../../etc", name: "x" } }, /resume version/],
+    [{ company: "A", role: "B", notes: "x".repeat(2001) }, /2,000/],
+    [{ company: "A", role: "B", userId: userB }, /Unsupported field: userId/]
+  ];
+  for (const [body, message] of invalid) {
+    assert.match((await agentA.post("/api/applications").send(body).expect(400)).body.message, message, JSON.stringify(body));
+  }
+
+  // Moving to Applied dates it today; a date set by hand is kept
+  const today = new Date().toISOString().slice(0, 10);
+  const applied = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "applied" }).expect(200)).body.application;
+  assert.equal(applied.appliedOn, today);
+  const interview = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "interview", interviewOn: "2027-01-15" }).expect(200)).body.application;
+  assert.equal(interview.interviewOn, "2027-01-15");
+  assert.equal(interview.appliedOn, today);
+  const offer = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "offer" }).expect(200)).body.application;
+  assert.equal(offer.decidedOn, today);
+
+  // The resume version sent
+  const withResume = (await agentA.patch(`/api/applications/${saved._id}`).send({ resume: { designId: "navy", name: "Navy Pro" } }).expect(200)).body.application;
+  assert.deepEqual(withResume.resume, { designId: "navy", name: "Navy Pro" });
+
+  // Each user sees only their own
+  assert.equal((await agentB.get("/api/applications").expect(200)).body.applications.length, 0);
+  await agentB.patch(`/api/applications/${saved._id}`).send({ status: "rejected" }).expect(404);
+});
+
+test("a card keeps a copy of its Resume Check score after the Log Book entry is gone", async () => {
+  const log = await matchLog(userA, { overall: 78, atsScore: 91, jobTitle: "Data Scientist", company: "Globex" });
+  const othersLog = await matchLog(userB, { overall: 40 });
+
+  const card = (await agentA.post("/api/applications").send({ company: "Globex", role: "Data Scientist", matchLogId: String(log._id) }).expect(201)).body.application;
+  assert.deepEqual({ overall: card.check.overall, atsScore: card.check.atsScore, jobTitle: card.check.jobTitle }, { overall: 78, atsScore: 91, jobTitle: "Data Scientist" });
+
+  // Someone else's log, or one that's gone
+  assert.match((await agentA.patch(`/api/applications/${card._id}`).send({ matchLogId: String(othersLog._id) }).expect(400)).body.message, /Log Book/);
+  const { runAsUser } = require("../utils/userDatabase");
+  const ResumeMatchLog = require("../models/ResumeMatchLog");
+  await runAsUser(userA, () => ResumeMatchLog.deleteOne({ _id: log._id }));
+  const kept = (await agentA.get("/api/applications").expect(200)).body.applications.find((item) => item._id === card._id);
+  assert.equal(kept.check.overall, 78, "the copy outlives the log entry");
+
+  // Unlinking removes the copy; other edits leave it alone
+  await agentA.patch(`/api/applications/${card._id}`).send({ notes: "Recruiter: Sam" }).expect(200);
+  assert.equal((await agentA.get("/api/applications")).body.applications.find((item) => item._id === card._id).check.overall, 78);
+  const unlinked = (await agentA.patch(`/api/applications/${card._id}`).send({ matchLogId: null }).expect(200)).body.application;
+  assert.equal(unlinked.check, null);
+
+  // Listed by column, the last moved first
+  const list = (await agentA.get("/api/applications").expect(200)).body;
+  assert.deepEqual(list.statuses, ["saved", "applied", "interview", "offer", "rejected"]);
+  assert.deepEqual(list.applications.map((item) => item.status), ["saved", "offer"]);
+
+  await agentA.delete(`/api/applications/${card._id}`).expect(200);
+  await agentA.delete(`/api/applications/${card._id}`).expect(404);
+});

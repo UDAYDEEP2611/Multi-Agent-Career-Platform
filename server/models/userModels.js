@@ -25,6 +25,7 @@ require("./Interest");
 require("./Course");
 require("./Language");
 require("./TestScore");
+require("./JobApplication");
 require("./Publication");
 require("./Patent");
 require("./ActivityLog");

@@ -20,6 +20,7 @@ const SECTION_NAMES = {
   courses: "Courses",
   languages: "Languages",
   "test-scores": "Test Scores",
+  applications: "Job Tracker",
   publications: "Publications",
   patents: "Patents",
   tasks: "Tasks",

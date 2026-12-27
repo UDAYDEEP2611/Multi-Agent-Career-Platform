@@ -56,6 +56,9 @@ export default function ResumeMatchLog() {
               </p>
             </div>
             <div className="d-flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => navigate("/dashboard/applications", { state: { trackLog: { id, company: log.company, jobTitle: log.jobTitle } } })}>
+                <i className="bi bi-kanban me-1" />Track this job
+              </Button>
               <Button variant="outline-secondary" onClick={() => setView("preview")}>
                 <i className="bi bi-file-earmark-text me-1" />Preview
               </Button>
