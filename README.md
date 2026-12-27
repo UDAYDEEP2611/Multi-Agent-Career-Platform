@@ -422,7 +422,7 @@ docker compose exec ollama ollama pull nomic-embed-text
 claude mcp add --transport http ultraunityverse https://your-host/mcp --header "Authorization: Bearer uuv_mcp_…"
 ```
 
-**The full app on Render with MongoDB Atlas.** `render.yaml` hosts the server and the app together, so sign-in cookies work in every browser.
+**The full app on Render with MongoDB Atlas.** The live full app is at <https://ultraunityverse.onrender.com>; the demo's sign-in page links to it. `render.yaml` hosts the server and the app together, so sign-in cookies work in every browser.
 
 1. In [MongoDB Atlas](https://www.mongodb.com/cloud/atlas), create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0`, because Render's free plan has no fixed IP address. Copy the connection string and add a database name to it, such as `/uuv`.
 2. In [Render](https://render.com), choose **New > Blueprint** and connect this repository.
