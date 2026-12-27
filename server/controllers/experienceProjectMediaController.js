@@ -7,7 +7,7 @@ const {
 } = require("./projectAccess");
 const {
   saveFile,
-  getFilePath,
+  sendStoredFile,
   deleteFile
 } = require("../storage/fileStorage");
 
@@ -233,18 +233,14 @@ exports.downloadFile = async (req, res) => {
       "X-Content-Type-Options": "nosniff"
     });
 
-    return res.download(
-      getFilePath(media.file.key),
-      media.file.originalName || "download",
-      (error) => {
-        if (error && !res.headersSent) {
-          res.status(404).json({
-            success: false,
-            message: "Unable to download file"
-          });
-        }
-      }
-    );
+    const sent = await sendStoredFile(res, media.file.key, { downloadName: media.file.originalName || "download" });
+    if (!sent && !res.headersSent) {
+      return res.status(404).json({
+        success: false,
+        message: "Unable to download file"
+      });
+    }
+    return undefined;
   } catch (error) {
     return handleError(res, error);
   }

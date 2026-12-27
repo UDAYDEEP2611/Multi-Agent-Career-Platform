@@ -36,3 +36,7 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      # Uploaded files in MongoDB GridFS: Render's free disk is wiped on
+      # every restart (server/storage/fileStorage.js)
+      - key: FILE_STORAGE
+        value: gridfs

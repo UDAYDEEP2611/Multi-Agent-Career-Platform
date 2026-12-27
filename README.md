@@ -368,6 +368,8 @@ Add these to `server/.env` as needed:
 | `MCP_RATE_LIMIT` | MCP calls a minute per token | `120` |
 | `MCP_METRICS_TOKEN` | Turns on Prometheus metrics at `/mcp/metrics` (send it as a bearer token) | Not set |
 | `MCP_PORT` | Port for the standalone MCP server (`npm run mcp:http`) | `8765` |
+| `FILE_STORAGE` | `gridfs` keeps uploaded files in MongoDB instead of on disk | `disk` |
+| `AI_PROXY_URL`, `AI_PROXY_KEY` | Use the AI proxy for the language and embedding models when Ollama isn't running | Not set |
 | `COOKIE_SECURE` | Set to `false` to run in production mode over plain http, such as Docker on localhost | Secure in production |
 
 ## Useful commands
@@ -433,7 +435,7 @@ claude mcp add --transport http ultraunityverse https://your-host/mcp --header "
 Limits on the free plans:
 
 - The service sleeps when idle, so the first visit afterwards takes about a minute.
-- Uploaded files are stored on the server's disk and are lost on every restart. Keeping them needs a paid Render disk, with `UPLOAD_DIR` pointing at it.
+- Uploaded files are kept in MongoDB GridFS (`FILE_STORAGE=gridfs` in `render.yaml`), because Render's free disk is wiped on every restart. They count towards Atlas's 512 MB. Locally they stay on disk under `server/uploads` (or `UPLOAD_DIR`).
 - There's no Ollama on the host. With `AI_PROXY_URL` and `AI_PROXY_KEY` set, the agents use the AI proxy on Workers AI (free: 10,000 neurons a day); without them, they use their rules. Pointing `OLLAMA_BASE_URL` at a machine running Ollama works too.
 - Atlas's free cluster allows 500 collections, and each account has its own database. Keep `MAX_USERS` at its default of 10 and `MAX_GUESTS` at 3.
 - Password reset and contact emails need the `SMTP_*` settings.

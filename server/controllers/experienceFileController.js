@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Experience = require("../models/Experience");
 const {
   saveFile,
-  getFilePath,
+  sendStoredFile,
   deleteFile
 } = require("../storage/fileStorage");
 
@@ -112,11 +112,9 @@ const createFileHandlers = ({ folder, responseKey, findItem }) => ({
         "Cache-Control": "private, max-age=3600"
       });
 
-      return res.sendFile(getFilePath(item.file.key), (error) => {
-        if (error && !res.headersSent) {
-          sendError(res, 404, "File not found");
-        }
-      });
+      const sent = await sendStoredFile(res, item.file.key);
+      if (!sent && !res.headersSent) return sendError(res, 404, "File not found");
+      return undefined;
     } catch (error) {
       return handleError(res, error);
     }
