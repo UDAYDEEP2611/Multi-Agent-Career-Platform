@@ -34,6 +34,20 @@ const json = (body, status, origin) => new Response(JSON.stringify(body), {
   }
 });
 
+// The hosted full app's server calls without a browser Origin, carrying
+// SERVER_KEY (a Worker secret: npx wrangler secret put SERVER_KEY). Unset,
+// only the listed sites can use the proxy.
+async function fromServer(request, env) {
+  const sent = request.headers.get("Authorization") || "";
+  if (!env.SERVER_KEY || !sent.startsWith("Bearer ")) return false;
+  const [a, b] = [new TextEncoder().encode(sent.slice(7)), new TextEncoder().encode(env.SERVER_KEY)];
+  if (a.byteLength !== b.byteLength) return false;
+  // Every byte is compared, so the time taken doesn't hint at the key
+  let difference = 0;
+  for (let index = 0; index < a.byteLength; index += 1) difference |= a[index] ^ b[index];
+  return difference === 0;
+}
+
 async function sha256(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -72,7 +86,8 @@ async function embed(request, env, origin) {
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
-    if (!origin) return json({ error: "This site can't use the proxy" }, 403, "");
+    const server = !origin && (await fromServer(request, env));
+    if (!origin && !server) return json({ error: "This site can't use the proxy" }, 403, "");
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
@@ -90,7 +105,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/status") return json({ available: true, model: env.MODEL.split("/").pop() }, 200, origin);
 
-    if (request.method === "POST" && ["/contact", "/subscribe"].includes(pathname)) {
+    if (request.method === "POST" && ["/contact", "/subscribe"].includes(pathname) && !server) {
       const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!(await env.FORM_LIMIT.limit({ key: visitor })).success) return json({ success: false, message: "Too many tries; wait a minute and try again." }, 429, origin);
       let body;
@@ -104,7 +119,8 @@ export default {
     }
     if (request.method !== "POST" || !["/invoke", "/embed"].includes(pathname)) return json({ error: "Not found" }, 404, origin);
 
-    const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
+    // The server names its signed-in user, so each has their own limit
+    const visitor = server ? `app:${(request.headers.get("X-Visitor") || "anonymous").slice(0, 64)}` : request.headers.get("CF-Connecting-IP") || "unknown";
     const [mine, total] = await Promise.all([env.VISITOR_LIMIT.limit({ key: visitor }), env.TOTAL_LIMIT.limit({ key: "all" })]);
     if (!mine.success || !total.success) return json({ error: "Too many requests; try again in a minute" }, 429, origin);
 

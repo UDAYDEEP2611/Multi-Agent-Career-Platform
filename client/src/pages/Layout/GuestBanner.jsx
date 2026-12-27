@@ -3,7 +3,6 @@ import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 
 import { keepGuest } from "../../api/authApi";
-import { STATIC_SITE } from "../../staticSite";
 
 const EMPTY = { username: "", email: "", password: "", confirmPassword: "" };
 
@@ -109,8 +108,7 @@ export default function GuestBanner({ user }) {
       </Alert>
     );
   }
-  // The demo's own banner already says it, with Start over and Exit
-  if (kept === false || STATIC_SITE) return null;
+  if (kept === false) return null;
 
   return (
     <>

@@ -58,6 +58,9 @@ function runAsUser(userId, fn) {
   return context.run({ userId: String(userId) }, fn);
 }
 
+// The user of the request being handled, or null outside one
+const currentUserId = () => context.getStore()?.userId || null;
+
 function currentModel(name) {
   const store = context.getStore();
 
@@ -154,6 +157,7 @@ module.exports = {
   userModel,
   schemaOf,
   runAsUser,
+  currentUserId,
   prepareUserDatabase,
   userDbName,
   listUserIds,

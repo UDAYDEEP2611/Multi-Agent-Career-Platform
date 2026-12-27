@@ -53,7 +53,7 @@ Choose **Try the demo** and pick an account. Each one is a made-up person with a
 | Lila Moore | Fashion Architect |
 | Amberson Gabby | Admin: sees the admin console only |
 
-Or choose **Continue as a guest** to start with an empty account and add your own details. A guest account stays in your browser only, and it's deleted with everything in it after a day or when you exit the demo.
+Or choose **Create an account** to sign up with a username, email and password and build your own portfolio. Your account is kept in your browser until you delete it, and you sign in to it like the full app, including **Forgot password**. **Continue as a guest** starts an empty account for a day; choose **Keep this account** to turn it into your own.
 
 What to try:
 
@@ -63,11 +63,11 @@ What to try:
 - Open **CV Maker**, choose what to include, and build a resume, with or without AI. Click any part of it to edit it, and save it as a PDF.
 - Open a design under **My Resumes** and click any part to edit it, add an entry, or remove one from that resume only. Drag skills to reorder them.
 - Tell the assistant "remember that I'm targeting ML engineer roles", then ask "what do you remember about me?". Clear the chat and ask "what did we talk about last time?". See and delete it all under **Agent Memory**.
-- Under **Knowledge Docs**, paste some notes or upload a text file, then ask the assistant about them.
+- Under **Knowledge Docs**, paste some notes or upload a PDF, Word or text file, then ask the assistant about them.
 - Sign in as the admin and open **MCP Status** to see the MCP tool calls the agents made in your browser, with latency and errors, and run a probe.
 - Edit anything. Changes stay in your browser until you choose **Reset demo**, and every agent change has an **Undo** button.
 
-The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. Forgot password works on the demo accounts, showing the reset email on screen instead of sending it. Knowledge documents can be PDF, Word, RTF or text, read in your browser. Other file uploads (images, resume files for JobPilot) need the full app.
+The demo runs without a server. Its data comes from JSON, and the agents and CV Maker run in your browser, with Mistral Small 3.1 through a small Cloudflare Worker. The Contact Us form and newsletter sign-up are kept as JSON by that Worker. Sign-up, sign-in, keeping a guest account and changing or resetting a password follow the server's rules (`server/services/auth/`), with accounts kept in your browser (passwords as salted PBKDF2 hashes). Forgot password shows the reset email on screen instead of sending it. Knowledge documents can be PDF, Word, RTF or text, read in your browser. Other file uploads (images, resume files for JobPilot) need the full app.
 
 ## Features
 
@@ -426,13 +426,15 @@ claude mcp add --transport http ultraunityverse https://your-host/mcp --header "
 
 1. In [MongoDB Atlas](https://www.mongodb.com/cloud/atlas), create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0`, because Render's free plan has no fixed IP address. Copy the connection string and add a database name to it, such as `/uuv`.
 2. In [Render](https://render.com), choose **New > Blueprint** and connect this repository.
-3. Paste the connection string as `MONGODB_URI` when asked, then deploy.
+3. When asked, paste the connection string as `MONGODB_URI`, and fill in the email settings (`SMTP_USER`, `SMTP_PASS` as a Gmail App Password, `MAIL_FROM`, `CONTACT_EMAIL`).
+4. For the language model, make a key with `openssl rand -hex 32`. From `ai-proxy/`, run `npx wrangler secret put SERVER_KEY` and paste it, then `npm run deploy`. Paste the same key as `AI_PROXY_KEY` in Render. The server then uses the proxy for the model and embeddings, with a rate limit per signed-in user.
+5. Deploy. To link the demo to it, build the demo with `VITE_FULL_APP_URL` set to the Render address (in the `build:pages` script) and publish it again.
 
 Limits on the free plans:
 
 - The service sleeps when idle, so the first visit afterwards takes about a minute.
 - Uploaded files are stored on the server's disk and are lost on every restart. Keeping them needs a paid Render disk, with `UPLOAD_DIR` pointing at it.
-- There's no Ollama on the host, so the agents can only use their rules. Pointing `OLLAMA_BASE_URL` at a machine running Ollama brings the language model back.
+- There's no Ollama on the host. With `AI_PROXY_URL` and `AI_PROXY_KEY` set, the agents use the AI proxy on Workers AI (free: 10,000 neurons a day); without them, they use their rules. Pointing `OLLAMA_BASE_URL` at a machine running Ollama works too.
 - Atlas's free cluster allows 500 collections, and each account has its own database. Keep `MAX_USERS` at its default of 10 and `MAX_GUESTS` at 3.
 - Password reset and contact emails need the `SMTP_*` settings.
 

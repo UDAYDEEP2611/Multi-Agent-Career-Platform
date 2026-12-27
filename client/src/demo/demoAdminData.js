@@ -1,5 +1,5 @@
 import accounts from "./demoAccounts.json";
-import { GUEST, forgetStores, guestEnded, newId, savedBytes, storeFor } from "./demoStore";
+import { GUEST, browserUsers, forgetStores, guestEnded, newId, savedBytes, storeFor } from "./demoStore";
 
 // The admin's Overview, Databases, Storage and System pages, worked out live
 // from the demo data instead of a recording, so they change as visitors
@@ -51,11 +51,12 @@ function collectionStats(name, records) {
   return { name, records: records.length, dataBytes, storageBytes: dataBytes, indexBytes: 0, totalBytes: dataBytes };
 }
 
-// The accounts with a database: every sample person, and the guest while
-// its account lasts in this browser
+// The accounts with a database: every sample person, the accounts made in
+// this browser, and the guest while its account lasts
 async function liveAccounts() {
   const found = [];
-  for (const account of accounts) {
+  const made = browserUsers().map((user) => ({ id: user.id, role: "user" }));
+  for (const account of [...accounts, ...made]) {
     if (account.guest && !savedBytes(GUEST)) continue;
     const store = await storeFor(account.id);
     if (account.guest && guestEnded(store)) continue;

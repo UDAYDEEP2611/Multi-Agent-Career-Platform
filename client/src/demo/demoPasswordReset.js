@@ -2,7 +2,8 @@ import {
   MESSAGES, hasLiveLink, isEmail, newToken, passwordProblem, resetEmail, resetLink, withNewLink
 } from "../../../server/services/auth/resetLinks";
 import accounts from "./demoAccounts.json";
-import { saveStore, storeFor } from "./demoStore";
+import { browserUsers, saveStore, storeFor } from "./demoStore";
+import { setBrowserPassword } from "./demoUsers";
 
 // The server's forgot and reset password endpoints
 // (controllers/passwordResetController.js), by the same rules
@@ -14,10 +15,11 @@ const ok = (body) => ({ status: 200, body: { success: true, ...body } });
 const fail = (status, message) => ({ status, body: { success: false, message } });
 
 // The demo accounts that have an email and could sign in with a password:
-// not the guest, whose data goes when it ends
+// the sample people and the accounts made in this browser, not the guest,
+// whose data goes when it ends
 async function accountWith(test) {
-  for (const { id, guest } of accounts) {
-    if (guest) continue;
+  const ids = [...accounts.filter((account) => !account.guest).map((account) => account.id), ...browserUsers().map((user) => user.id)];
+  for (const id of ids) {
     const store = await storeFor(id);
     if (test(store)) return { id, store };
   }
@@ -54,8 +56,9 @@ export async function passwordResetReply(path, body) {
     if (!found) return fail(400, MESSAGES.failed);
     const problem = passwordProblem(body?.password, body?.confirmPassword);
     if (problem) return fail(400, problem);
-    // Demo accounts open without a password, so the password isn't kept;
-    // as on the server, every link for the account ends
+    // An account made in this browser takes the new password; the sample
+    // people open without one. As on the server, every link ends.
+    await setBrowserPassword(found.id, body.password);
     found.store.resetLinks = [];
     saveStore(found.id);
     return ok({ message: MESSAGES.done });

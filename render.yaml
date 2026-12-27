@@ -16,3 +16,23 @@ services:
         generateValue: true
       - key: MONGODB_URI
         sync: false
+      # The language and embedding models: the AI proxy (ai-proxy/), as
+      # Render's free plan can't run Ollama. AI_PROXY_KEY is the Worker's
+      # SERVER_KEY secret (npx wrangler secret put SERVER_KEY).
+      - key: AI_PROXY_URL
+        value: https://uuv-ai-proxy.uuv-ai-proxy.workers.dev
+      - key: AI_PROXY_KEY
+        sync: false
+      # Password reset and Contact Us emails (a Gmail App Password works)
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false

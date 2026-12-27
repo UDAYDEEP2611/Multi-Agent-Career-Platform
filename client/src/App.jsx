@@ -80,7 +80,7 @@ export default function App() {
             <Route path="/services" element={<Services />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={STATIC_SITE ? <DemoLogin /> : <Login />} />
-            <Route path="/signup" element={STATIC_SITE ? <DemoLogin /> : <Signup />} />
+            <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route

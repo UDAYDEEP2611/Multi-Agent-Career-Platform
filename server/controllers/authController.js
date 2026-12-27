@@ -7,9 +7,9 @@ const { recordAuthEvent } = require("../utils/activityLog");
 const { maxUsers, maxGuests, guestHours } = require("../utils/projectLimits");
 const { removeGuest, removeExpiredGuests } = require("../utils/guestAccounts");
 const { googleClientId, verifyGoogleCredential } = require("../services/googleAuth");
+const { signUpDetails, ACCOUNT_MESSAGES } = require("../services/auth/accountRules");
 
-const fullMessage = () =>
-  `This site is limited to ${maxUsers()} accounts and is full. Contact the site administrator.`;
+const fullMessage = () => ACCOUNT_MESSAGES.full(maxUsers());
 require("../models/userModels");
 
 const guestsFullMessage = () =>
@@ -37,38 +37,6 @@ const removedOverLimit = async (user, filter = REGULAR, limit = maxUsers()) => {
   if (!(await isOverLimit(user, filter, limit))) return false;
   await user.deleteOne();
   return true;
-};
-
-// What's wrong with a sign-up's details, or their cleaned-up form
-const signUpDetails = ({ username, email, password, confirmPassword } = {}) => {
-  if (!username || !email || !password || !confirmPassword) {
-    return { problem: "All fields are required" };
-  }
-
-  const cleanUsername = String(username).trim().toLowerCase();
-  const cleanEmail = String(email).trim().toLowerCase();
-
-  if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
-    return { problem: "Username must be 3-30 characters: letters, numbers or underscores" };
-  }
-
-  if (/^guest_/.test(cleanUsername)) {
-    return { problem: "Usernames starting with guest_ are kept for guest accounts" };
-  }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { problem: "Enter a valid email address" };
-  }
-
-  if (typeof password !== "string" || password.length < 12 || password.length > 72) {
-    return { problem: "Password must be between 12 and 72 characters" };
-  }
-
-  if (password !== confirmPassword) {
-    return { problem: "Passwords do not match" };
-  }
-
-  return { username: cleanUsername, email: cleanEmail, password };
 };
 
 const takenBy = (username, email, exceptId) => User.findOne({
@@ -102,7 +70,7 @@ const registerUser = async (req, res) => {
     if (await takenBy(cleanUsername, cleanEmail)) {
       return res.status(409).json({
         success: false,
-        message: "Username or email is already registered"
+        message: ACCOUNT_MESSAGES.taken
       });
     }
 
@@ -140,7 +108,7 @@ const registerUser = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "Username or email is already registered"
+        message: ACCOUNT_MESSAGES.taken
       });
     }
 
@@ -219,7 +187,7 @@ const loginUser = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Username/email and password are required"
+        message: ACCOUNT_MESSAGES.missingLogin
       });
     }
 
@@ -235,7 +203,7 @@ const loginUser = async (req, res) => {
     if (!user || !user.passwordHash) {
       return res.status(401).json({
         success: false,
-        message: "Invalid credentials"
+        message: ACCOUNT_MESSAGES.badLogin
       });
     }
 
@@ -250,7 +218,7 @@ const loginUser = async (req, res) => {
 
       return res.status(401).json({
         success: false,
-        message: "Invalid credentials"
+        message: ACCOUNT_MESSAGES.badLogin
       });
     }
 
@@ -438,7 +406,7 @@ const keepGuest = async (req, res) => {
     }
 
     if (await takenBy(details.username, details.email, user._id)) {
-      return res.status(409).json({ success: false, message: "Username or email is already registered" });
+      return res.status(409).json({ success: false, message: ACCOUNT_MESSAGES.taken });
     }
 
     if ((await regularCount()) >= maxUsers()) {
@@ -470,12 +438,12 @@ const keepGuest = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "Your account is saved. Sign in with your username or email from now on.",
+      message: ACCOUNT_MESSAGES.kept,
       user: { id: user._id, username: user.username, email: user.email, role: user.role, isGuest: false, expiresAt: null }
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ success: false, message: "Username or email is already registered" });
+      return res.status(409).json({ success: false, message: ACCOUNT_MESSAGES.taken });
     }
 
     console.error("Keep guest account error:", error);

@@ -77,6 +77,11 @@ async function agentReply(store, account, method, path, search, data) {
 const RESET_PATHS = ["/api/auth/forgot-password", "/api/auth/reset-password/check", "/api/auth/reset-password"];
 const loadPasswordReset = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoPasswordReset") : null);
 
+// Sign-up, sign-in, keeping a guest account and changing a password, for
+// accounts made in this browser
+const ACCOUNT_PATHS = ["/api/auth/register", "/api/auth/login", "/api/auth/guest", "/api/auth/guest/keep", "/api/auth/change-password"];
+const loadUsers = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoUsers") : null);
+
 // The forms are kept as JSON by the AI proxy (ai-proxy/src/forms.js)
 const PROXY = (import.meta.env.VITE_AI_PROXY_URL || "").replace(/\/$/, "");
 const FORM_PATHS = { "/api/contact": "/contact", "/api/contact/subscribe": "/subscribe" };
@@ -109,6 +114,14 @@ export async function demoAdapter(config) {
     const answer = reset && await reset.passwordResetReply(path, parseBody(config.data));
     if (!answer) refuse(403, NEEDS_SERVER);
     if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    return reply(answer.status, answer.body);
+  }
+  if (method === "post" && ACCOUNT_PATHS.includes(path)) {
+    const users = await loadUsers();
+    const answer = users && await users.accountReply(demoAccount(), path, parseBody(config.data));
+    if (!answer) refuse(403, NEEDS_SERVER);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    if (answer.signIn) startDemo(answer.signIn);
     return reply(answer.status, answer.body);
   }
 

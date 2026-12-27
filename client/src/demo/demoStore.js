@@ -16,9 +16,12 @@ export const guestEnded = (store) => {
   return Boolean(store?.["/api/auth/me"]?.user?.isGuest) && !(ends > Date.now());
 };
 
+// Accounts made in this browser (demoUsers.js) have ids starting "u-"
+export const isBrowserAccount = (account) => /^u-[a-f0-9]{24}$/.test(String(account));
+
 // A sample account with everything taken out: the shapes the pages expect,
-// none of the person
-function guestStore(data) {
+// none of the person. Without user, it's a guest account.
+function blankStore(data, user = null) {
   const store = structuredClone(data.thessaly || {});
   const now = new Date();
   const listOf = (key) => {
@@ -43,7 +46,17 @@ function guestStore(data) {
   Object.assign(store["/api/skills"], { total: 0, importantCount: 0 });
   store["/api/portfolio/showcase"].portfolio.heroSummaries = {};
   Object.assign(store["/api/resume-settings"].settings, { rewrites: {}, designs: {}, hiddenFields: [] });
-  store["/api/auth/me"].user = {
+  store["/api/auth/me"].user = user ? {
+    id: user.id.slice(2),
+    username: user.username,
+    email: user.email,
+    authProviders: ["local"],
+    isEmailVerified: false,
+    createdAt: user.createdAt,
+    role: "user",
+    isGuest: false,
+    expiresAt: null
+  } : {
     id: newId(),
     username: "guest",
     email: "guest@example.com",
@@ -54,10 +67,43 @@ function guestStore(data) {
     isGuest: true,
     expiresAt: new Date(now.getTime() + GUEST_HOURS * 60 * 60 * 1000).toISOString()
   };
-  // No password to confirm: the guest's activity log is open
-  Object.assign(store["/api/account/lock"], { hasPassword: false, hasGoogle: false, unlocked: true, unlockedUntil: null, isGuest: true });
+  // The guest has no password to confirm, and a browser account is its
+  // owner's alone: the activity log is open
+  Object.assign(store["/api/account/lock"], { hasPassword: Boolean(user), hasGoogle: false, unlocked: true, unlockedUntil: null, isGuest: !user });
   // No sample jobs in the Log Book: the portfolio is empty
   store.jobLogs = [];
+  return store;
+}
+
+// The browser accounts' sign-up details, kept by demoUsers.js
+const USERS_KEY = "uuv-demo-users";
+export function browserUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+export function saveBrowserUsers(users) {
+  try {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// A new browser account's data: empty, with its name
+export async function startBrowserStore(user, from = null) {
+  const { default: data } = import.meta.env.VITE_STATIC_SITE === "true" ? await import("./demoData.json") : { default: {} };
+  const store = from || blankStore(data, user);
+  if (from) {
+    const blank = blankStore(data, user);
+    store["/api/auth/me"].user = blank["/api/auth/me"].user;
+    store["/api/account/lock"] = blank["/api/account/lock"];
+  }
+  stores.set(user.id, store);
+  saveStore(user.id);
   return store;
 }
 
@@ -74,7 +120,8 @@ export async function storeFor(account) {
   }
   // A guest account whose time is up starts again, empty
   if (!store || (account === GUEST && guestEnded(store))) {
-    store = account === GUEST ? guestStore(data) : structuredClone(data[account] || {});
+    const browserUser = isBrowserAccount(account) ? browserUsers().find((item) => item.id === account) : null;
+    store = account === GUEST ? blankStore(data) : browserUser ? blankStore(data, browserUser) : structuredClone(data[account] || {});
   }
   stores.set(account, store);
   return store;

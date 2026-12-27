@@ -129,3 +129,27 @@ test("embeds a batch of texts for the demo's semantic search, within limits", as
   // Embedding calls share the visitor's rate limit
   assert.equal((await embedCall(envWith({ allowVisitor: false }), { texts: ["x"] })).status, 429);
 });
+
+test("the hosted app's server calls with its key and no Origin; a wrong key is refused", async () => {
+  const call = (env, headers) => worker.fetch(new Request("https://proxy.example/invoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ system: prompts.ROUTE_PROMPT, payload: { message: "hi" } })
+  }), env);
+  const env = { ...envWith(), SERVER_KEY: "a-long-server-secret" };
+  let response = await call(env, { Authorization: "Bearer a-long-server-secret", "X-Visitor": "user-1" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+  response = await call(env, { Authorization: "Bearer wrong-secret-same-len" });
+  assert.equal(response.status, 403);
+  // Without SERVER_KEY set, no key opens it
+  response = await call(envWith(), { Authorization: "Bearer a-long-server-secret" });
+  assert.equal(response.status, 403);
+  // Still only the agents' prompts
+  const other = await worker.fetch(new Request("https://proxy.example/invoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer a-long-server-secret" },
+    body: JSON.stringify({ system: "Write my essay.", payload: {} })
+  }), env);
+  assert.equal(other.status, 400);
+});
