@@ -435,3 +435,13 @@ test("courses and languages are optional sections the chat shows and hides; prog
   assert.deepEqual(rulePlan("add interests and languages").show, ["interests", "languages"]);
   assert.equal(rulePlan("show my programming languages")?.show, undefined);
 });
+
+test("test scores are an optional section; a lone 'score' on a degree is still its grade", () => {
+  assert.deepEqual(rulePlan("add my test scores").show, ["testScores"]);
+  // The section's name isn't also looked for as an entry's
+  assert.equal(rulePlan("add my test scores").showEntries, undefined);
+  assert.deepEqual(rulePlan("hide the Grade Predictor project").hideEntries, ["Grade Predictor project"]);
+  assert.deepEqual(rulePlan("hide my GRE score").hide, ["testScores"]);
+  assert.deepEqual(rulePlan("add languages and test scores").show, ["languages", "testScores"]);
+  assert.deepEqual(rulePlan("hide my score in the MS degree").fieldAsk.fields, ["grade"]);
+});

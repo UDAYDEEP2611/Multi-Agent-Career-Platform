@@ -148,7 +148,7 @@ export async function demoAdapter(config) {
     return reply(agents.status, agents.body);
   }
 
-  if (/^\/api\/(courses|languages)(\/|$)/.test(path)) {
+  if (/^\/api\/(courses|languages|test-scores)(\/|$)/.test(path)) {
     const sections = await loadSections();
     const answer = sections?.sectionReply(store, method, path, parseBody(config.data));
     if (answer) {

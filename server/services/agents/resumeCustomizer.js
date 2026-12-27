@@ -41,6 +41,8 @@ const SECTION_WORDS = {
   // Not "of course", and not "programming languages" (skills)
   courses: /\b(?:courses|coursework|online course)\b/i,
   languages: /\b(?<!programming )(?<!coding )languages?\b(?! skills)/i,
+  // "test scores", "GRE score": not the job match score
+  testScores: /\b(?:test|exam)[ -]?scores?\b|\b(?:GRE|GMAT|TOEFL|IELTS|SAT|ACT|LSAT|MCAT) scores?\b/i,
   recommendations: /\b(recommendations?|testimonials?|references?)\b/i,
   skills: /\bskills?\b/i
 };
@@ -66,10 +68,10 @@ const NOT_A_NAME = new Set("section sections whole both can you please also then
 const PLACE_NAMES = { left: "the left column", right: "the right column", side: "the sidebar", main: "the main column" };
 const placeOf = (word) => (/left/i.test(word) ? "left" : /right/i.test(word) ? "right" : /side|narrow|small/i.test(word) ? "side" : "main");
 const MODEL_PLACE_WORDS = { left: /left/, right: /right/, side: /side|narrow|small/, main: /main|wide|big|large/ };
-const OPTIONAL_SECTIONS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "recommendations"];
+const OPTIONAL_SECTIONS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores", "recommendations"];
 const titleOf = (id) => id[0].toUpperCase() + id.slice(1);
 // The optional sections the chat shows or hides by name
-const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages"];
+const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores"];
 // One detail of an entry: "remove the grade in MS" keeps the degree. Every detail
 // a resume shows, by section. clear: words that can't also mean a whole section.
 const FIELD_LIST = {
@@ -410,7 +412,7 @@ const inPlaces = (columns) => Object.entries(columns).map(([id, place]) => `${ti
 const MODEL_PROMPT = [
   "You turn a request about ONE resume into JSON. Only use what the message says.",
   "Fields (all optional): limits {experience|education|projects|certifications: number, 0 for all},",
-  "show / hide: optional sections (achievements, volunteering, publications, patents, interests, courses, languages),",
+  "show / hide: optional sections (achievements, volunteering, publications, patents, interests, courses, languages, testScores),",
   "allSkills (boolean), hideEntries / showEntries: names of specific entries as the user wrote them,",
   "scope: \"this\" (this resume, default), \"all\" (every resume) or \"portfolio\" (the portfolio website),",
   "colour: a colour word or #hex for the resume, reset: true to undo this resume's changes,",
@@ -438,7 +440,9 @@ const CORE_SECTIONS = ["experience", "education", "projects", "certifications", 
 
 // The words that name something: "the Zorblax project" -> ["zorblax"]
 const FILLER = new Set("the my a an all every each of this that these those from on in and with using use used".split(" "));
-const keywordsOf = (phrase) => String(phrase).toLowerCase().replace(/[^a-z0-9+#.]+/g, " ").split(" ")
+// Section names of more than one word ("test scores") go before the words are split
+const withoutSectionNames = (phrase) => Object.values(SECTION_WORDS).reduce((rest, pattern) => rest.replace(new RegExp(pattern.source, "gi"), " "), String(phrase));
+const keywordsOf = (phrase) => withoutSectionNames(phrase).toLowerCase().replace(/[^a-z0-9+#.]+/g, " ").split(" ")
   .filter((word) => word.length > 1 && !FILLER.has(word) && !Object.values(SECTION_WORDS).some((pattern) => pattern.test(word)));
 
 // Nothing here but colour talk: "the colour", "dark red", "make it navy". "Red Cross" has a name in it
@@ -648,7 +652,8 @@ function contentPlan(typed) {
   if (detailsAsk) return { detailsAsk, scope: "this" };
   // Skills lose their ratings by being drawn without them
   if (/\b(?:remove|hide|drop|delete|no|without)\b.*\b(?:ratings?|stars?|levels?|scores? (?:of|on|for) skills?)\b/i.test(said) && /\b(?:skills?|ratings?|stars?)\b/i.test(said)) return { skillStyle: "list", scope: EVERY_RESUME.test(said) ? "all" : "this" };
-  const part = readKeepOnly(said) || readFieldAsk(said);
+  // "test scores" is a section, not the grade field a lone "score" means
+  const part = SECTION_WORDS.testScores.test(said) ? null : readKeepOnly(said) || readFieldAsk(said);
   const skillStyle = part ? undefined : skillStyleIn(said);
   const text = part ? part.rest : said;
   // Rewording isn't hiding: never guess an entry out of "change it to ..."
@@ -1015,13 +1020,16 @@ function namesOf(list) {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
 }
 
+// A section in words: "testScores" -> "test scores"
+const sectionName = (id) => id.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+
 // What a settings change means, in words: "showing all projects", "added interests"
 function describeChanges(changes) {
   const parts = Object.entries(changes.limits || {}).map(([id, count]) => (
     count === null ? `showing all ${NOUNS[id][1]}` : count === "default" ? `${NOUNS[id][1]} back to the default` : `showing ${count} ${NOUNS[id][count === 1 ? 0 : 1]}`
   ));
-  if (changes.show?.length) parts.push(`added ${changes.show.join(", ")}`);
-  if (changes.hide?.length) parts.push(`removed ${changes.hide.join(", ")}`);
+  if (changes.show?.length) parts.push(`added ${changes.show.map(sectionName).join(", ")}`);
+  if (changes.hide?.length) parts.push(`removed ${changes.hide.map(sectionName).join(", ")}`);
   if (changes.allSkills === true) parts.push("showing every skill");
   if (changes.allSkills === false) parts.push("showing your key skills");
   if (changes.columns) parts.push(...inPlaces(changes.columns));
@@ -1181,7 +1189,7 @@ function statusText(status, labels, designId) {
   const hiddenNames = (settings.hiddenEntries || []).map((key) => labels?.[key]).filter(Boolean);
   const reworded = (settings.rewrites?.replace || []).map((item) => `"${item.from}" to "${item.to}"`);
   const wordingNote = reworded.length || settings.rewrites?.summary ? ` Reworded here only: ${[...reworded, settings.rewrites?.summary && "the summary"].filter(Boolean).join(", ")}.` : "";
-  return `${designId ? "This resume shows" : "Your resumes show"} ${parts.join(", ")} and ${settings.allSkills ? "every skill" : "your 15 key skills"}${settings.extras.length ? `, plus ${settings.extras.join(", ")}` : ""}.${hiddenNames.length ? ` Left off it: ${hiddenNames.join(", ")}.` : designId ? " Nothing is left off it." : ""}${wordingNote}`;
+  return `${designId ? "This resume shows" : "Your resumes show"} ${parts.join(", ")} and ${settings.allSkills ? "every skill" : "your 15 key skills"}${settings.extras.length ? `, plus ${settings.extras.map(sectionName).join(", ")}` : ""}.${hiddenNames.length ? ` Left off it: ${hiddenNames.join(", ")}.` : designId ? " Nothing is left off it." : ""}${wordingNote}`;
 }
 
 function reply({ text, plan, targets, result }, config) {

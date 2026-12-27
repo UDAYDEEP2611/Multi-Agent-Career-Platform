@@ -16,6 +16,7 @@ const SECTIONS = {
   interests: ["Interest", (doc) => doc.name],
   courses: ["Course", (doc) => doc.name],
   languages: ["Language", (doc) => doc.name],
+  testScores: ["TestScore", (doc) => doc.title],
   recommendations: ["Recommendation", (doc) => [doc.firstName, doc.lastName].filter(Boolean).join(" ")],
   skills: ["UserSkill", (doc) => doc.name]
 };

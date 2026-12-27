@@ -1,9 +1,10 @@
 import { MAX_COURSES, newestCourseFirst, validateCourse } from "../../../server/services/sections/courseRules";
 import { MAX_LANGUAGES, PROFICIENCIES, byProficiency, normalizeLanguageName, validateLanguage } from "../../../server/services/sections/languageRules";
+import { MAX_TEST_SCORES, newestTestFirst, validateTestScore } from "../../../server/services/sections/testScoreRules";
 import { newId } from "./demoStore";
 
-// The server's /api/courses and /api/languages (controllers/courseController.js,
-// languageController.js), by the same rules (server/services/sections/), on the
+// The server's /api/courses, /api/languages and /api/test-scores
+// (controllers/courseController.js, languageController.js, testScoreController.js), by the same rules (server/services/sections/), on the
 // demo data in this browser.
 
 const ok = (body, status = 200) => ({ status, body: { success: true, ...body } });
@@ -21,8 +22,27 @@ const SECTIONS = {
     // The same language twice, in any case, is refused
     duplicate: (list, data, except) => list.some((item) => item._id !== except && normalizeLanguageName(item.name) === normalizeLanguageName(data.name)),
     duplicateMessage: "You already added this language"
+  },
+  testScores: {
+    one: "testScore",
+    label: "Test score",
+    plural: "test scores",
+    max: MAX_TEST_SCORES,
+    validate: validateTestScore,
+    order: newestTestFirst,
+    extra: () => ({}),
+    // A degree or job of this account's own
+    check: (store, data) => {
+      if (!data.associatedKind) return null;
+      const list = data.associatedKind === "education" ? store["/api/educations"]?.educations : store["/api/experiences"]?.experiences;
+      return (list || []).some((entry) => entry._id === data.associatedId) ? null : "Associate it with one of your degrees or jobs";
+    }
   }
 };
+
+// URL segments that aren't the data's own name
+const SECTION_OF_PATH = { "test-scores": "testScores" };
+
 
 // Sample accounts were recorded before these sections existed: they start empty
 export function listOf(store, section) {
@@ -32,7 +52,8 @@ export function listOf(store, section) {
 
 // The reply, or null if the path isn't one of these sections
 export function sectionReply(store, method, path, body) {
-  const [, , section, id, more] = path.split("/");
+  const [, , segment, id, more] = path.split("/");
+  const section = SECTION_OF_PATH[segment] || segment;
   const spec = SECTIONS[section];
   if (!spec || more) return null;
   const list = listOf(store, section);
@@ -43,9 +64,11 @@ export function sectionReply(store, method, path, body) {
   }
 
   if (method === "post" && !id) {
-    if (list.length >= spec.max) return fail(400, `You can add up to ${spec.max} ${section}`);
+    if (list.length >= spec.max) return fail(400, `You can add up to ${spec.max} ${spec.plural || section}`);
     const result = spec.validate(body || {});
     if (result.error) return fail(400, result.error);
+    const problem = spec.check?.(store, result.data);
+    if (problem) return fail(400, problem);
     if (spec.duplicate?.(list, result.data)) return fail(409, spec.duplicateMessage);
     const now = new Date().toISOString();
     const item = { _id: newId(), ...result.data, showInPortfolio: true, showInResume: true, createdAt: now, updatedAt: now };
@@ -61,6 +84,8 @@ export function sectionReply(store, method, path, body) {
   if (method === "patch") {
     const result = spec.validate(body || {}, item);
     if (result.error) return fail(400, result.error);
+    const problem = spec.check?.(store, result.data);
+    if (problem) return fail(400, problem);
     if (spec.duplicate?.(list, result.data, item._id)) return fail(409, spec.duplicateMessage);
     Object.assign(item, result.data, { updatedAt: new Date().toISOString() });
     list.sort(spec.order);

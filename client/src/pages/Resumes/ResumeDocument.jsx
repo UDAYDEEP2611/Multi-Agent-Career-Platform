@@ -82,12 +82,12 @@ function sideProjectSentence(project) {
 // The portfolio as the resume shows it: the top or latest few of each
 // section and only the optional sections asked for (resume settings)
 const DATA_KEYS = { experience: "experiences", education: "educations", projects: "projects", certifications: "certifications" };
-const OPTIONAL = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "recommendations"];
+const OPTIONAL = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores", "recommendations"];
 
 // Portfolio lists -> entry sections, for entries left off one resume ("projects:<id>")
 const ENTRY_SECTIONS = {
   experiences: "experience", educations: "education", projects: "projects", skills: "skills", certifications: "certifications",
-  achievements: "achievements", volunteering: "volunteering", publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages", recommendations: "recommendations"
+  achievements: "achievements", volunteering: "volunteering", publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages", testScores: "testScores", recommendations: "recommendations"
 };
 
 // Wording changed in the chat, for resumes only: the portfolio keeps the
@@ -193,7 +193,7 @@ function forResume(portfolio, settings) {
 
 // What one part of the resume shows now (values) and what it shows without
 // the hand edits to it (original), as the edit modal's fields
-const SINGLE_DATE = ["achievements", "certifications", "publications", "patents", "courses"];
+const SINGLE_DATE = ["achievements", "certifications", "publications", "patents", "courses", "testScores"];
 function shownValues(data, target) {
   if (target.section === "summary") return { summary: resumeSummaryOf(data) };
   if (target.section === "contact") {
@@ -242,6 +242,7 @@ const SECTION_TITLES = {
   interests: "Interests",
   courses: "Courses",
   languages: "Languages",
+  testScores: "Test Scores",
   recommendations: "Recommendations"
 };
 
@@ -260,6 +261,7 @@ const SECTION_ICONS = {
   interests: "bi-heart",
   courses: "bi-journal-bookmark",
   languages: "bi-translate",
+  testScores: "bi-clipboard-data",
   recommendations: "bi-chat-quote"
 };
 
@@ -301,7 +303,7 @@ function EditSpot({ as: Tag = "div", className = "", label, hint = "", onEdit, o
 
 // Resume section order, in both columns: summary, skills, experience,
 // education, certifications, then projects
-const MAIN_ORDER = ["summary", "skills", "experience", "education", "certifications", "projects", "achievements", "volunteering", "publications", "patents", "courses", "languages", "interests", "recommendations"];
+const MAIN_ORDER = ["summary", "skills", "experience", "education", "certifications", "projects", "achievements", "volunteering", "publications", "patents", "courses", "testScores", "languages", "interests", "recommendations"];
 const SIDE_ORDER = ["contact", ...MAIN_ORDER];
 // A section's place: the order asked for in the resume chat, else the usual one
 const rankIn = (order) => (id) => {
@@ -740,7 +742,7 @@ function NameBlock({ data, width = 700, onEdit }) {
 
 // Short sections that may move from the main column into the sidebar when
 // the sidebar ends well above the main column (certifications first)
-const BALANCE_IDS = ["certifications", "achievements", "publications", "patents", "courses", "languages", "interests"];
+const BALANCE_IDS = ["certifications", "achievements", "publications", "patents", "courses", "testScores", "languages", "interests"];
 
 // How far down a column's content reaches, in the page's own pixels
 const contentHeight = (column) => {

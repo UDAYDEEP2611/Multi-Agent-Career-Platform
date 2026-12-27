@@ -28,7 +28,7 @@ const FONTS = [
 ];
 
 const SECTIONS = ["about", "experience", "education", "skills", "projects", "certifications", "achievements",
-  "recommendations", "volunteering", "publications", "patents", "interests", "courses", "languages"];
+  "recommendations", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores"];
 const CORE_SECTIONS = ["about", "experience", "education", "skills"];
 
 const SECTION_WORDS = {
@@ -46,7 +46,8 @@ const SECTION_WORDS = {
   interests: /\binterests?\b|\bhobbies\b/i,
   // Not "of course"; not "programming languages", which are skills
   courses: /\bcourses\b|\bcoursework\b|\bonline course\b/i,
-  languages: /\b(?<!programming )(?<!coding )languages?\b(?! skills)|\bspoken languages?\b/i
+  languages: /\b(?<!programming )(?<!coding )languages?\b(?! skills)|\bspoken languages?\b/i,
+  testScores: /\b(?:test|exam)[ -]?scores?\b|\b(?:GRE|GMAT|TOEFL|IELTS|SAT|ACT|LSAT|MCAT) scores?\b/i
 };
 
 const COLORS = {

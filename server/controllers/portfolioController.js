@@ -11,6 +11,7 @@ const Achievement = require("../models/Achievement");
 const Interest = require("../models/Interest");
 const Course = require("../models/Course");
 const Language = require("../models/Language");
+const TestScore = require("../models/TestScore");
 const Publication = require("../models/Publication");
 const Patent = require("../models/Patent");
 const User = require("../models/User");
@@ -30,6 +31,7 @@ const countModels = {
   interests: Interest,
   courses: Course,
   languages: Language,
+  testScores: TestScore,
   publications: Publication,
   patents: Patent
 };

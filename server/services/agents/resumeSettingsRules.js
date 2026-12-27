@@ -83,7 +83,7 @@ const cleanText = (value, max) => (typeof value === "string" && value.trim() ? v
 
 // Entries edited, added or removed by hand on the resume page
 // ("experience:<id>"): the text fields shown on a resume, and bullets
-const EDIT_SECTIONS = ["experience", "education", "projects", "certifications", "achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "skills"];
+const EDIT_SECTIONS = ["experience", "education", "projects", "certifications", "achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores", "skills"];
 const EDIT_FIELDS = ["title", "name", "organization", "location", "dates", "summary", "description", "role", "source", "subtitle", "institution", "degree", "fieldOfStudy", "grade"];
 const SKILL_TYPES = ["technical", "soft"];
 const MAX_EDITED_ENTRIES = 300;

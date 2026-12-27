@@ -23,11 +23,12 @@ export const SECTIONS = {
   patents: { label: "patents", to: "/dashboard/patents" },
   interests: { label: "interests", to: "/dashboard/interests" },
   courses: { label: "courses", to: "/dashboard/courses" },
-  languages: { label: "languages", to: "/dashboard/languages" }
+  languages: { label: "languages", to: "/dashboard/languages" },
+  testScores: { label: "test scores", to: "/dashboard/test-scores" }
 };
 
 // Optional sections: shown only when they have items
-export const EXTRA_SECTIONS = ["volunteering", "publications", "patents", "courses", "languages", "interests"];
+export const EXTRA_SECTIONS = ["volunteering", "publications", "patents", "courses", "testScores", "languages", "interests"];
 
 // True when any optional section has something to show
 export const hasExtras = (data) => EXTRA_SECTIONS.some((key) => data[key]?.length);
@@ -221,6 +222,7 @@ export const SECTION_TITLES = {
   publications: "Publications",
   patents: "Patents",
   courses: "Courses",
+  testScores: "Test Scores",
   languages: "Languages",
   interests: "Interests"
 };

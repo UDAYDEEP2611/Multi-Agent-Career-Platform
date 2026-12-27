@@ -369,7 +369,8 @@ function prepare({ source, options }) {
       interests: (source.interests || []).map((item) => item.title),
       courses: (source.courses || []).map(extraItem),
       // "Spanish (Fluent)"
-      languages: (source.languages || []).map(extraItem)
+      languages: (source.languages || []).map(extraItem),
+      testScores: (source.testScores || []).map(extraItem)
     }
   };
 

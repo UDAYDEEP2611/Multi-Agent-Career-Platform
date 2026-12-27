@@ -80,7 +80,7 @@ export async function discardDraft(userId, id) {
 const LISTS = {
   skills: "skills", recommendations: "recommendations", education: "educations", experience: "experiences",
   projects: "projects", certifications: "certifications", achievements: "achievements", volunteering: "volunteering",
-  publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages"
+  publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages", testScores: "testScores"
 };
 
 // The checks the section's own form and controller make, in short: required

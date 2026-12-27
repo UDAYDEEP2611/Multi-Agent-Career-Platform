@@ -12,6 +12,8 @@ const Patent = require("../../models/Patent");
 const Interest = require("../../models/Interest");
 const Course = require("../../models/Course");
 const Language = require("../../models/Language");
+const TestScore = require("../../models/TestScore");
+const { associationLabel } = require("../sections/testScoreRules");
 const SkillAssociation = require("../../models/SkillAssociation");
 const { shownIn } = require("../../models/plugins/visibility");
 
@@ -81,7 +83,7 @@ const LANGUAGE_ORDER = ["Native", "Fluent", "Professional", "Intermediate", "Bas
 
 // The optional sections. Every item has { id, title, subtitle, date, ... }
 // so the resume can list them the same way.
-function extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses = [], languages = [] }) {
+function extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses = [], languages = [], testScores = [] }, associated = () => "") {
   return {
     certifications: certifications.map((item) => ({
       id: String(item._id),
@@ -149,7 +151,17 @@ function extraSections({ certifications, achievements, volunteering, publication
       title: item.name,
       subtitle: item.proficiency || "",
       detail: item.note || ""
-    })).sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle))
+    })).sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle)),
+
+    // "GRE General Test" – "332/340", with the degree or job it belongs to
+    testScores: testScores.map((item) => ({
+      id: String(item._id),
+      title: item.title,
+      subtitle: item.score,
+      date: when(item.testMonth, item.testYear),
+      detail: associated(item),
+      description: item.description || ""
+    })).sort(newestDateFirst)
   };
 }
 
@@ -170,12 +182,13 @@ async function gatherResumeData(userId, account, { audience } = {}) {
     Patent.find({ userId }).lean(),
     Interest.find({ userId }).lean(),
     Course.find({ userId }).lean(),
-    Language.find({ userId }).lean()
+    Language.find({ userId }).lean(),
+    TestScore.find({ userId }).lean()
   ]);
   const [profile, summary, ...lists] = loaded;
   const [
     experiences, educations, projects, skills,
-    certifications, achievements, volunteering, publications, patents, interests, courses, languages
+    certifications, achievements, volunteering, publications, patents, interests, courses, languages, testScores
   ] = lists.map((list) => list.filter((entry) => shownIn(entry, audience)));
 
   // Skills linked to projects on the Skills page, by project ID
@@ -294,7 +307,12 @@ async function gatherResumeData(userId, account, { audience } = {}) {
     educations: educationItems,
     projects: projectItems,
     skills: skillItems,
-    ...extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses, languages })
+    ...extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses, languages, testScores }, (item) => {
+      // Named even when that degree or job is hidden from this audience
+      const [allExperiences, allEducations] = lists;
+      const list = item.associatedKind === "education" ? allEducations : allExperiences;
+      return item.associatedKind ? associationLabel(item.associatedKind, list.find((entry) => String(entry._id) === String(item.associatedId))) : "";
+    })
   };
 }
 

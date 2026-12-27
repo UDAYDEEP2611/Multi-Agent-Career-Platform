@@ -281,7 +281,7 @@ async function planDesign({ request, custom = [], currentId = "", llm = null, si
 
 const RESUME_WORDS = /\b(r[eé]sum[eé]s?|cvs?)\b/i;
 const MORE = new RegExp(`\\b(?:add|include|put|show|list|display|bring in|use)\\s+(?:all|every|the rest of|remaining|my other|the other|more of|the remaining)\\s+(?:of\\s+)?(?:my\\s+|the\\s+)?([a-z]+)`, "gi");
-const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "recommendations"];
+const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "testScores", "recommendations"];
 const LIMIT_IDS = ["experience", "education", "projects", "certifications"];
 
 // Is this about what the resumes include (not about a portfolio design)?

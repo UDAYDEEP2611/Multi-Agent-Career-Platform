@@ -98,6 +98,7 @@ export const EXTRA_SECTIONS = [
   { key: "publications", idsKey: "publicationIds", title: "Publications", icon: "bi-journal-text" },
   { key: "patents", idsKey: "patentIds", title: "Patents", icon: "bi-lightbulb" },
   { key: "courses", idsKey: "courseIds", title: "Courses", icon: "bi-journal-bookmark" },
+  { key: "testScores", idsKey: "testScoreIds", title: "Test Scores", icon: "bi-clipboard-data" },
   { key: "languages", idsKey: "languageIds", title: "Languages", icon: "bi-translate" },
   { key: "interests", idsKey: "interestIds", title: "Interests", icon: "bi-heart" }
 ];

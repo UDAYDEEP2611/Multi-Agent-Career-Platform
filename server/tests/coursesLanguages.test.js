@@ -137,3 +137,48 @@ test("they reach the portfolio and resumes, and follow Show in portfolio / Show 
   const settings = (await agentA.patch("/api/resume-settings").send({ show: ["courses", "languages"] }).expect(200)).body.settings;
   assert.deepEqual(settings.extras, ["courses", "languages"]);
 });
+
+test("test scores: required title and score, an optional degree or job of your own, newest first", async () => {
+  const school = (await agentA.post("/api/educations").send({ institution: "Example University", degree: "Master of Science", startYear: 2022 }).expect(201)).body.education;
+  const othersSchool = (await agentB.post("/api/educations").send({ institution: "Other University", degree: "BSc", startYear: 2015 }).expect(201)).body.education;
+
+  const gre = (await agentA.post("/api/test-scores").send({
+    title: "  GRE   General Test ", score: "332/340", associatedKind: "education", associatedId: school._id,
+    testMonth: 8, testYear: 2021, description: "Quant 170, Verbal 162."
+  }).expect(201)).body.testScore;
+  assert.equal(gre.title, "GRE General Test");
+  await agentA.post("/api/test-scores").send({ title: "IELTS Academic", score: "8.0", testYear: 2023 }).expect(201);
+
+  const list = (await agentA.get("/api/test-scores").expect(200)).body;
+  assert.deepEqual(list.testScores.map((item) => item.title), ["IELTS Academic", "GRE General Test"]);
+  assert.equal(list.max, 30);
+
+  const invalid = [
+    [{ score: "300" }, /Title/],
+    [{ title: "x".repeat(256), score: "1" }, /Title/],
+    [{ title: "SAT" }, /Score/],
+    [{ title: "SAT", score: "x".repeat(21) }, /Score/],
+    [{ title: "SAT", score: "1500", testMonth: 3 }, /year/],
+    [{ title: "SAT", score: "1500", associatedKind: "education" }, /associate/i],
+    [{ title: "SAT", score: "1500", associatedKind: "hobby", associatedId: school._id }, /degrees or jobs/],
+    // Someone else's degree
+    [{ title: "SAT", score: "1500", associatedKind: "education", associatedId: othersSchool._id }, /degrees or jobs/],
+    [{ title: "SAT", score: "1500", description: "x".repeat(2001) }, /2,000/]
+  ];
+  for (const [body, message] of invalid) {
+    assert.match((await agentA.post("/api/test-scores").send(body).expect(400)).body.message, message, JSON.stringify(body));
+  }
+
+  // Unlinking keeps the rest
+  const unlinked = (await agentA.patch(`/api/test-scores/${gre._id}`).send({ associatedKind: null, associatedId: null }).expect(200)).body.testScore;
+  assert.equal(unlinked.associatedKind, null);
+  assert.equal(unlinked.score, "332/340");
+  await agentA.patch(`/api/test-scores/${gre._id}`).send({ associatedKind: "education", associatedId: school._id }).expect(200);
+
+  // On the portfolio, named with the degree
+  const shown = (await agentA.get("/api/portfolio/showcase").expect(200)).body.portfolio.testScores.find((item) => item.title === "GRE General Test");
+  assert.deepEqual({ subtitle: shown.subtitle, detail: shown.detail, date: shown.date }, { subtitle: "332/340", detail: "Master of Science, Example University", date: { month: 8, year: 2021 } });
+
+  await agentB.delete(`/api/test-scores/${gre._id}`).expect(404);
+  await agentA.delete(`/api/test-scores/${gre._id}`).expect(200);
+});

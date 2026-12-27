@@ -17,6 +17,7 @@ const TITLES = {
   interests: "Interest",
   courses: "Course",
   languages: "Language",
+  testScores: "Test score",
   skills: "Skill"
 };
 

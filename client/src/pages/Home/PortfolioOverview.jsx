@@ -24,6 +24,7 @@ const SECTIONS = [
   { key: "recommendations", label: "Recommendations", icon: "bi-chat-quote", path: "/dashboard/recommendations", hue: 330 },
   { key: "courses", label: "Courses", icon: "bi-journal-bookmark", path: "/dashboard/courses", hue: 180 },
   { key: "languages", label: "Languages", icon: "bi-translate", path: "/dashboard/languages", hue: 120 },
+  { key: "testScores", label: "Test Scores", icon: "bi-clipboard-data", path: "/dashboard/test-scores", hue: 45 },
   { key: "interests", label: "Interests", icon: "bi-heart", path: "/dashboard/interests", hue: 350 },
   { key: "volunteering", label: "Volunteering", icon: "bi-people", path: "/dashboard/volunteering", hue: 140 }
 ];

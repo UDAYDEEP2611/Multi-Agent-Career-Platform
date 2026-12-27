@@ -8,7 +8,7 @@ const ICONS = {
   about: "bi-file-earmark-person", experience: "bi-briefcase", education: "bi-mortarboard", skills: "bi-cpu",
   projects: "bi-folder2-open", certifications: "bi-award", achievements: "bi-trophy",
   recommendations: "bi-envelope-paper-heart", volunteering: "bi-heart", publications: "bi-journal-text",
-  patents: "bi-lightbulb", interests: "bi-joystick", courses: "bi-journal-bookmark", languages: "bi-translate"
+  patents: "bi-lightbulb", interests: "bi-joystick", courses: "bi-journal-bookmark", languages: "bi-translate", testScores: "bi-clipboard-data"
 };
 
 const fileName = (id) => `${id}.${id === "projects" ? "exe" : "txt"}`;

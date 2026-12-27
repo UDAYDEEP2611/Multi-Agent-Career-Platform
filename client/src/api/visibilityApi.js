@@ -7,7 +7,7 @@ const api = axios.create({
 });
 
 // section: experience, education, projects, certifications, achievements,
-// volunteering, publications, patents, interests, courses, languages,
+// volunteering, publications, patents, interests, courses, languages, testScores,
 // recommendations or skills
 // flags: { showInPortfolio?, showInResume? }
 export const updateVisibility = (section, id, flags) =>

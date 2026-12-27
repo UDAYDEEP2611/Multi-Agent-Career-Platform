@@ -379,6 +379,17 @@ const nestedProject = (project, source) => ({
 
 const LANGUAGE_ORDER = ["Native", "Fluent", "Professional", "Intermediate", "Basic"];
 
+// "Master of Science, Example University" (as testScoreRules.associationLabel)
+function associatedName(store, item) {
+  if (!item.associatedKind) return "";
+  const list = item.associatedKind === "education" ? store["/api/educations"]?.educations : store["/api/experiences"]?.experiences;
+  const entry = (list || []).find((candidate) => candidate._id === item.associatedId);
+  if (!entry) return "";
+  return item.associatedKind === "education"
+    ? [entry.degree, entry.institution].filter(Boolean).join(", ") || entry.institution || ""
+    : [entry.jobTitle || entry.title, entry.organization].filter(Boolean).join(" at ");
+}
+
 export function gather(store, audience) {
   // Left out, the audience keeps every entry
   const shown = (entry) => (audience === "portfolio" ? entry?.showInPortfolio !== false : audience === "resume" ? entry?.showInResume !== false : true);
@@ -469,7 +480,9 @@ export function gather(store, audience) {
     courses: list("courses").map((item) => ({ id: item._id, title: item.name, subtitle: item.provider || "", date: when(item.completedMonth, item.completedYear), detail: item.certificateUrl || "", skills: item.skills || [], description: item.description || "" })).sort(newestDateFirst),
     // Strongest first: "Spanish – Fluent"
     languages: list("languages").map((item) => ({ id: item._id, title: item.name, subtitle: item.proficiency || "", detail: item.note || "" }))
-      .sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle))
+      .sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle)),
+    // "GRE General Test" – "332/340", with the degree or job it belongs to
+    testScores: list("testScores").map((item) => ({ id: item._id, title: item.title, subtitle: item.score, date: when(item.testMonth, item.testYear), detail: associatedName(store, item), description: item.description || "" })).sort(newestDateFirst)
   };
 }
 
@@ -534,6 +547,7 @@ function overview(store) {
     interests: count("interests"),
     courses: count("courses"),
     languages: count("languages"),
+    testScores: count("testScores"),
     publications: count("publications"),
     patents: count("patents"),
     profile: hasValue({ contact: profile?.contact, personal: profile?.personal }) ? 1 : 0,
