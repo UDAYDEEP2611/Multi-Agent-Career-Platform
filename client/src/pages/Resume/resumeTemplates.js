@@ -97,8 +97,13 @@ export const EXTRA_SECTIONS = [
   { key: "volunteering", idsKey: "volunteeringIds", title: "Volunteering", icon: "bi-people" },
   { key: "publications", idsKey: "publicationIds", title: "Publications", icon: "bi-journal-text" },
   { key: "patents", idsKey: "patentIds", title: "Patents", icon: "bi-lightbulb" },
+  { key: "courses", idsKey: "courseIds", title: "Courses", icon: "bi-journal-bookmark" },
+  { key: "languages", idsKey: "languageIds", title: "Languages", icon: "bi-translate" },
   { key: "interests", idsKey: "interestIds", title: "Interests", icon: "bi-heart" }
 ];
+
+// "Spanish (Fluent)"
+export const languageText = (item) => (item.subtitle ? `${item.title} (${item.subtitle})` : item.title);
 
 // "default" follows the template; "experience" or "education" overrides it.
 // Added sections come after Skills.

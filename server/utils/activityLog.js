@@ -17,6 +17,8 @@ const SECTION_NAMES = {
   volunteering: "Volunteering",
   achievements: "Achievements",
   interests: "Interests",
+  courses: "Courses",
+  languages: "Languages",
   publications: "Publications",
   patents: "Patents",
   tasks: "Tasks",

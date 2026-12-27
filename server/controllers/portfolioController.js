@@ -9,6 +9,8 @@ const Recommendation = require("../models/Recommendation");
 const Volunteering = require("../models/Volunteering");
 const Achievement = require("../models/Achievement");
 const Interest = require("../models/Interest");
+const Course = require("../models/Course");
+const Language = require("../models/Language");
 const Publication = require("../models/Publication");
 const Patent = require("../models/Patent");
 const User = require("../models/User");
@@ -26,6 +28,8 @@ const countModels = {
   volunteering: Volunteering,
   achievements: Achievement,
   interests: Interest,
+  courses: Course,
+  languages: Language,
   publications: Publication,
   patents: Patent
 };

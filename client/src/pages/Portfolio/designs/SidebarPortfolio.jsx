@@ -8,7 +8,7 @@ const ICONS = {
   about: "bi-person", experience: "bi-briefcase", education: "bi-mortarboard", skills: "bi-lightning",
   projects: "bi-kanban", certifications: "bi-patch-check", achievements: "bi-trophy",
   recommendations: "bi-chat-quote", volunteering: "bi-heart", publications: "bi-journal-text",
-  patents: "bi-lightbulb", interests: "bi-stars"
+  patents: "bi-lightbulb", interests: "bi-stars", courses: "bi-journal-bookmark", languages: "bi-translate"
 };
 
 // A sticky profile sidebar beside a scrolling column of cards

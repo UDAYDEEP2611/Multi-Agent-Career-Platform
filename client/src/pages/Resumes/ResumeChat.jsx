@@ -29,7 +29,7 @@ const STEP_TAGS = [
 const tagsOf = (step) => STEP_TAGS.filter(([pattern]) => pattern.test(step)).map(([, tag]) => tag);
 
 // Entries left off this resume, named from the portfolio
-const LISTS = { experience: "experiences", education: "educations", projects: "projects", skills: "skills", certifications: "certifications", achievements: "achievements", volunteering: "volunteering", publications: "publications", patents: "patents", interests: "interests", recommendations: "recommendations" };
+const LISTS = { experience: "experiences", education: "educations", projects: "projects", skills: "skills", certifications: "certifications", achievements: "achievements", volunteering: "volunteering", publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages", recommendations: "recommendations" };
 function labelOf(key, data) {
   const [section, id] = key.split(":");
   const item = (data?.[LISTS[section]] || []).find((entry) => entry.id === id);
@@ -44,6 +44,7 @@ function suggestionsFor(data) {
     { icon: "bi-kanban", text: "Only 1 project" },
     { icon: "bi-patch-check", text: "Show all my certifications" },
     { icon: "bi-heart", text: "Add interests" },
+    data?.languages?.length && { icon: "bi-translate", text: "Add my languages" },
     { icon: "bi-palette", text: "Make it navy" },
     { icon: "bi-list-check", text: "What's on this resume?" }
   ].filter(Boolean);

@@ -15,6 +15,8 @@ const TITLES = {
   publications: "Publication",
   patents: "Patent",
   interests: "Interest",
+  courses: "Course",
+  languages: "Language",
   skills: "Skill"
 };
 

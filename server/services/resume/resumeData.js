@@ -10,6 +10,8 @@ const Volunteering = require("../../models/Volunteering");
 const Publication = require("../../models/Publication");
 const Patent = require("../../models/Patent");
 const Interest = require("../../models/Interest");
+const Course = require("../../models/Course");
+const Language = require("../../models/Language");
 const SkillAssociation = require("../../models/SkillAssociation");
 const { shownIn } = require("../../models/plugins/visibility");
 
@@ -75,10 +77,11 @@ const fromCalendar = (value) =>
     : null;
 
 const newestDateFirst = (a, b) => dateValue(b.date) - dateValue(a.date);
+const LANGUAGE_ORDER = ["Native", "Fluent", "Professional", "Intermediate", "Basic"];
 
 // The optional sections. Every item has { id, title, subtitle, date, ... }
 // so the resume can list them the same way.
-function extraSections({ certifications, achievements, volunteering, publications, patents, interests }) {
+function extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses = [], languages = [] }) {
   return {
     certifications: certifications.map((item) => ({
       id: String(item._id),
@@ -128,7 +131,25 @@ function extraSections({ certifications, achievements, volunteering, publication
       id: String(item._id),
       title: item.name,
       subtitle: item.category || ""
-    }))
+    })),
+
+    courses: courses.map((item) => ({
+      id: String(item._id),
+      title: item.name,
+      subtitle: item.provider || "",
+      date: when(item.completedMonth, item.completedYear),
+      detail: item.certificateUrl || "",
+      skills: item.skills || [],
+      description: item.description || ""
+    })).sort(newestDateFirst),
+
+    // Strongest first: "Spanish – Fluent"
+    languages: languages.map((item) => ({
+      id: String(item._id),
+      title: item.name,
+      subtitle: item.proficiency || "",
+      detail: item.note || ""
+    })).sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle))
   };
 }
 
@@ -147,12 +168,14 @@ async function gatherResumeData(userId, account, { audience } = {}) {
     Volunteering.find({ userId }).lean(),
     Publication.find({ userId }).lean(),
     Patent.find({ userId }).lean(),
-    Interest.find({ userId }).lean()
+    Interest.find({ userId }).lean(),
+    Course.find({ userId }).lean(),
+    Language.find({ userId }).lean()
   ]);
   const [profile, summary, ...lists] = loaded;
   const [
     experiences, educations, projects, skills,
-    certifications, achievements, volunteering, publications, patents, interests
+    certifications, achievements, volunteering, publications, patents, interests, courses, languages
   ] = lists.map((list) => list.filter((entry) => shownIn(entry, audience)));
 
   // Skills linked to projects on the Skills page, by project ID
@@ -271,7 +294,7 @@ async function gatherResumeData(userId, account, { audience } = {}) {
     educations: educationItems,
     projects: projectItems,
     skills: skillItems,
-    ...extraSections({ certifications, achievements, volunteering, publications, patents, interests })
+    ...extraSections({ certifications, achievements, volunteering, publications, patents, interests, courses, languages })
   };
 }
 

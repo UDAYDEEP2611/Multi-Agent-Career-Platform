@@ -1,5 +1,7 @@
+import { Fragment } from "react";
+
 import { degreeLine } from "./resumeText";
-import { EXTRA_SECTIONS, sectionOrder } from "./resumeTemplates";
+import { EXTRA_SECTIONS, languageText, sectionOrder } from "./resumeTemplates";
 
 // Numbers like 40%, $1.2M, 250+ (bolded by templates with boldNumbers)
 const NUMBER = /(\$?\d[\d,.]*(?:%|\+|[KMB]\b)?\+?)/g;
@@ -211,6 +213,23 @@ export default function ResumePreview({ resume, template, order = "default", mar
                 </EditSpot>
               ))}
             </ul>
+          </section>
+        )];
+      }
+
+      // One line: "English (Native), Spanish (Fluent)", each part editable
+      if (key === "languages") {
+        return [key, (
+          <section key={key}>
+            <h2>{title}</h2>
+            <p>
+              {items.map((item, index) => (
+                <Fragment key={item.id}>
+                  {index > 0 && ", "}
+                  <EditSpot as="span" label={item.title} onEdit={edit({ extra: key, id: item.id })}>{languageText(item)}</EditSpot>
+                </Fragment>
+              ))}
+            </p>
           </section>
         )];
       }

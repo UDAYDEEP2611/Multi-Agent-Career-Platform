@@ -366,7 +366,10 @@ function prepare({ source, options }) {
       volunteering: (source.volunteering || []).map(extraItem),
       publications: (source.publications || []).map(extraItem),
       patents: (source.patents || []).map(extraItem),
-      interests: (source.interests || []).map((item) => item.title)
+      interests: (source.interests || []).map((item) => item.title),
+      courses: (source.courses || []).map(extraItem),
+      // "Spanish (Fluent)"
+      languages: (source.languages || []).map(extraItem)
     }
   };
 

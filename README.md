@@ -79,6 +79,7 @@ Record your career once, then reuse it everywhere:
 - Up to 250 skills: up to 55 important ones, of which the first 15 are very important (5 stars, always on your resumes) and the rest have at least 4 stars. You choose which other skills go on your resumes
 - Work experience and education, with their own projects, tasks, and attachments
 - Personal projects, achievements, volunteering, publications, patents, and interests
+- Courses outside your degrees (provider, completion date, certificate link, skills learned) and the languages you speak, with a proficiency from Basic to Native
 - Recommendations from people you've worked with
 - Separate switches for showing an entry in your portfolio or on your resumes
 
@@ -203,7 +204,7 @@ Each designed resume has its own chat. Changes apply to that resume unless you s
 | Remove contact details | "remove my phone number", "remove my LinkedIn", "remove my contact details" |
 | Remove page sections | "hide the summary", "remove my headline" |
 | Control how much is shown | "only 2 jobs", "only 1 project", "show all my certifications", "all skills" |
-| Add or remove sections | "add interests", "remove publications", "hide volunteering" |
+| Add or remove sections | "add interests", "add my languages", "show my courses", "remove publications", "hide volunteering" |
 | Move sections | "move Education to the right column", "put Projects before Experience", "move Skills to the top", "swap Education and Experience" |
 | Change how skills look | "skills in boxes", "skills as a list", "skills as bars", "skills as dots", "skills on one line" |
 | Change the colour | "make it navy", "default colour" |

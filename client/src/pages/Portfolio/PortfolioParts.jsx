@@ -146,6 +146,8 @@ const EXTRA_TITLES = {
   volunteering: "Volunteering",
   publications: "Publications",
   patents: "Patents",
+  courses: "Courses",
+  languages: "Languages",
   interests: "Interests"
 };
 

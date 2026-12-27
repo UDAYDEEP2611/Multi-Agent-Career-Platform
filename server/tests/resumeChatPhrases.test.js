@@ -334,7 +334,7 @@ test("odd requests get a useful reply and never change anything they didn't ask 
 
   const nothing = ["make it one page", "make it pop", "undo", "undo that", "clear it all", "delete everything", "remove everything", "hide all", "remove all", "delete my account", "delete my resume", "drop table users",
     "go back", "yes", "no", "do it", "hide it", "put it back", "remove that one", "never mind", "this is ugly", "i hate this", "something feels off", "not good", "make it better", "make it look professional",
-    "use a serif font", "add a photo", "remove my photo", "add languages", "translate to spanish", "download this as pdf", "email this to my boss",
+    "use a serif font", "add a photo", "remove my photo", "translate to spanish", "download this as pdf", "email this to my boss",
     "write a better summary", "tailor this to a data engineer job", "add python to my skills", "add a project called zorb", "my job at oracle ended in 2024", "remove the second project", "hide my oldest job", "remove soft skills", "hide skills below 3",
     "what's my gpa", "where did i work", "is this resume good", "what should i improve", "will this pass ATS", "do i know python", "why is education missing", "who are you", "what can you do", "what is the weather", "lol", "asdfghjkl", "???", "123", "<script>alert(1)</script>", "tell me a joke",
     "black and white", "dark mode", "remove the sidebar", "one column please", "use a different template", "change the order of sections", "show less", "show more"];
@@ -424,4 +424,14 @@ test("names that share a word or a colour are still names, and details aren't th
   assert.deepEqual((await ask("remove volunteering")).saved.hide, ["volunteering"]);
   assert.deepEqual((await ask("remove the volunteer section")).saved.hide, ["volunteering"]);
   assert.equal((await ask("remove the dates from volunteer details")).saved.hideFields.length, 2);
+});
+
+test("courses and languages are optional sections the chat shows and hides; programming languages aren't", () => {
+  assert.deepEqual(rulePlan("add languages").show, ["languages"]);
+  assert.deepEqual(rulePlan("add my languages to this resume").show, ["languages"]);
+  assert.deepEqual(rulePlan("show my courses").show, ["courses"]);
+  assert.deepEqual(rulePlan("hide the languages section").hide, ["languages"]);
+  assert.deepEqual(rulePlan("remove courses").hide, ["courses"]);
+  assert.deepEqual(rulePlan("add interests and languages").show, ["interests", "languages"]);
+  assert.equal(rulePlan("show my programming languages")?.show, undefined);
 });

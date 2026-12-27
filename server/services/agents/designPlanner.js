@@ -48,7 +48,7 @@ const NOUN_WORDS = { project: "projects", experience: "experience", job: "experi
   education: "education", school: "education", degree: "education", skill: "skills", certification: "certifications",
   certificate: "certifications", achievement: "achievements", award: "achievements", recommendation: "recommendations",
   reference: "recommendations", volunteering: "volunteering", publication: "publications", paper: "publications",
-  patent: "patents", interest: "interests", hobbies: "interests" };
+  patent: "patents", interest: "interests", hobbies: "interests", course: "courses", language: "languages" };
 
 // "projects", "experiuence", "certifcations": the section a noun means,
 // allowing a typo or two
@@ -281,7 +281,7 @@ async function planDesign({ request, custom = [], currentId = "", llm = null, si
 
 const RESUME_WORDS = /\b(r[eé]sum[eé]s?|cvs?)\b/i;
 const MORE = new RegExp(`\\b(?:add|include|put|show|list|display|bring in|use)\\s+(?:all|every|the rest of|remaining|my other|the other|more of|the remaining)\\s+(?:of\\s+)?(?:my\\s+|the\\s+)?([a-z]+)`, "gi");
-const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "recommendations"];
+const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "recommendations"];
 const LIMIT_IDS = ["experience", "education", "projects", "certifications"];
 
 // Is this about what the resumes include (not about a portfolio design)?

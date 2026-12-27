@@ -22,6 +22,8 @@ const SECTIONS = [
   { key: "patents", label: "Patents", icon: "bi-lightbulb", path: "/dashboard/patents", hue: 48 },
   { key: "achievements", label: "Achievements", icon: "bi-trophy", path: "/dashboard/achievements", hue: 28 },
   { key: "recommendations", label: "Recommendations", icon: "bi-chat-quote", path: "/dashboard/recommendations", hue: 330 },
+  { key: "courses", label: "Courses", icon: "bi-journal-bookmark", path: "/dashboard/courses", hue: 180 },
+  { key: "languages", label: "Languages", icon: "bi-translate", path: "/dashboard/languages", hue: 120 },
   { key: "interests", label: "Interests", icon: "bi-heart", path: "/dashboard/interests", hue: 350 },
   { key: "volunteering", label: "Volunteering", icon: "bi-people", path: "/dashboard/volunteering", hue: 140 }
 ];

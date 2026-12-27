@@ -24,6 +24,8 @@ const extraItems = [
   { path: "/dashboard/recommendations", icon: "bi-chat-quote", label: "Recommendations" },
   { path: "/dashboard/achievements", icon: "bi-trophy", label: "Activity & Achievements" },
   { path: "/dashboard/volunteering", icon: "bi-people", label: "Volunteering" },
+  { path: "/dashboard/courses", icon: "bi-journal-bookmark", label: "Courses" },
+  { path: "/dashboard/languages", icon: "bi-translate", label: "Languages" },
   { path: "/dashboard/interests", icon: "bi-heart", label: "Interests" },
   { path: "/dashboard/publications", icon: "bi-journal-text", label: "Publications" },
   { path: "/dashboard/patents", icon: "bi-lightbulb", label: "Patents" }

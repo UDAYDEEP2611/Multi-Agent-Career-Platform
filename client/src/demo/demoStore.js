@@ -123,6 +123,11 @@ export async function storeFor(account) {
     const browserUser = isBrowserAccount(account) ? browserUsers().find((item) => item.id === account) : null;
     store = account === GUEST ? blankStore(data) : browserUser ? blankStore(data, browserUser) : structuredClone(data[account] || {});
   }
+  // Sections recorded after this browser saved its copy (courses,
+  // languages): added, without touching the visitor's edits
+  for (const [key, value] of Object.entries(data[account] || {})) {
+    if (!(key in store)) store[key] = structuredClone(value);
+  }
   stores.set(account, store);
   return store;
 }
@@ -372,6 +377,8 @@ const nestedProject = (project, source) => ({
   link: ""
 });
 
+const LANGUAGE_ORDER = ["Native", "Fluent", "Professional", "Intermediate", "Basic"];
+
 export function gather(store, audience) {
   // Left out, the audience keeps every entry
   const shown = (entry) => (audience === "portfolio" ? entry?.showInPortfolio !== false : audience === "resume" ? entry?.showInResume !== false : true);
@@ -458,7 +465,11 @@ export function gather(store, audience) {
     volunteering: list("volunteering").map((item) => ({ id: item._id, title: item.role, subtitle: item.organization, cause: item.cause || "", start: when(item.startMonth, item.startYear), end: item.currentlyVolunteering ? null : when(item.endMonth, item.endYear), current: Boolean(item.currentlyVolunteering), description: item.description || "" })).sort(newestFirst),
     publications: list("publications").map((item) => ({ id: item._id, title: item.title, subtitle: item.publisher || "", date: fromCalendar(item.publishedOn), detail: item.url || "" })).sort(newestDateFirst),
     patents: list("patents").map((item) => ({ id: item._id, title: item.title, subtitle: [item.patentNumber, item.status].filter(Boolean).join(", "), date: fromCalendar(item.date), detail: item.url || "" })).sort(newestDateFirst),
-    interests: list("interests").map((item) => ({ id: item._id, title: item.name, subtitle: item.category || "" }))
+    interests: list("interests").map((item) => ({ id: item._id, title: item.name, subtitle: item.category || "" })),
+    courses: list("courses").map((item) => ({ id: item._id, title: item.name, subtitle: item.provider || "", date: when(item.completedMonth, item.completedYear), detail: item.certificateUrl || "", skills: item.skills || [], description: item.description || "" })).sort(newestDateFirst),
+    // Strongest first: "Spanish – Fluent"
+    languages: list("languages").map((item) => ({ id: item._id, title: item.name, subtitle: item.proficiency || "", detail: item.note || "" }))
+      .sort((a, b) => LANGUAGE_ORDER.indexOf(a.subtitle) - LANGUAGE_ORDER.indexOf(b.subtitle))
   };
 }
 
@@ -521,6 +532,8 @@ function overview(store) {
     volunteering: count("volunteering"),
     achievements: count("achievements"),
     interests: count("interests"),
+    courses: count("courses"),
+    languages: count("languages"),
     publications: count("publications"),
     patents: count("patents"),
     profile: hasValue({ contact: profile?.contact, personal: profile?.personal }) ? 1 : 0,

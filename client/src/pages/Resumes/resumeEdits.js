@@ -15,6 +15,8 @@ export const ENTRY_FIELDS = {
   publications: [["title", "Title"], ["subtitle", "Published in"], ["dates", "Date"]],
   patents: [["title", "Title"], ["subtitle", "Patent office or number"], ["dates", "Date"]],
   interests: [["title", "Interest"]],
+  courses: [["title", "Course"], ["subtitle", "Provider"], ["dates", "Completed"]],
+  languages: [["title", "Language"], ["subtitle", "Proficiency"]],
   skills: [["name", "Skill"], ["skillType", "Type"]]
 };
 
@@ -38,7 +40,7 @@ export const CONTACT_FIELDS = [
 export const LIST_OF = {
   experience: "experiences", education: "educations", projects: "projects", volunteering: "volunteering",
   achievements: "achievements", certifications: "certifications", publications: "publications", patents: "patents", interests: "interests",
-  skills: "skills"
+  courses: "courses", languages: "languages", skills: "skills"
 };
 
 export const entryKey = (target) => `${target.section}:${target.id}`;

@@ -9,7 +9,7 @@ const ICONS = {
   about: "bi-emoji-smile", experience: "bi-briefcase", education: "bi-mortarboard", skills: "bi-stars",
   projects: "bi-rocket-takeoff", certifications: "bi-patch-check", achievements: "bi-trophy",
   recommendations: "bi-chat-heart", volunteering: "bi-heart", publications: "bi-journal-text",
-  patents: "bi-lightbulb", interests: "bi-palette"
+  patents: "bi-lightbulb", interests: "bi-palette", courses: "bi-journal-bookmark", languages: "bi-translate"
 };
 
 // Soft pastel blobs and squishy rounded cards, each section its own flavour

@@ -80,6 +80,9 @@ const loadPasswordReset = () => (import.meta.env.VITE_STATIC_SITE === "true" ? i
 // Sign-up, sign-in, keeping a guest account and changing a password, for
 // accounts made in this browser
 const ACCOUNT_PATHS = ["/api/auth/register", "/api/auth/login", "/api/auth/guest", "/api/auth/guest/keep", "/api/auth/change-password"];
+// Courses and languages, by the server's rules. Written out so normal
+// builds leave it out altogether
+const loadSections = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoSections") : null);
 const loadUsers = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoUsers") : null);
 
 // The forms are kept as JSON by the AI proxy (ai-proxy/src/forms.js)
@@ -143,6 +146,16 @@ export async function demoAdapter(config) {
     saveStore(account);
     if (agents.status >= 400) refuse(agents.status, agents.body.message);
     return reply(agents.status, agents.body);
+  }
+
+  if (/^\/api\/(courses|languages)(\/|$)/.test(path)) {
+    const sections = await loadSections();
+    const answer = sections?.sectionReply(store, method, path, parseBody(config.data));
+    if (answer) {
+      if (answer.status >= 400) refuse(answer.status, answer.body.message);
+      saveStore(account);
+      return reply(answer.status, answer.body);
+    }
   }
 
   const jobPilot = await jobPilotReply(store, account, method, path, config.data);

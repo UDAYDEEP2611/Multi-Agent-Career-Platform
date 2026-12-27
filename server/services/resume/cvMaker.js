@@ -8,7 +8,7 @@ const { CATEGORY_IDS } = require("../match/matchModel");
 
 const SECTIONS = ["summary", "experience", "education", "projects", "skills"];
 // Sections the user adds if they want them (off unless asked for)
-const EXTRA_SECTIONS = ["certifications", "achievements", "volunteering", "publications", "patents", "interests"];
+const EXTRA_SECTIONS = ["certifications", "achievements", "volunteering", "publications", "patents", "interests", "courses", "languages"];
 
 const ID_LISTS = {
   experienceIds: "experiences",
@@ -22,7 +22,9 @@ const EXTRA_ID_LISTS = {
   volunteeringIds: "volunteering",
   publicationIds: "publications",
   patentIds: "patents",
-  interestIds: "interests"
+  interestIds: "interests",
+  courseIds: "courses",
+  languageIds: "languages"
 };
 
 const CONTACT_FIELDS = ["email", "phone", "location", "linkedin", "github", "portfolio"];
@@ -53,7 +55,9 @@ function pickSource(all, options, ids) {
     volunteering: pick("volunteeringIds", options.sections.volunteering),
     publications: pick("publicationIds", options.sections.publications),
     patents: pick("patentIds", options.sections.patents),
-    interests: pick("interestIds", options.sections.interests)
+    interests: pick("interestIds", options.sections.interests),
+    courses: pick("courseIds", options.sections.courses),
+    languages: pick("languageIds", options.sections.languages)
   };
 }
 

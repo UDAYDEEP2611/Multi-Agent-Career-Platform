@@ -22,6 +22,8 @@ require("./Recommendation");
 require("./Volunteering");
 require("./Achievement");
 require("./Interest");
+require("./Course");
+require("./Language");
 require("./Publication");
 require("./Patent");
 require("./ActivityLog");

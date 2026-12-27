@@ -35,6 +35,8 @@ import VolunteeringDetails from "./pages/Volunteering/VolunteeringDetails";
 import Achievements from "./pages/Achievements/Achievements";
 import AchievementDetails from "./pages/Achievements/AchievementDetails";
 import Interests from "./pages/Interests/Interests";
+import Courses from "./pages/Courses/Courses";
+import Languages from "./pages/Languages/Languages";
 import Publications from "./pages/Publications/Publications";
 import Patents from "./pages/Patents/Patents";
 import ActivityLog from "./pages/Activity/ActivityLog";
@@ -150,6 +152,8 @@ export default function App() {
                 element={<AchievementDetails />}
               />
               <Route path="interests" element={<Interests />} />
+              <Route path="courses" element={<Courses />} />
+              <Route path="languages" element={<Languages />} />
               <Route path="publications" element={<Publications />} />
               <Route path="patents" element={<Patents />} />
               <Route path="activity" element={<ActivityLog />} />

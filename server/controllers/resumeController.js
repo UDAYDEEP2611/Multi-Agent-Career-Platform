@@ -42,7 +42,7 @@ async function loadSource(userId, options, ids) {
 // { sections: { summary, experience, education, projects, skills },
 //   experienceIds, educationIds, projectIds, skillIds,
 //   optional sections (certifications, achievements, volunteering,
-//   publications, patents, interests) with certificationIds, ... ,
+//   publications, patents, interests, courses, languages) with certificationIds, ... ,
 //   showContact?: { email, phone, location, linkedin, github, portfolio },
 //   targetTitle?, jobDescription?, instructions?, includeKeywords?: string[], useAi }
 // Replies with a stream of server-sent events: "progress" { message } while

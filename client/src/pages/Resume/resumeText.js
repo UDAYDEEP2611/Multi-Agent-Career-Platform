@@ -1,4 +1,4 @@
-import { EXTRA_SECTIONS } from "./resumeTemplates";
+import { EXTRA_SECTIONS, languageText } from "./resumeTemplates";
 
 // Plain-text copy of a built resume: the safest format for pasting into
 // application forms and ATS text boxes
@@ -67,6 +67,11 @@ export function resumeToText(resume) {
     heading(title);
     if (key === "interests") {
       out.push(items.join(", "));
+      return;
+    }
+    // One line: "English (Native), Spanish (Fluent)"
+    if (key === "languages") {
+      out.push(items.map(languageText).join(", "));
       return;
     }
     if (key === "certifications") {

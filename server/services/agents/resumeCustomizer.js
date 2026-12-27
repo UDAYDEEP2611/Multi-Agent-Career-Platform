@@ -38,6 +38,9 @@ const SECTION_WORDS = {
   publications: /\b(publications?|papers?)\b/i,
   patents: /\bpatents?\b/i,
   interests: /\b(interests?|hobb(?:y|ies))\b/i,
+  // Not "of course", and not "programming languages" (skills)
+  courses: /\b(?:courses|coursework|online course)\b/i,
+  languages: /\b(?<!programming )(?<!coding )languages?\b(?! skills)/i,
   recommendations: /\b(recommendations?|testimonials?|references?)\b/i,
   skills: /\bskills?\b/i
 };
@@ -63,8 +66,10 @@ const NOT_A_NAME = new Set("section sections whole both can you please also then
 const PLACE_NAMES = { left: "the left column", right: "the right column", side: "the sidebar", main: "the main column" };
 const placeOf = (word) => (/left/i.test(word) ? "left" : /right/i.test(word) ? "right" : /side|narrow|small/i.test(word) ? "side" : "main");
 const MODEL_PLACE_WORDS = { left: /left/, right: /right/, side: /side|narrow|small/, main: /main|wide|big|large/ };
-const OPTIONAL_SECTIONS = ["achievements", "volunteering", "publications", "patents", "interests", "recommendations"];
+const OPTIONAL_SECTIONS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages", "recommendations"];
 const titleOf = (id) => id[0].toUpperCase() + id.slice(1);
+// The optional sections the chat shows or hides by name
+const EXTRA_IDS = ["achievements", "volunteering", "publications", "patents", "interests", "courses", "languages"];
 // One detail of an entry: "remove the grade in MS" keeps the degree. Every detail
 // a resume shows, by section. clear: words that can't also mean a whole section.
 const FIELD_LIST = {
@@ -405,7 +410,7 @@ const inPlaces = (columns) => Object.entries(columns).map(([id, place]) => `${ti
 const MODEL_PROMPT = [
   "You turn a request about ONE resume into JSON. Only use what the message says.",
   "Fields (all optional): limits {experience|education|projects|certifications: number, 0 for all},",
-  "show / hide: optional sections (achievements, volunteering, publications, patents, interests),",
+  "show / hide: optional sections (achievements, volunteering, publications, patents, interests, courses, languages),",
   "allSkills (boolean), hideEntries / showEntries: names of specific entries as the user wrote them,",
   "scope: \"this\" (this resume, default), \"all\" (every resume) or \"portfolio\" (the portfolio website),",
   "colour: a colour word or #hex for the resume, reset: true to undo this resume's changes,",
@@ -740,7 +745,7 @@ function trainedPlan(text, vocabulary) {
   else if (result.top === "reset") plan.reset = true;
   else if (result.top === "status") plan.status = true;
   else if (result.top === "section") {
-    const extras = ["achievements", "volunteering", "publications", "patents", "interests"].filter((id) => SECTION_WORDS[id].test(text));
+    const extras = EXTRA_IDS.filter((id) => SECTION_WORDS[id].test(text));
     if (!extras.length) return null;
     // Naming a section isn't asking for anything: it has to say which way
     if (!HIDE.test(text) && !ASKS_TO_SHOW.test(text)) return null;
@@ -771,7 +776,7 @@ function checkedModelPlan(raw, message) {
     }
     if (Object.keys(limits).length) plan.limits = limits;
   }
-  const extras = ["achievements", "volunteering", "publications", "patents", "interests"];
+  const extras = EXTRA_IDS;
   for (const key of ["show", "hide"]) if (Array.isArray(raw?.[key])) plan[key] = raw[key].filter((id) => extras.includes(id) && says(id));
   // "only AI skills" isn't "all skills": the message has to say so
   if (typeof raw?.allSkills === "boolean" && says("skills") && (raw.allSkills ? /\b(?:all|every|more)\b/i : /\b(?:key|important|top|only)\b/i).test(asked)) plan.allSkills = raw.allSkills;

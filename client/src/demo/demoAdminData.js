@@ -41,6 +41,8 @@ const USER_COLLECTIONS = [
   ["interests", (store) => listAt(store, "interests")],
   ["publications", (store) => listAt(store, "publications")],
   ["patents", (store) => listAt(store, "patents")],
+  ["courses", (store) => listAt(store, "courses")],
+  ["languages", (store) => listAt(store, "languages")],
   ["resume_match_logs", (store) => [...(store.jobLogs || []), ...(store["/api/resume/match-logs"]?.logs || [])]]
 ];
 
