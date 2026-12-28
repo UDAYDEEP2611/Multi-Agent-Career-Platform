@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Badge, Button, Col, Form, Modal, Row } from "react-bootstrap";
 
 import CharCount from "../Common/CharCount";
 import { RESUME_DESIGNS } from "../Resumes/resumeDesigns";
-import { COLUMNS, TRACKER_LIMITS, scoreVariant } from "./trackerOptions";
+import { COLUMNS, MAX_RESUME_FILE_BYTES, RESUME_FILE_TYPES, TRACKER_LIMITS, scoreVariant } from "./trackerOptions";
 
-const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "" };
+const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "", jobDescription: "" };
+
+const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+const isResumeFile = (file) => /\.(pdf|docx)$/i.test(file.name);
 
 const logLabel = (log) => {
   const job = [log.jobTitle, log.company].filter(Boolean).join(" at ") || log.fileName || "A job";
@@ -14,9 +17,15 @@ const logLabel = (log) => {
 };
 
 // Add or edit a job application. logs: the Log Book's Resume Checks, to copy a
-// score from. prefill: a new card's details (from a Resume Check, or a column)
-export default function ApplicationModal({ show, application, prefill, logs, onHide, onSave, onDelete }) {
+// score from. prefill: a new card's details (from a Resume Check, or a column).
+// onSave(payload, fileChange): fileChange is { upload: File }, { remove: true }
+// or null. onOpenFile(application) shows the resume file kept on a card.
+export default function ApplicationModal({ show, application, prefill, logs, onHide, onSave, onDelete, onOpenFile }) {
   const [form, setForm] = useState(emptyForm);
+  // A resume file chosen to upload, or the kept one marked for removal
+  const [newFile, setNewFile] = useState(null);
+  const [removeFile, setRemoveFile] = useState(false);
+  const fileInput = useRef(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,8 +42,11 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
       resumeId: application.resume?.designId || "",
       // The kept copy stays unless a different check is chosen
       matchLogId: application.check?.logId || "",
-      notes: application.notes || ""
+      notes: application.notes || "",
+      jobDescription: application.jobDescription || ""
     } : { ...emptyForm, ...prefill });
+    setNewFile(null);
+    setRemoveFile(false);
     setError("");
   };
 
@@ -54,6 +66,17 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
     }));
   };
 
+  const chooseFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!isResumeFile(file)) return setError("Upload the resume as a PDF or DOCX file.");
+    if (file.size > MAX_RESUME_FILE_BYTES) return setError("The resume file is too large (maximum 10 MB).");
+    setError("");
+    setNewFile(file);
+    setRemoveFile(false);
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -69,13 +92,14 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
       interviewOn: form.interviewOn || null,
       decidedOn: form.decidedOn || null,
       resume: design ? { designId: design.id, name: design.name } : null,
-      notes: form.notes.trim()
+      notes: form.notes.trim(),
+      jobDescription: form.jobDescription.trim()
     };
     // Only a change of Resume Check is sent: the kept copy stays otherwise
     const before = application?.check?.logId || "";
     if (form.matchLogId !== before) payload.matchLogId = form.matchLogId || null;
     try {
-      await onSave(payload);
+      await onSave(payload, newFile ? { upload: newFile } : removeFile ? { remove: true } : null);
       onHide();
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Unable to save the application");
@@ -86,6 +110,7 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
 
   const kept = application?.check;
   const keptInLog = kept && logs.some((log) => log.id === kept.logId);
+  const keptFile = application?.file && !removeFile && !newFile ? application.file : null;
 
   return (
     <Modal show={show} onShow={handleShow} onHide={saving ? undefined : onHide} centered size="lg" backdrop={saving ? "static" : true} keyboard={!saving}>
@@ -185,6 +210,49 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
               </Form.Group>
             </Col>
           </Row>
+
+          <Form.Group controlId="application-resume-file" className="mb-3">
+            <Form.Label>Resume file sent <span className="text-secondary fw-normal">(optional)</span></Form.Label>
+            <input ref={fileInput} id="application-resume-file" type="file" accept={RESUME_FILE_TYPES} className="d-none" onChange={chooseFile} />
+            <div className="jt-file border rounded p-2 d-flex align-items-center gap-2 flex-wrap">
+              {newFile ? (
+                <>
+                  <i className="bi bi-file-earmark-arrow-up text-primary fs-5" aria-hidden="true" />
+                  <span className="text-truncate">{newFile.name}</span>
+                  <span className="text-secondary small">{sizeText(newFile.size)} · uploads when you save</span>
+                  <Button size="sm" variant="link" className="ms-auto" onClick={() => setNewFile(null)}>Undo</Button>
+                </>
+              ) : keptFile ? (
+                <>
+                  <i className={`bi ${keptFile.mimeType === "application/pdf" ? "bi-file-earmark-pdf text-danger" : "bi-file-earmark-word text-primary"} fs-5`} aria-hidden="true" />
+                  <Button size="sm" variant="link" className="p-0 text-truncate" onClick={() => onOpenFile(application)}>{keptFile.originalName || "Resume"}</Button>
+                  {keptFile.size ? <span className="text-secondary small">{sizeText(keptFile.size)}</span> : null}
+                  <span className="ms-auto d-flex gap-1">
+                    <Button size="sm" variant="outline-secondary" onClick={() => fileInput.current?.click()}>Replace</Button>
+                    <Button size="sm" variant="outline-danger" onClick={() => setRemoveFile(true)} aria-label="Remove the resume file">
+                      <i className="bi bi-x-lg" />
+                    </Button>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Button size="sm" variant="outline-primary" onClick={() => fileInput.current?.click()}>
+                    <i className="bi bi-upload me-1" />Upload resume
+                  </Button>
+                  <span className="text-secondary small">
+                    {removeFile ? <>Removed when you save · <Button size="sm" variant="link" className="p-0 align-baseline" onClick={() => setRemoveFile(false)}>Undo</Button></> : "PDF or DOCX, up to 10 MB"}
+                  </span>
+                </>
+              )}
+            </div>
+            <Form.Text>The exact file you sent, kept with this job.</Form.Text>
+          </Form.Group>
+
+          <Form.Group controlId="application-description" className="mb-3">
+            <Form.Label>Job description <span className="text-secondary fw-normal">(optional)</span></Form.Label>
+            <Form.Control as="textarea" rows={6} name="jobDescription" value={form.jobDescription} onChange={change} maxLength={TRACKER_LIMITS.jobDescription} placeholder="Paste the job post: postings often come down once a role is filled." />
+            <CharCount value={form.jobDescription} max={TRACKER_LIMITS.jobDescription} />
+          </Form.Group>
 
           <Form.Group controlId="application-notes">
             <Form.Label>Notes</Form.Label>

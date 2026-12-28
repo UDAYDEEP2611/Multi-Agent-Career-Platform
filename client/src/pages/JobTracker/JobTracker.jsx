@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Dropdown, Form, Modal, Spinner } from "react-bootstrap";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { createApplication, deleteApplication, getApplications, updateApplication } from "../../api/jobApplicationApi";
+import { createApplication, deleteApplication, deleteResumeFile, getApplications, getResumeFile, updateApplication, uploadResumeFile } from "../../api/jobApplicationApi";
 import { listMatchLogs } from "../../api/resumeApi";
 import ApplicationModal from "./ApplicationModal";
 import { COLUMNS, cardDate, scoreVariant } from "./trackerOptions";
@@ -55,19 +55,51 @@ export default function JobTracker() {
 
   const shown = useMemo(() => {
     const words = search.trim().toLowerCase();
-    return words ? applications.filter((item) => [item.company, item.role, item.location, item.notes].join(" ").toLowerCase().includes(words)) : applications;
+    return words ? applications.filter((item) => [item.company, item.role, item.location, item.notes, item.jobDescription].join(" ").toLowerCase().includes(words)) : applications;
   }, [applications, search]);
 
   const full = applications.length >= max;
   const replace = (saved) => setApplications((previous) => previous.map((item) => (item._id === saved._id ? saved : item)));
 
-  const save = async (payload) => {
+  // The card is saved first, then its resume file. If the file fails, the
+  // card stays saved and opens again for the file to be retried.
+  const save = async (payload, fileChange) => {
+    let saved;
     if (modal?.application) {
-      const { data } = await updateApplication(modal.application._id, payload);
-      replace(data.application);
+      saved = (await updateApplication(modal.application._id, payload)).data.application;
+      replace(saved);
     } else {
-      const { data } = await createApplication(payload);
-      setApplications((previous) => [data.application, ...previous]);
+      saved = (await createApplication(payload)).data.application;
+      setApplications((previous) => [saved, ...previous]);
+    }
+    if (!fileChange) return;
+    try {
+      const { data } = fileChange.upload ? await uploadResumeFile(saved._id, fileChange.upload) : await deleteResumeFile(saved._id);
+      replace(data.application);
+    } catch (err) {
+      setModal({ application: saved });
+      throw new Error(`The card was saved, but ${fileChange.upload ? "the resume file couldn't be uploaded" : "the resume file couldn't be removed"}: ${err.response?.data?.message || err.message}`, { cause: err });
+    }
+  };
+
+  // PDFs open in a new tab; DOCX files download
+  const openFile = async (item) => {
+    const pdf = item.file?.mimeType === "application/pdf";
+    const tab = pdf ? window.open("", "_blank") : null;
+    try {
+      const { data } = await getResumeFile(item._id);
+      const url = URL.createObjectURL(new Blob([data], { type: item.file.mimeType }));
+      if (tab) tab.location.href = url;
+      else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = item.file.originalName || "resume.docx";
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      tab?.close();
+      setError(err.response?.status === 404 ? "That resume file isn't there any more." : "Unable to open the resume file");
     }
   };
 
@@ -199,6 +231,12 @@ export default function JobTracker() {
                             <i className="bi bi-file-earmark-person me-1" aria-hidden="true" />{item.resume.name}
                           </Badge>
                         )}
+                        {item.file && (
+                          <button type="button" className="btn btn-sm btn-link p-0 text-secondary" onClick={() => openFile(item)} title={`Resume sent: ${item.file.originalName || "file"}`} aria-label={`Open the resume sent for ${item.role}`}>
+                            <i className="bi bi-paperclip" />
+                          </button>
+                        )}
+                        {item.jobDescription && <i className="bi bi-file-text text-secondary" title="Has the job description" aria-label="Has the job description" />}
                         {item.notes && <i className="bi bi-sticky text-secondary" title={item.notes} aria-label="Has notes" />}
                         <span className="ms-auto d-flex gap-1">
                           {item.jobUrl && (
@@ -238,6 +276,7 @@ export default function JobTracker() {
         onHide={() => setModal(null)}
         onSave={save}
         onDelete={(item) => setDeleting(item)}
+        onOpenFile={openFile}
       />
 
       <Modal show={!!deleting} onHide={() => !deletingBusy && setDeleting(null)} centered backdrop={deletingBusy ? "static" : true} keyboard={!deletingBusy}>

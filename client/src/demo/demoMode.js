@@ -28,9 +28,17 @@ export const startDemo = (id) => {
   }
 };
 
+// The Job Tracker's resume files, kept in IndexedDB. Written out so normal
+// builds leave it out altogether
+const loadFiles = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoApplicationFiles") : null);
+const forgetAccountFiles = (account) => loadFiles()?.then((files) => files.forgetAccountFiles(account)).catch(() => {});
+
 // Leaving the guest account deletes it, as signing out of one does
 export const endDemo = () => {
-  if (demoAccount() === GUEST) resetStore(GUEST);
+  if (demoAccount() === GUEST) {
+    resetStore(GUEST);
+    forgetAccountFiles(GUEST);
+  }
   openAccount = null;
   try {
     localStorage.removeItem(KEY);
@@ -39,7 +47,11 @@ export const endDemo = () => {
   }
 };
 
-export const resetDemo = () => resetStore(demoAccount());
+export const resetDemo = () => {
+  const account = demoAccount();
+  resetStore(account);
+  forgetAccountFiles(account);
+};
 
 const parseBody = (data) => {
   if (typeof data !== "string") return data ?? {};
@@ -148,11 +160,25 @@ export async function demoAdapter(config) {
     return reply(agents.status, agents.body);
   }
 
+  // A Job Tracker card's resume file
+  const resumeFile = path.match(/^\/api\/applications\/([a-f0-9]{24})\/resume-file$/i);
+  if (resumeFile) {
+    const files = await loadFiles();
+    const answer = files && await files.resumeFileReply(store, account, method, resumeFile[1], config.data);
+    if (!answer) refuse(403, NEEDS_SERVER);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    saveStore(account);
+    // A file comes back as itself, not a copy of JSON
+    return method === "get" ? { data: answer.body, status: 200, statusText: "", headers: { "content-type": answer.body.type }, config } : reply(answer.status, answer.body);
+  }
+
   if (/^\/api\/(courses|languages|test-scores|applications)(\/|$)/.test(path)) {
     const sections = await loadSections();
     const answer = sections?.sectionReply(store, method, path, parseBody(config.data));
     if (answer) {
       if (answer.status >= 400) refuse(answer.status, answer.body.message);
+      // A deleted card's resume file goes with it
+      if (method === "delete" && path.startsWith("/api/applications/")) (await loadFiles())?.forgetFile(account, path.split("/")[3]);
       saveStore(account);
       return reply(answer.status, answer.body);
     }

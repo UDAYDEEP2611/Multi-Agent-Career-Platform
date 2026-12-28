@@ -27,6 +27,12 @@ const jobApplicationSchema = new mongoose.Schema(
     interviewOn: dateField,
     decidedOn: dateField,
     notes: { type: String, trim: true, maxlength: LIMITS.notes, default: "" },
+    jobDescription: { type: String, trim: true, maxlength: LIMITS.jobDescription, default: "" },
+    // The resume file sent (PDF or DOCX), in storage/fileStorage.js
+    file: {
+      type: new mongoose.Schema({ key: String, originalName: String, mimeType: String, size: Number }, { _id: false }),
+      default: null
+    },
     // The My Resumes design sent: { designId, name }
     resume: {
       type: new mongoose.Schema({ designId: String, name: String }, { _id: false }),

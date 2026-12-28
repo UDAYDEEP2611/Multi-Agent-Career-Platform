@@ -96,6 +96,8 @@ const textFileUpload = (what) => function textFileUploadFor(req, res, nextInRequ
 module.exports = {
   uploadSingleFile: singleFileUpload(IMAGE_AND_PDF_TYPES),
   uploadDocumentFile: singleFileUpload(DOCUMENT_TYPES),
+  // A resume kept as sent (the Job Tracker): PDF or DOCX
+  uploadResumeAttachment: singleFileUpload(["application/pdf", DOCX]),
   uploadResumeFile: textFileUpload("the resume"),
   uploadTextDocument: textFileUpload("the document")
 };

@@ -4,9 +4,14 @@ const request = require("supertest");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const { MongoMemoryServer } = require("mongodb-memory-server");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 
 process.env.NODE_ENV = "test";
 process.env.SESSION_SECRET = "integration-test-secret-not-for-production";
+process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "job-application-uploads-"));
+const storedFileExists = (key) => fs.existsSync(path.join(process.env.UPLOAD_DIR, key));
 
 let mongoServer;
 let app;
@@ -37,6 +42,7 @@ before(async () => {
 after(async () => {
   await mongoose.disconnect();
   if (mongoServer) await mongoServer.stop();
+  fs.rmSync(process.env.UPLOAD_DIR, { recursive: true, force: true });
 });
 
 // A Log Book entry, as JobPilot leaves one
@@ -70,6 +76,8 @@ test("cards are added, validated, and dated as they move across the board", asyn
     [{ company: "A", role: "B", appliedOn: "12/01/2026" }, /YYYY-MM-DD/],
     [{ company: "A", role: "B", resume: { designId: "../../etc", name: "x" } }, /resume version/],
     [{ company: "A", role: "B", notes: "x".repeat(2001) }, /2,000/],
+    [{ company: "A", role: "B", jobDescription: "x".repeat(20001) }, /20,000/],
+    [{ company: "A", role: "B", jobDescription: 42 }, /job description/],
     [{ company: "A", role: "B", userId: userB }, /Unsupported field: userId/]
   ];
   for (const [body, message] of invalid) {
@@ -123,4 +131,49 @@ test("a card keeps a copy of its Resume Check score after the Log Book entry is 
 
   await agentA.delete(`/api/applications/${card._id}`).expect(200);
   await agentA.delete(`/api/applications/${card._id}`).expect(404);
+});
+
+test("a card keeps the job description and the resume file sent", async () => {
+  const description = "We're hiring an ML Engineer.\n\n- Python\n- PyTorch";
+  const card = (await agentA.post("/api/applications").send({ company: "Initech", role: "ML Engineer", jobDescription: `  ${description}  ` }).expect(201)).body.application;
+  assert.equal(card.jobDescription, description, "trimmed, line breaks kept");
+  assert.equal(card.file, null);
+
+  // Only PDF or DOCX
+  const pdf = Buffer.from("%PDF-1.4\n% resume\n%%EOF\n");
+  assert.match((await agentA.post(`/api/applications/${card._id}/resume-file`).attach("file", Buffer.from("just some plain text here"), "resume.txt").expect(400)).body.message, /PDF and DOCX/);
+  await agentA.get(`/api/applications/${card._id}/resume-file`).expect(404);
+
+  const first = (await agentA.post(`/api/applications/${card._id}/resume-file`).attach("file", pdf, { filename: "Uday Resume.pdf", contentType: "application/pdf" }).expect(200)).body.application;
+  assert.equal(first.file.originalName, "Uday Resume.pdf");
+  assert.equal(first.file.mimeType, "application/pdf");
+  assert.ok(storedFileExists(first.file.key));
+
+  const download = await agentA.get(`/api/applications/${card._id}/resume-file`).buffer(true).parse((res, done) => {
+    const chunks = [];
+    res.on("data", (chunk) => chunks.push(chunk));
+    res.on("end", () => done(null, Buffer.concat(chunks)));
+  }).expect(200);
+  assert.equal(download.headers["content-type"], "application/pdf");
+  assert.deepEqual(download.body, pdf);
+
+  // Someone else can't see or change it
+  await agentB.get(`/api/applications/${card._id}/resume-file`).expect(404);
+  await agentB.delete(`/api/applications/${card._id}/resume-file`).expect(404);
+
+  // Editing the card keeps the file; a new upload replaces the old one
+  const edited = (await agentA.patch(`/api/applications/${card._id}`).send({ status: "applied", jobDescription: "" }).expect(200)).body.application;
+  assert.equal(edited.file.key, first.file.key);
+  assert.equal(edited.jobDescription, "");
+  const second = (await agentA.post(`/api/applications/${card._id}/resume-file`).attach("file", pdf, "v2.pdf").expect(200)).body.application;
+  assert.ok(!storedFileExists(first.file.key), "the replaced file is deleted");
+
+  const removed = (await agentA.delete(`/api/applications/${card._id}/resume-file`).expect(200)).body.application;
+  assert.equal(removed.file, null);
+  assert.ok(!storedFileExists(second.file.key));
+
+  // Deleting the card deletes its file
+  const third = (await agentA.post(`/api/applications/${card._id}/resume-file`).attach("file", pdf, "v3.pdf").expect(200)).body.application;
+  await agentA.delete(`/api/applications/${card._id}`).expect(200);
+  assert.ok(!storedFileExists(third.file.key));
 });

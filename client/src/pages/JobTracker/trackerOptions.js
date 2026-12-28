@@ -7,7 +7,11 @@ export const COLUMNS = [
   { id: "rejected", label: "Rejected", icon: "bi-x-circle", hint: "Not this time" }
 ];
 
-export const TRACKER_LIMITS = { company: 120, role: 150, location: 120, notes: 2000 };
+export const TRACKER_LIMITS = { company: 120, role: 150, location: 120, notes: 2000, jobDescription: 20000 };
+
+// The resume file sent: PDF or DOCX, up to 10 MB (server/middleware/uploadMiddleware.js)
+export const RESUME_FILE_TYPES = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const MAX_RESUME_FILE_BYTES = 10 * 1024 * 1024;
 
 // "Dec 3, 2026" from "2026-12-03" (no time zone shift)
 export const dayText = (value) => {

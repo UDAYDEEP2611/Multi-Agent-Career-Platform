@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const JobApplication = require("../models/JobApplication");
 const ResumeMatchLog = require("../models/ResumeMatchLog");
+const { deleteFile } = require("../storage/fileStorage");
+const { createFileHandlers } = require("./experienceFileController");
 const {
   STATUSES, MAX_APPLICATIONS, validateApplication, checkFrom, byLatestMove
 } = require("../services/sections/jobApplicationRules");
@@ -56,7 +58,7 @@ exports.getApplications = async (req, res) => {
   }
 };
 
-// POST /api/applications { company, role, jobUrl?, location?, status?, notes?, resume?, matchLogId?, dates? }
+// POST /api/applications { company, role, jobUrl?, location?, status?, notes?, jobDescription?, resume?, matchLogId?, dates? }
 exports.createApplication = async (req, res) => {
   try {
     const userId = req.session.userId;
@@ -106,8 +108,20 @@ exports.deleteApplication = async (req, res) => {
     if (!application) return;
 
     await application.deleteOne();
+    await deleteFile(application.file?.key);
     return res.json({ success: true, message: "Application deleted" });
   } catch (error) {
     return handleError(res, error);
   }
 };
+
+// POST/GET/DELETE /api/applications/:applicationId/resume-file: the resume
+// file sent for this job, kept on the card
+exports.resumeFile = createFileHandlers({
+  folder: "job-applications",
+  responseKey: "application",
+  findItem: async (req, res) => {
+    const application = await findOwned(req, res);
+    return application && { parent: application, item: application };
+  }
+});

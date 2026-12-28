@@ -5,19 +5,20 @@ const validUrl = require("../../utils/validUrl");
 // board in the browser (client/src/demo/demoSections.js).
 //
 // A job application moves across the board: Saved -> Applied -> Interview ->
-// Offer or Rejected. Each card can name the resume version sent and keep a
-// copy of that job's Resume Check score (the Log Book deletes its entries
+// Offer or Rejected. Each card can keep the job description and the resume
+// file sent (uploaded on its own: routes/jobApplicationRoutes.js), name the
+// resume version sent and keep a copy of that job's Resume Check score (the Log Book deletes its entries
 // after 72 hours, so the score is copied, not linked).
 
 const STATUSES = ["saved", "applied", "interview", "offer", "rejected"];
 const MAX_APPLICATIONS = 200;
-const LIMITS = { company: 120, role: 150, location: 120, notes: 2000, resumeName: 80 };
+const LIMITS = { company: 120, role: 150, location: 120, notes: 2000, jobDescription: 20000, resumeName: 80 };
 
 // The date each column stands for, filled in the first time a card gets there
 const STATUS_DATES = { applied: "appliedOn", interview: "interviewOn", offer: "decidedOn", rejected: "decidedOn" };
 const DATE_FIELDS = ["appliedOn", "interviewOn", "decidedOn"];
 
-const editableFields = ["company", "role", "jobUrl", "location", "status", "notes", "resume", ...DATE_FIELDS];
+const editableFields = ["company", "role", "jobUrl", "location", "status", "notes", "jobDescription", "resume", ...DATE_FIELDS];
 
 const text = (value) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value);
 const isDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
@@ -43,6 +44,9 @@ function validateApplication(body, existing = null, now = new Date()) {
   const status = pick("status", "saved");
   const rawNotes = pick("notes", "");
   const notes = typeof rawNotes === "string" ? rawNotes.trim() : rawNotes;
+  // The job post as pasted: line breaks are kept
+  const rawDescription = pick("jobDescription", "");
+  const jobDescription = typeof rawDescription === "string" ? rawDescription.trim() : rawDescription;
   const resume = pick("resume", null);
 
   if (typeof company !== "string" || !company || company.length > LIMITS.company) {
@@ -62,6 +66,9 @@ function validateApplication(body, existing = null, now = new Date()) {
   }
   if (typeof notes !== "string" || notes.length > LIMITS.notes) {
     return { error: `Notes must be at most ${LIMITS.notes.toLocaleString("en-US")} characters` };
+  }
+  if (typeof jobDescription !== "string" || jobDescription.length > LIMITS.jobDescription) {
+    return { error: `The job description must be at most ${LIMITS.jobDescription.toLocaleString("en-US")} characters` };
   }
 
   // The resume version sent: one of the My Resumes designs, by id and name
@@ -85,7 +92,7 @@ function validateApplication(body, existing = null, now = new Date()) {
   const dateField = STATUS_DATES[status];
   if (dateField && !dates[dateField] && status !== existing?.status) dates[dateField] = today(now);
 
-  const data = { company, role, jobUrl, location, status, notes, resume: resumeVersion, ...dates };
+  const data = { company, role, jobUrl, location, status, notes, jobDescription, resume: resumeVersion, ...dates };
   if (status !== existing?.status) data.statusChangedAt = now;
   return { data };
 }
