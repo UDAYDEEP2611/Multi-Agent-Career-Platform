@@ -95,6 +95,9 @@ async function recordActivity(userId, entry) {
       ActivityLog.create({ userId: new mongoose.Types.ObjectId(String(userId)), ...entry })
     );
   } catch (error) {
+    // Shutting down (or a test closing its database) while an entry was
+    // still being written: there's nowhere left to write it
+    if (error?.name === "MongoClientClosedError") return;
     console.error("Activity log error:", error);
   }
 }
