@@ -45,6 +45,9 @@ const ADMIN_LABELS = {
   audit: "Audit Log"
 };
 
+// The Job Tracker's stage pages (/dashboard/applications/:stage)
+const STAGE_LABELS = { saved: "Saved", applied: "Applied", interview: "Interview", offer: "Offer", rejected: "Rejected" };
+
 const isId = (segment) => /^[a-f0-9]{24}$/i.test(segment) || /^[0-9a-f-]{36}$/i.test(segment);
 
 // [{ label, to }] for a /dashboard path; names: detail pages' own names by path
@@ -65,6 +68,7 @@ function crumbsFor(pathname, names = {}, isAdmin = false) {
     let label;
     if (isId(segment)) label = names[path] || "Details";
     else if (previous === "admin") label = ADMIN_LABELS[segment];
+    else if (previous === "applications") label = STAGE_LABELS[segment];
     else label = LABELS[segment];
     if (!label) label = segment.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 

@@ -158,6 +158,7 @@ export default function App() {
               <Route path="languages" element={<Languages />} />
               <Route path="test-scores" element={<TestScores />} />
               <Route path="applications" element={<JobTracker />} />
+              <Route path="applications/:stage" element={<JobTracker />} />
               <Route path="publications" element={<Publications />} />
               <Route path="patents" element={<Patents />} />
               <Route path="activity" element={<ActivityLog />} />

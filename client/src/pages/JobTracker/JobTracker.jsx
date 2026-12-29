@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Dropdown, Form, Modal, Spinner } from "react-bootstrap";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { createApplication, deleteApplication, deleteResumeFile, getApplications, getResumeFile, updateApplication, uploadResumeFile } from "../../api/jobApplicationApi";
 import { listMatchLogs } from "../../api/resumeApi";
@@ -10,20 +10,28 @@ import "./jobTracker.css";
 
 const latestMoveFirst = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
 
+// Jobs shown in each stage on the board; the rest are on the stage's own page
+const PREVIEW = 3;
+const stagePath = (id, search = "") => `/dashboard/applications/${id}${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ""}`;
+
 // Job Tracker: every job application on a board, from Saved to Offer or
 // Rejected. Drag a card to another column, or use its Move menu. Every stage
-// stays in view at any width (jobTracker.css); the stage chips focus on one.
+// stays in view at any width (jobTracker.css). The board shows each stage's
+// latest jobs on one line each; "+N more" opens the stage's own page
+// (/dashboard/applications/:stage) in a new tab, with every job in full.
 export default function JobTracker() {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const { stage: stageId } = useParams();
+  const [searchParams] = useSearchParams();
+  // The stage page being shown, or null for the board
+  const stage = COLUMNS.find((column) => column.id === stageId) || null;
   const [applications, setApplications] = useState([]);
   const [max, setMax] = useState(200);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  // A stage to show on its own, or "" for the whole board
-  const [focus, setFocus] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") || "");
   // { application } or { prefill }. "Track this job" from a Resume Check
   // opens a new card filled in from it
   const [modal, setModal] = useState(() => {
@@ -138,15 +146,116 @@ export default function JobTracker() {
   const counts = Object.fromEntries(COLUMNS.map((column) => [column.id, applications.filter((item) => item.status === column.id).length]));
   const active = counts.applied + counts.interview;
 
+  // The parts every job shows, in a full card or a one-line row
+  const dragProps = (item) => ({
+    draggable: true,
+    onDragStart: (event) => {
+      event.dataTransfer.effectAllowed = "move";
+      setDragging(item._id);
+    },
+    onDragEnd: () => {
+      setDragging("");
+      setOver("");
+    }
+  });
+
+  const moveMenu = (item) => (
+    <Dropdown align="end">
+      <Dropdown.Toggle size="sm" variant="link" className="p-0 jt-move" aria-label={`Move ${item.role} at ${item.company}`}>
+        <i className="bi bi-arrow-left-right" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu>
+        <Dropdown.Header>Move to</Dropdown.Header>
+        {COLUMNS.filter((target) => target.id !== item.status).map((target) => (
+          <Dropdown.Item key={target.id} onClick={() => move(item, target.id)}>
+            <i className={`bi ${target.icon} me-2`} aria-hidden="true" />{target.label}
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Menu>
+    </Dropdown>
+  );
+
+  const scoreBadge = (item) => item.check && typeof item.check.overall === "number" && (
+    <Badge bg={scoreVariant(item.check.overall)} title={`Resume Check: ${item.check.overall}% match${typeof item.check.atsScore === "number" ? `, ATS ${item.check.atsScore}%` : ""}`}>
+      <i className="bi bi-bullseye me-1" aria-hidden="true" />{item.check.overall}%
+    </Badge>
+  );
+
+  const avatar = (item) => <span className="jt-avatar" aria-hidden="true">{item.company.trim().charAt(0).toUpperCase()}</span>;
+
+  // On the board: one line per job
+  const row = (item) => (
+    <article key={item._id} className={`jt-card jt-row${dragging === item._id ? " jt-dragging" : ""}`} {...dragProps(item)}>
+      <button type="button" className="jt-row-open" onClick={() => setModal({ application: item })} aria-label={`Open ${item.role} at ${item.company}`} title={`${item.company} · ${item.role}`}>
+        {avatar(item)}
+        <span className="jt-row-text">
+          <span className="jt-company">{item.company}</span>
+          <span className="jt-row-role">{item.role}</span>
+        </span>
+      </button>
+      {scoreBadge(item)}
+      {moveMenu(item)}
+    </article>
+  );
+
+  // On a stage's page: everything about the job
+  const card = (item) => (
+    <article key={item._id} className={`jt-card${dragging === item._id ? " jt-dragging" : ""}`} {...dragProps(item)}>
+      <button type="button" className="jt-card-open" onClick={() => setModal({ application: item })} aria-label={`Open ${item.role} at ${item.company}`}>
+        {avatar(item)}
+        <span className="jt-card-text">
+          <span className="jt-company">{item.company}</span>
+          <span className="jt-role">{item.role}</span>
+          {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
+          {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
+          {payText(item).length > 0 && <span className="jt-pay"><i className="bi bi-cash-coin me-1" aria-hidden="true" />{payText(item).join(" · ")}</span>}
+        </span>
+      </button>
+      <div className="jt-tags">
+        {scoreBadge(item)}
+        {item.resume && (
+          <Badge bg="light" text="dark" className="border" title="Resume version sent">
+            <i className="bi bi-file-earmark-person me-1" aria-hidden="true" />{item.resume.name}
+          </Badge>
+        )}
+        {item.file && (
+          <button type="button" className="btn btn-sm btn-link p-0 text-secondary" onClick={() => openFile(item)} title={`Resume sent: ${item.file.originalName || "file"}`} aria-label={`Open the resume sent for ${item.role}`}>
+            <i className="bi bi-paperclip" />
+          </button>
+        )}
+        {item.jobDescription && <i className="bi bi-file-text text-secondary" title="Has the job description" aria-label="Has the job description" />}
+        {item.notes && <i className="bi bi-sticky text-secondary" title={item.notes} aria-label="Has notes" />}
+        <span className="ms-auto d-flex gap-1">
+          {item.jobUrl && (
+            <a href={item.jobUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-link p-0" aria-label={`Open the job post for ${item.role}`}>
+              <i className="bi bi-box-arrow-up-right" />
+            </a>
+          )}
+          {moveMenu(item)}
+        </span>
+      </div>
+    </article>
+  );
+
+  if (stageId && !stage) {
+    return (
+      <Alert variant="warning">
+        There's no "{stageId}" stage. <Link to="/dashboard/applications">Open the Job Tracker</Link>
+      </Alert>
+    );
+  }
+
   return (
     <div className="container-fluid px-0 jt-page">
       <div className="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
         <div>
-          <h1 className="fw-bold mb-1">Job Tracker</h1>
+          <h1 className="fw-bold mb-1">{stage ? stage.label : "Job Tracker"}</h1>
           <p className="text-secondary mb-0">
-            {applications.length
-              ? `${applications.length} job${applications.length === 1 ? "" : "s"} tracked · ${active} in progress · ${counts.offer} offer${counts.offer === 1 ? "" : "s"}`
-              : "Track every job you apply for, from saved to offer."}
+            {stage
+              ? `${stage.hint} · ${counts[stage.id]} job${counts[stage.id] === 1 ? "" : "s"}`
+              : applications.length
+                ? `${applications.length} job${applications.length === 1 ? "" : "s"} tracked · ${active} in progress · ${counts.offer} offer${counts.offer === 1 ? "" : "s"}`
+                : "Track every job you apply for, from saved to offer."}
           </p>
         </div>
         <div className="d-flex gap-2 jt-toolbar">
@@ -159,7 +268,7 @@ export default function JobTracker() {
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Search applications"
           />
-          <Button onClick={() => setModal({ prefill: {} })} disabled={full}>
+          <Button onClick={() => setModal({ prefill: stage ? { status: stage.id } : {} })} disabled={full}>
             <i className="bi bi-plus-lg me-2" />Add Job
           </Button>
         </div>
@@ -172,31 +281,26 @@ export default function JobTracker() {
         <div className="text-center py-5"><Spinner animation="border" /></div>
       ) : (
         <>
-        <div className="jt-stages" role="group" aria-label="Stages">
+        {/* Each stage's page; the one open is marked */}
+        <nav className="jt-stages" aria-label="Stages">
           {COLUMNS.map((column) => (
-            <button
+            <Link
               key={column.id}
-              type="button"
-              className={`jt-stage jt-${column.id}`}
-              aria-pressed={focus === column.id}
-              onClick={() => setFocus((current) => (current === column.id ? "" : column.id))}
-              title={focus === column.id ? "Show every stage" : `Show only ${column.label}`}
+              to={stage?.id === column.id ? "/dashboard/applications" : stagePath(column.id, search)}
+              className={`jt-stage jt-${column.id}${stage?.id === column.id ? " jt-current" : ""}`}
+              aria-current={stage?.id === column.id ? "page" : undefined}
+              title={stage?.id === column.id ? "Back to the board" : `Every job in ${column.label}`}
             >
               <i className={`bi ${column.icon}`} aria-hidden="true" />
               <span className="jt-stage-label">{column.label}</span>
               <span className="jt-stage-count" aria-label={`${counts[column.id]} ${column.label}`}>{counts[column.id]}</span>
-            </button>
+            </Link>
           ))}
-        </div>
-        {focus && (
-          <p className="small text-secondary mb-2">
-            Showing {COLUMNS.find((column) => column.id === focus).label} only.{" "}
-            <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setFocus("")}>Show every stage</button>
-          </p>
-        )}
-        <div className={`jt-board${focus ? " jt-focused" : ""}`} role="list" aria-label="Job application board">
-          {COLUMNS.filter((column) => !focus || column.id === focus).map((column) => {
+        </nav>
+        <div className={`jt-board${stage ? " jt-focused" : ""}`} role="list" aria-label={stage ? `${stage.label} jobs` : "Job application board"}>
+          {(stage ? [stage] : COLUMNS).map((column) => {
             const cards = shown.filter((item) => item.status === column.id).sort(latestMoveFirst);
+            const hidden = stage ? 0 : Math.max(0, cards.length - PREVIEW);
             return (
               <section
                 key={column.id}
@@ -228,74 +332,15 @@ export default function JobTracker() {
                   </button>
                 </header>
 
-                <div className="jt-cards">
+                <div className={stage ? "jt-cards" : "jt-rows"}>
                   {cards.length === 0 && <p className="jt-empty">{search ? "No matches" : "Nothing here yet"}</p>}
-                  {cards.map((item) => (
-                    <article
-                      key={item._id}
-                      className={`jt-card${dragging === item._id ? " jt-dragging" : ""}`}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragging(item._id);
-                      }}
-                      onDragEnd={() => {
-                        setDragging("");
-                        setOver("");
-                      }}
-                    >
-                      <button type="button" className="jt-card-open" onClick={() => setModal({ application: item })} aria-label={`Open ${item.role} at ${item.company}`}>
-                        <span className="jt-avatar" aria-hidden="true">{item.company.trim().charAt(0).toUpperCase()}</span>
-                        <span className="jt-card-text">
-                          <span className="jt-company">{item.company}</span>
-                          <span className="jt-role">{item.role}</span>
-                          {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
-                          {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
-                          {payText(item).length > 0 && <span className="jt-pay"><i className="bi bi-cash-coin me-1" aria-hidden="true" />{payText(item).join(" · ")}</span>}
-                        </span>
-                      </button>
-                      <div className="jt-tags">
-                        {item.check && typeof item.check.overall === "number" && (
-                          <Badge bg={scoreVariant(item.check.overall)} title={`Resume Check: ${item.check.overall}% match${typeof item.check.atsScore === "number" ? `, ATS ${item.check.atsScore}%` : ""}`}>
-                            <i className="bi bi-bullseye me-1" aria-hidden="true" />{item.check.overall}%
-                          </Badge>
-                        )}
-                        {item.resume && (
-                          <Badge bg="light" text="dark" className="border" title="Resume version sent">
-                            <i className="bi bi-file-earmark-person me-1" aria-hidden="true" />{item.resume.name}
-                          </Badge>
-                        )}
-                        {item.file && (
-                          <button type="button" className="btn btn-sm btn-link p-0 text-secondary" onClick={() => openFile(item)} title={`Resume sent: ${item.file.originalName || "file"}`} aria-label={`Open the resume sent for ${item.role}`}>
-                            <i className="bi bi-paperclip" />
-                          </button>
-                        )}
-                        {item.jobDescription && <i className="bi bi-file-text text-secondary" title="Has the job description" aria-label="Has the job description" />}
-                        {item.notes && <i className="bi bi-sticky text-secondary" title={item.notes} aria-label="Has notes" />}
-                        <span className="ms-auto d-flex gap-1">
-                          {item.jobUrl && (
-                            <a href={item.jobUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-link p-0" aria-label={`Open the job post for ${item.role}`}>
-                              <i className="bi bi-box-arrow-up-right" />
-                            </a>
-                          )}
-                          <Dropdown align="end">
-                            <Dropdown.Toggle size="sm" variant="link" className="p-0 jt-move" aria-label={`Move ${item.role} at ${item.company}`}>
-                              <i className="bi bi-arrow-left-right" />
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu>
-                              <Dropdown.Header>Move to</Dropdown.Header>
-                              {COLUMNS.filter((target) => target.id !== item.status).map((target) => (
-                                <Dropdown.Item key={target.id} onClick={() => move(item, target.id)}>
-                                  <i className={`bi ${target.icon} me-2`} aria-hidden="true" />{target.label}
-                                </Dropdown.Item>
-                              ))}
-                            </Dropdown.Menu>
-                          </Dropdown>
-                        </span>
-                      </div>
-                    </article>
-                  ))}
+                  {stage ? cards.map(card) : cards.slice(0, PREVIEW).map(row)}
                 </div>
+                {hidden > 0 && (
+                  <Link to={stagePath(column.id, search)} target="_blank" rel="noopener" className="jt-more" title={`Every job in ${column.label}, in a new tab`}>
+                    +{hidden} more<i className="bi bi-box-arrow-up-right ms-2" aria-hidden="true" />
+                  </Link>
+                )}
               </section>
             );
           })}
