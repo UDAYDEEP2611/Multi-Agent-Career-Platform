@@ -134,6 +134,13 @@ async function dropUserDatabaseIfEmpty(userId) {
 // The prefix every user database name starts with
 const userDbPrefix = () => userDbName("0".repeat(24)).slice(0, -24);
 
+// The user a database belongs to, from its name; null for other databases
+function userIdOfDbName(name) {
+  const prefix = userDbPrefix();
+  const id = String(name || "").startsWith(prefix) ? String(name).slice(prefix.length) : "";
+  return /^[a-f0-9]{24}$/.test(id) ? id : null;
+}
+
 // IDs of every user that has a database (used by scripts)
 async function listUserIds() {
   const prefix = userDbPrefix();
@@ -163,6 +170,7 @@ module.exports = {
   listUserIds,
   userModelCollections,
   userDbPrefix,
+  userIdOfDbName,
   preparedDatabaseNames,
   clearPreparedDatabases,
   forgetUserDatabase,

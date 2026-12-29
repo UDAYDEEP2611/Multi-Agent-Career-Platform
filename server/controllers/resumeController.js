@@ -340,7 +340,8 @@ exports.getMatchLogFile = async (req, res) => {
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store"
     });
-    return res.send(Buffer.from(log.file.buffer || log.file));
+    // A Buffer once decrypted; a BSON Binary from older code paths
+    return res.send(Buffer.isBuffer(log.file) ? log.file : Buffer.from(log.file.buffer));
   } catch (error) {
     console.error("Match log file error:", error);
     return res.status(500).json({ success: false, message: "Unable to load the file" });

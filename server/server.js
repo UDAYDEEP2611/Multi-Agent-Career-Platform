@@ -16,11 +16,22 @@ const requiredEnv = [
   "SESSION_SECRET"
 ];
 
+// Private data is encrypted with it (services/security/fieldCrypto.js)
+if (process.env.NODE_ENV === "production") requiredEnv.push("DATA_ENCRYPTION_KEY");
+
 for (const key of requiredEnv) {
   if (!process.env[key]) {
     console.error(`Missing environment variable: ${key}`);
     process.exit(1);
   }
+}
+
+// A malformed key stops the server now, not on the first save
+try {
+  require("./services/security/fieldCrypto").keyRing();
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
 }
 
 const PORT = process.env.PORT || 5050;

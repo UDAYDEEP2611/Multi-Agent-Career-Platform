@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 const { STATUSES, LIMITS, PAY } = require("../services/sections/jobApplicationRules");
 
 // The Job Tracker board: one card per job, moving from Saved to Applied,
@@ -57,5 +58,20 @@ const jobApplicationSchema = new mongoose.Schema(
     collection: "job_applications"
   }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+jobApplicationSchema.plugin(encrypted, {
+  paths: [
+    "company",
+    "role",
+    "jobUrl",
+    "location",
+    "notes",
+    "jobDescription",
+    "file.originalName",
+    "check.jobTitle",
+    "check.company"
+  ]
+});
 
 module.exports = userModel("JobApplication", jobApplicationSchema);

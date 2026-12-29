@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // A user's own activity log, stored in their database:
 //   kind "data": something in their portfolio was created, updated or deleted
@@ -27,5 +28,15 @@ const activityLogSchema = new mongoose.Schema(
 
 activityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 activityLogSchema.index({ kind: 1, createdAt: -1 });
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+activityLogSchema.plugin(encrypted, {
+  paths: [
+    "label",
+    "path",
+    "ip",
+    "userAgent"
+  ]
+});
 
 module.exports = userModel("ActivityLog", activityLogSchema);

@@ -1,6 +1,8 @@
 // The demo's data: the recorded replies, plus this visitor's edits, kept in
 // their browser. Writes change the entries here, and the combined views (the
 // portfolio, the resume sources, the overview) are rebuilt from them.
+import { openText, sealText } from "./demoCrypto";
+
 const VERSION = 4;
 const storageKey = (account) => `uuv-demo-data-${VERSION}-${account}`;
 const stores = new Map();
@@ -123,9 +125,10 @@ async function loadStore(account) {
   const { default: data } = import.meta.env.VITE_STATIC_SITE === "true" ? await import("./demoData.json") : { default: {} };
   let store = null;
   try {
-    store = JSON.parse(localStorage.getItem(storageKey(account)));
+    const saved = localStorage.getItem(storageKey(account));
+    if (saved) store = JSON.parse(await openText(account, saved));
   } catch {
-    // No saved edits to read
+    // No saved edits to read, or this browser's key was cleared: start again
   }
   // A guest account whose time is up starts again, empty
   if (!store || (account === GUEST && guestEnded(store))) {
@@ -141,12 +144,27 @@ async function loadStore(account) {
   return store;
 }
 
+// Saves are encrypted (demoCrypto.js), which takes a moment: one at a time
+// per account, and the newest copy is always the last one written
+const saving = new Map();
+
 export function saveStore(account) {
-  try {
-    localStorage.setItem(storageKey(account), JSON.stringify(stores.get(account)));
-  } catch {
-    // Without storage the edits last until the page reloads
-  }
+  const store = stores.get(account);
+  if (!store) return Promise.resolve();
+  const text = JSON.stringify(store);
+  const previous = saving.get(account) || Promise.resolve();
+  const next = previous
+    .then(() => sealText(account, text))
+    .then((sealed) => {
+      // A newer save has been queued, or the account was reset meanwhile
+      if (saving.get(account) !== next || !stores.has(account)) return;
+      localStorage.setItem(storageKey(account), sealed);
+    })
+    .catch(() => {
+      // Without storage the edits last until the page reloads
+    });
+  saving.set(account, next);
+  return next;
 }
 
 // Drops the loaded copies of every account but keep; they're read again from
@@ -173,6 +191,7 @@ export function savedBytes(account) {
 
 export function resetStore(account) {
   stores.delete(account);
+  saving.delete(account);
   try {
     localStorage.removeItem(storageKey(account));
   } catch {

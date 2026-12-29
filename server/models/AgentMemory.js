@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // The agents' long-term and episodic memory for one user (see
 // services/agents/memory.js): facts they keep across conversations, and a
@@ -52,5 +53,17 @@ const agentMemorySchema = new mongoose.Schema(
   },
   { timestamps: true, collection: "agent_memory" }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+agentMemorySchema.plugin(encrypted, {
+  paths: [
+    "facts.key",
+    "facts.text",
+    "episodes.summary",
+    "episodes.topics",
+    "episodes.turns.user",
+    "episodes.turns.reply"
+  ]
+});
 
 module.exports = userModel("AgentMemory", agentMemorySchema);

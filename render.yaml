@@ -14,6 +14,11 @@ services:
         value: "22"
       - key: SESSION_SECRET
         generateValue: true
+      # Encrypts each user's private data (server/services/security/fieldCrypto.js):
+      # a random 256-bit key made by Render. Copy it somewhere safe; the data
+      # can't be read without it.
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
       - key: MONGODB_URI
         sync: false
       # The language and embedding models: the AI proxy (ai-proxy/), as

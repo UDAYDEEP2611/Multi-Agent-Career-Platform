@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // The assistant chat: one conversation per user, kept so it survives a page
 // reload, plus whatever the agents are in the middle of (an entry missing
@@ -46,5 +47,17 @@ const chatThreadSchema = new mongoose.Schema(
     collection: "chat_threads"
   }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+chatThreadSchema.plugin(encrypted, {
+  paths: [
+    "messages.text",
+    "messages.choices",
+    "messages.sources.label",
+    "messages.sources.detail",
+    "messages.steps",
+    "pending"
+  ]
+});
 
 module.exports = userModel("ChatThread", chatThreadSchema);

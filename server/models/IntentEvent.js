@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // Every routing decision the assistant's supervisor makes, and the user's
 // correction when it picked the wrong agent. Corrections become training
@@ -23,5 +24,12 @@ const intentEventSchema = new mongoose.Schema(
 );
 
 intentEventSchema.index({ userId: 1, createdAt: -1 });
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+intentEventSchema.plugin(encrypted, {
+  paths: [
+    "text"
+  ]
+});
 
 module.exports = userModel("IntentEvent", intentEventSchema);

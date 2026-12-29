@@ -392,6 +392,8 @@ Add these to `server/.env` as needed:
 | `MCP_PORT` | Port for the standalone MCP server (`npm run mcp:http`) | `8765` |
 | `FILE_STORAGE` | `gridfs` keeps uploaded files in MongoDB instead of on disk | `disk` |
 | `AI_PROXY_URL`, `AI_PROXY_KEY` | Use the AI proxy for the language and embedding models when Ollama isn't running | Not set |
+| `DATA_ENCRYPTION_KEY` | The master key that private data is encrypted with: 32 bytes as 64 hex characters or base64 (`openssl rand -hex 32`). Required in production; keep a copy, because the data can't be read without it. Without it, development uses a built-in development key and says so | Required in production |
+| `DATA_ENCRYPTION_OLD_KEYS` | Earlier master keys, comma-separated, still accepted for reading after a key change, until `npm run encrypt-data` has rewritten everything | Not set |
 | `COOKIE_SECURE` | Set to `false` to run in production mode over plain http, such as Docker on localhost | Secure in production |
 
 ## Useful commands
@@ -403,6 +405,7 @@ Run these from `server/`:
 | `npm test` | Runs the server tests |
 | `npm run seed:skills` | Loads the skill catalog |
 | `npm run make-admin` | Gives an account admin access |
+| `npm run encrypt-data` | Encrypts private data saved before encryption was turned on, and rewrites data made with an old key after `DATA_ENCRYPTION_KEY` changes. Safe to run again |
 | `npm run mcp` | Starts the MCP server over stdio; set `PORTFOLIO_USER` to your username or email |
 | `npm run agent:reviewer` | Runs the ATS Reviewer agent by itself |
 | `npm run train:models` | Rebuilds the datasets and retrains the chat models (needs Python with scikit-learn, SciPy, and NLTK) |
@@ -433,7 +436,7 @@ Workers AI's free allowance is 10,000 neurons a day. When it runs out, the agent
 **In containers with Docker Compose.** `docker-compose.yml` runs the web app (port 5050), a standalone MCP server (port 8765, stateless, so it can be scaled apart from the app), MongoDB, and optionally Ollama. Each service has a health check: the MCP container's checks `/mcp/ready`.
 
 ```bash
-SESSION_SECRET=$(openssl rand -hex 32) docker compose up --build
+SESSION_SECRET=$(openssl rand -hex 32) DATA_ENCRYPTION_KEY=$(openssl rand -hex 32) docker compose up --build
 # With Ollama for the language and embedding models:
 docker compose --profile ai up --build
 docker compose exec ollama ollama pull mistral
@@ -450,7 +453,7 @@ claude mcp add --transport http ultraunityverse https://your-host/mcp --header "
 
 1. In [MongoDB Atlas](https://www.mongodb.com/cloud/atlas), create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0`, because Render's free plan has no fixed IP address. Copy the connection string and add a database name to it, such as `/uuv`.
 2. In [Render](https://render.com), choose **New > Blueprint** and connect this repository.
-3. When asked, paste the connection string as `MONGODB_URI`, and fill in the email settings (`SMTP_USER`, `SMTP_PASS` as a Gmail App Password, `MAIL_FROM`, `CONTACT_EMAIL`).
+3. When asked, paste the connection string as `MONGODB_URI`, and fill in the email settings (`SMTP_USER`, `SMTP_PASS` as a Gmail App Password, `MAIL_FROM`, `CONTACT_EMAIL`). Render makes `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` itself; copy `DATA_ENCRYPTION_KEY` from the service's Environment page and keep it safe, because the private data can't be read without it. If the database already has data from before encryption, run `npm run encrypt-data` once from the service's Shell.
 4. For the language model, make a key with `openssl rand -hex 32`. From `ai-proxy/`, run `npx wrangler secret put SERVER_KEY` and paste it, then `npm run deploy`. Paste the same key as `AI_PROXY_KEY` in Render. The server then uses the proxy for the model and embeddings, with a rate limit per signed-in user.
 5. Deploy. To link the demo to it, build the demo with `VITE_FULL_APP_URL` set to the Render address (in the `build:pages` script) and publish it again.
 
@@ -490,6 +493,8 @@ docs/images/   README screenshots
 
 - Each user's portfolio is stored in that user's own database.
 - Passwords are hashed with bcrypt, and sessions are stored in MongoDB.
+- Private data is encrypted in the database with AES-256-GCM: agent memory, knowledge documents, chat history, the activity log, job applications, JobPilot uploads and results, chat drafts, and contact details (email, phone, address, gender, ethnicity). Each user's data has its own key, derived with HKDF-SHA-256 from `DATA_ENCRYPTION_KEY` and the user's ID, and each value carries a check that fails if it's changed, so a copy of the database is unreadable without the key (`server/services/security/fieldCrypto.js`, `server/models/plugins/encrypted.js`). What stays readable for sorting and the portfolio: names, dates, stages, scores and the public portfolio sections. Encrypted fields can't be searched by the database. Knowledge documents' search vectors aren't encrypted.
+- The demo encrypts each account's saved data in browser storage the same way, under a master key kept in IndexedDB as a non-extractable Web Crypto key (`client/src/demo/demoCrypto.js`).
 - Uploaded files are only served through endpoints that require login.
 - Agent memory, knowledge documents, MCP access and the activity log need the password and a 4-digit PIN again, every 10 minutes.
 - Sensitive routes, such as password reset and starting a guest account, are rate limited.
@@ -502,7 +507,7 @@ docs/images/   README screenshots
 
 - **Live demo:** [udaydeep2611.github.io/Multi-Agent-Career-Platform](https://udaydeep2611.github.io/Multi-Agent-Career-Platform/), with real AI through Workers AI.
 - **Full app:** runs locally and is ready to host on Render and MongoDB Atlas; see [Host it online](#host-it-online).
-- **Tests:** 459 server tests pass, and the agents pass all 109 cases of the evaluation set.
+- **Tests:** 465 server tests pass, and the agents pass all 109 cases of the evaluation set.
 
 ## Author
 

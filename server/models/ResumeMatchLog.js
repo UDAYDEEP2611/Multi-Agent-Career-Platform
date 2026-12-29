@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // The JobPilot log book: each uploaded resume, the job it was compared
 // with, and the results. MongoDB deletes each entry 72 hours after it was
@@ -34,6 +35,23 @@ const resumeMatchLogSchema = new mongoose.Schema(
 
 resumeMatchLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: LOG_LIFETIME_SECONDS });
 resumeMatchLogSchema.index({ userId: 1, createdAt: -1 });
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+resumeMatchLogSchema.plugin(encrypted, {
+  paths: [
+    "fileName",
+    "file",
+    "text",
+    "links.url",
+    "links.text",
+    "jobDescription",
+    "jobTitle",
+    "company",
+    "candidateName",
+    "result",
+    "confirmations"
+  ]
+});
 
 module.exports = userModel("ResumeMatchLog", resumeMatchLogSchema);
 module.exports.LOG_LIFETIME_SECONDS = LOG_LIFETIME_SECONDS;

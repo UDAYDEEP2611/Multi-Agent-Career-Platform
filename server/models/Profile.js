@@ -1,6 +1,7 @@
 
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 const {
   ROLE_LIMITS, EMPLOYMENT_TYPES, WORKPLACE_TYPES, SERVICES, INDUSTRIES
 } = require("../utils/roleOptions");
@@ -81,6 +82,23 @@ const profileSchema = new mongoose.Schema(
     collection: "profiles"
   }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+profileSchema.plugin(encrypted, {
+  paths: [
+    "contact.email",
+    "contact.phoneNumber",
+    "contact.alternateMobile",
+    "contact.addressLine",
+    "contact.city",
+    "contact.county",
+    "contact.stateProvince",
+    "contact.postalCode",
+    "contact.country",
+    "personal.gender",
+    "personal.ethnicity"
+  ]
+});
 
 module.exports = userModel("Profile", profileSchema);
 

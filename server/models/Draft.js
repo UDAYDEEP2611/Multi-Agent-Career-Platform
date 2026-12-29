@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // The buffer zone: entries the data entry agent prepared from chat, waiting
 // for the user to check them on the section's page. Confirming one creates
@@ -34,5 +35,15 @@ const draftSchema = new mongoose.Schema(
     collection: "drafts"
   }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+draftSchema.plugin(encrypted, {
+  paths: [
+    "data",
+    "sourceText",
+    "notes",
+    "error"
+  ]
+});
 
 module.exports = userModel("Draft", draftSchema);

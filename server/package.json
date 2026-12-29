@@ -16,7 +16,8 @@
     "agent:reviewer": "node a2a/startAtsReviewer.js",
     "eval": "node eval/runEval.js",
     "eval:retrieval": "node eval/retrieval.js",
-    "mcp:http": "node mcp/httpServer.js"
+    "mcp:http": "node mcp/httpServer.js",
+    "encrypt-data": "node scripts/encryptData.js"
   },
   "keywords": [],
   "author": "",

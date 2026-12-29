@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
 
 // A document the user gave the agents to answer from (Knowledge page): its
 // text, cut into overlapping chunks, each with its embedding when an
@@ -31,5 +32,14 @@ const knowledgeDocumentSchema = new mongoose.Schema(
   },
   { timestamps: true, collection: "knowledge_documents" }
 );
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+knowledgeDocumentSchema.plugin(encrypted, {
+  paths: [
+    "title",
+    "fileName",
+    "chunks.text"
+  ]
+});
 
 module.exports = userModel("KnowledgeDocument", knowledgeDocumentSchema);
