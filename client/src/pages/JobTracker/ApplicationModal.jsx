@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row } from "react-bootstrap";
+import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row, Spinner } from "react-bootstrap";
+import { getJobFromUrl } from "../../api/resumeApi";
 
 import CharCount from "../Common/CharCount";
 import { RESUME_DESIGNS } from "../Resumes/resumeDesigns";
@@ -8,6 +9,21 @@ import { COLUMNS, MAX_RESUME_FILE_BYTES, PAY_LIMITS, RESUME_FILE_TYPES, STAGE_DA
 const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "", jobDescription: "", salaryMin: "", salaryMax: "", rateMin: "", rateMax: "" };
 const PAY_FIELDS = ["salaryMin", "salaryMax", "rateMin", "rateMax"];
 const payValue = (text) => (String(text).trim() === "" ? null : Number(text));
+
+// A posting's pay as the card's fields: yearly salary or hourly rate, in
+// whole dollars (cents for a rate). Monthly and weekly pay become yearly.
+function payFields(salary) {
+  if (!salary) return {};
+  const yearly = { year: 1, month: 12, week: 52 }[salary.period];
+  if (yearly) {
+    const [min, max] = [salary.min, salary.max].map((value) => Math.round(value * yearly));
+    return max <= PAY_LIMITS.salary ? { salaryMin: String(min), salaryMax: String(max) } : {};
+  }
+  if (salary.period === "hour" && salary.max <= PAY_LIMITS.rate) {
+    return { rateMin: String(Math.round(salary.min * 100) / 100), rateMax: String(Math.round(salary.max * 100) / 100) };
+  }
+  return {};
+}
 
 const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const isResumeFile = (file) => /\.(pdf|docx)$/i.test(file.name);
@@ -30,6 +46,8 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
   const fileInput = useRef(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Reading the job link: null, "reading", or { ok, text }
+  const [linkRead, setLinkRead] = useState(null);
 
   const handleShow = () => {
     setForm(application ? {
@@ -51,6 +69,36 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
     setNewFile(null);
     setRemoveFile(false);
     setError("");
+    setLinkRead(null);
+  };
+
+  // Fills the fields still empty from the job link's posting; what's typed stays
+  const readLink = async () => {
+    if (!form.jobUrl.trim() || linkRead === "reading") return;
+    setLinkRead("reading");
+    try {
+      const { data } = await getJobFromUrl(form.jobUrl.trim());
+      const { job } = data;
+      const found = {
+        company: job.company.slice(0, TRACKER_LIMITS.company),
+        role: job.jobTitle.slice(0, TRACKER_LIMITS.role),
+        location: job.location.slice(0, TRACKER_LIMITS.location),
+        jobDescription: job.jobDescription.slice(0, TRACKER_LIMITS.jobDescription),
+        ...payFields(job.salary)
+      };
+      // Only the fields that are empty now (and still empty when it's applied)
+      const filled = Object.keys(found).filter((field) => found[field] && !String(form[field]).trim());
+      setForm((previous) => ({
+        ...previous,
+        ...Object.fromEntries(filled.filter((field) => !String(previous[field]).trim()).map((field) => [field, found[field]]))
+      }));
+      const names = { company: "company", role: "job title", location: "location", jobDescription: "job description", salaryMin: "pay", rateMin: "pay" };
+      const list = [...new Set(filled.map((field) => names[field]).filter(Boolean))];
+      const listed = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0];
+      setLinkRead({ ok: true, text: list.length ? `Filled in the ${listed} from the posting.` : "Read the posting; every field it has was already filled in." });
+    } catch (err) {
+      setLinkRead({ ok: false, text: err.response?.data?.message || "That job posting couldn't be read." });
+    }
   };
 
   const change = (event) => {
@@ -130,22 +178,44 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
           {error && <Alert variant="danger">{error}</Alert>}
 
           <Row className="g-3 mb-3">
+            <Col xs={12}>
+              <Form.Group controlId="application-link">
+                <Form.Label>Job link</Form.Label>
+                <InputGroup>
+                  <Form.Control
+                    type="url"
+                    name="jobUrl"
+                    value={form.jobUrl}
+                    onChange={change}
+                    maxLength={2048}
+                    placeholder="https://..."
+                    autoFocus={!application}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        readLink();
+                      }
+                    }}
+                  />
+                  <Button variant="outline-primary" onClick={readLink} disabled={!form.jobUrl.trim() || linkRead === "reading"}>
+                    {linkRead === "reading" ? <><Spinner size="sm" className="me-1" />Reading…</> : <><i className="bi bi-download me-1" aria-hidden="true" />Get details</>}
+                  </Button>
+                </InputGroup>
+                {linkRead && linkRead !== "reading"
+                  ? <Form.Text className={linkRead.ok ? "text-success" : "text-danger"} role="status">{linkRead.text}</Form.Text>
+                  : <Form.Text>Paste the posting's link and press Get details to fill in the empty fields below (Greenhouse, Lever, Ashby and most careers pages; not LinkedIn or Indeed).</Form.Text>}
+              </Form.Group>
+            </Col>
             <Col md={6}>
               <Form.Group controlId="application-company">
                 <Form.Label>Company *</Form.Label>
-                <Form.Control name="company" value={form.company} onChange={change} required maxLength={TRACKER_LIMITS.company} placeholder="Ex: Acme" autoFocus />
+                <Form.Control name="company" value={form.company} onChange={change} required maxLength={TRACKER_LIMITS.company} placeholder="Ex: Acme" />
               </Form.Group>
             </Col>
             <Col md={6}>
               <Form.Group controlId="application-role">
                 <Form.Label>Job title *</Form.Label>
                 <Form.Control name="role" value={form.role} onChange={change} required maxLength={TRACKER_LIMITS.role} placeholder="Ex: Machine Learning Engineer" />
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              <Form.Group controlId="application-link">
-                <Form.Label>Job link</Form.Label>
-                <Form.Control type="url" name="jobUrl" value={form.jobUrl} onChange={change} maxLength={2048} placeholder="https://..." />
               </Form.Group>
             </Col>
             <Col md={6}>

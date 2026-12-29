@@ -10,6 +10,9 @@ import { formReply } from "./forms.js";
 //   POST /embed      { texts: [string] } -> { model, vectors } (semantic search)
 //   POST /contact    the Contact Us form, kept as JSON (src/forms.js)
 //   POST /subscribe  the newsletter sign-up, kept as JSON
+//   POST /job-page   { url } -> { url, contentType, body }: a job posting's
+//                    page, for the demo's job link reader (browsers can't
+//                    read other sites' pages themselves)
 //
 // Only the agents' own prompts are run (src/allowedPrompts.json), only for
 // the allowed sites, with per-visitor and total rate limits and size caps.
@@ -60,6 +63,83 @@ const parseJson = (text) => {
   const raw = String(text || "");
   return JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
 };
+
+// A job posting's page for the demo (server/services/match/jobPage.js reads
+// it in the browser). Public web pages only: http(s) on the usual ports, no
+// IP addresses or local names, every redirect checked, text replies only,
+// up to 3 MB.
+const MAX_PAGE_BYTES = 3 * 1024 * 1024;
+const MAX_REDIRECTS = 4;
+
+function publicUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value || ""));
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || (url.port && !["80", "443"].includes(url.port))) return null;
+  if (String(value).length > 2000 || !host.includes(".") || /^\[|^\d+(\.\d+){3}$|^0x/i.test(host) || /(^|\.)(localhost|local|internal|intranet|home|lan|corp)$/.test(host)) return null;
+  return url;
+}
+
+async function jobPage(request, origin) {
+  let body;
+  try {
+    body = JSON.parse((await request.text()).slice(0, 4000));
+  } catch {
+    return json({ error: "Send JSON" }, 400, origin);
+  }
+  let url = publicUrl(body?.url);
+  if (!url) return json({ error: "Only public job sites can be read." }, 400, origin);
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    let reply;
+    try {
+      reply = await fetch(url.href, {
+        redirect: "manual",
+        headers: { Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5", "User-Agent": "Mozilla/5.0 (compatible; UltraUnityVerse job reader)" },
+        signal: AbortSignal.timeout(10000)
+      });
+    } catch {
+      return json({ error: "The job site couldn't be reached. Try again, or paste the job description." }, 502, origin);
+    }
+    if (reply.status >= 300 && reply.status < 400) {
+      url = publicUrl(new URL(reply.headers.get("Location") || "", url).href);
+      if (!url) return json({ error: "Only public job sites can be read." }, 400, origin);
+      continue;
+    }
+    if ([404, 410].includes(reply.status)) return json({ error: "That posting wasn't found. It may have been taken down." }, 404, origin);
+    if ([401, 403, 429, 999].includes(reply.status)) return json({ error: "That job site doesn't let other apps read its pages. Copy the job description from the page and paste it instead." }, 422, origin);
+    if (reply.status >= 400) return json({ error: "The job site couldn't send the page. Try again, or paste the job description." }, 502, origin);
+    const contentType = reply.headers.get("Content-Type") || "";
+    if (contentType && !/html|json|text\/plain|xml/i.test(contentType)) return json({ error: "That link isn't a web page (it may be a file). Open it and paste the job description instead." }, 422, origin);
+
+    // Read up to the limit
+    const reader = reply.body.getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_PAGE_BYTES) {
+        await reader.cancel();
+        return json({ error: "That page is too large to read. Paste the job description instead." }, 413, origin);
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, at);
+      at += chunk.byteLength;
+    }
+    return json({ url: url.href, contentType, body: new TextDecoder().decode(bytes) }, 200, origin);
+  }
+  return json({ error: "That link redirects too many times." }, 422, origin);
+}
 
 // Embeddings for the demo's semantic search (client/src/demo/agents/shims/embeddings.js)
 async function embed(request, env, origin) {
@@ -116,6 +196,11 @@ export default {
       }
       const reply = await formReply(pathname, body, env);
       return json(reply.body, reply.status, origin);
+    }
+    if (request.method === "POST" && pathname === "/job-page" && !server) {
+      const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await env.PAGE_LIMIT.limit({ key: visitor })).success) return json({ error: "Too many job links at once; wait a minute and try again." }, 429, origin);
+      return jobPage(request, origin);
     }
     if (request.method !== "POST" || !["/invoke", "/embed"].includes(pathname)) return json({ error: "Not found" }, 404, origin);
 

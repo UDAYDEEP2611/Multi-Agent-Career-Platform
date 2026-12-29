@@ -15,6 +15,7 @@ import ResumePage from "./ResumePage";
 import { resumeToText } from "./resumeText";
 import "./resume.css";
 import { CvMakerIcon } from "../Layout/FeatureIcons";
+import JobLinkImport from "../Common/JobLinkImport";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const INSTRUCTIONS_MAX = 1000;
@@ -587,6 +588,16 @@ export default function Resume() {
                 <h5 className="mb-3">Target job <span className="text-muted fw-normal small">(optional)</span></h5>
 
                 <fieldset disabled={building}>
+                  <JobLinkImport
+                    id="resume-job-link"
+                    className="mb-3"
+                    hint="Fills in the job title, company and job description. Sites that need a sign-in (LinkedIn, Indeed) can't be read."
+                    onJob={(job) => {
+                      if (job.jobTitle) setTargetTitle(job.jobTitle.slice(0, 120));
+                      if (job.company) setCompany(job.company.slice(0, 80));
+                      setJobDescription(job.jobDescription.slice(0, JOB_DESCRIPTION_MAX));
+                    }}
+                  />
                   <Form.Group className="mb-3" controlId="resume-target-title">
                     <Form.Label className="small">Job title</Form.Label>
                     <Form.Control

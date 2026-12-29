@@ -2,6 +2,7 @@
 // browser on a resume written from the demo person's details. No AI.
 import compareModule from "../../../server/services/match/resumeCompare.js";
 import jobInfoModule from "../../../server/services/match/jobInfo.js";
+import jobPageModule from "../../../server/services/match/jobPage.js";
 import parserModule from "../../../server/services/resume/resumeParser.js";
 import fileCheckModule from "../../../server/services/resume/atsFileCheck.js";
 import recommendationsModule from "../../../server/services/match/recommendations.js";
@@ -14,6 +15,46 @@ const { recommendationsFor } = recommendationsModule;
 const { rewritesFor } = rewritesModule;
 
 export const { jobInfoOf } = jobInfoModule;
+const { checkJobUrl, jobApiUrl, jobFromApi, jobFromHtml } = jobPageModule;
+
+// A job posting from its link: the AI proxy fetches the page (browsers can't
+// read other sites' pages), and the server's own reader (jobPage.js) reads it
+// here. { job, url } or { status, error }
+const PROXY = (import.meta.env.VITE_AI_PROXY_URL || "").replace(/\/$/, "");
+async function proxyPage(url) {
+  const response = await fetch(`${PROXY}/job-page`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const body = await response.json().catch(() => ({}));
+  return response.ok ? { page: body } : { status: response.status === 429 ? 429 : response.status >= 500 ? 502 : response.status, error: body.error || "The job site couldn't be read." };
+}
+
+export async function readJobLink(link) {
+  const checked = checkJobUrl(link);
+  if (checked.error) return { status: 400, error: checked.error };
+  if (!PROXY) return { status: 403, error: "Reading job links needs the full app in this build. Paste the job description instead." };
+  try {
+    const api = jobApiUrl(checked.url);
+    if (api) {
+      try {
+        const reply = await proxyPage(api.url);
+        const read = reply.page ? jobFromApi(api.kind, JSON.parse(reply.page.body), api) : {};
+        if (read.job) return { job: read.job, url: checked.url };
+      } catch {
+        // The posting's page is read instead
+      }
+    }
+    const reply = await proxyPage(checked.url);
+    if (reply.error) return reply;
+    const read = jobFromHtml(reply.page.body, reply.page.url);
+    return read.error ? { status: 422, error: read.error } : { job: read.job, url: checked.url };
+  } catch {
+    return { status: 502, error: "The job site couldn't be reached. Try again, or paste the job description." };
+  }
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DEMO_NOTE = "This demo checks with rules only, without AI, so results can differ from the full app.";

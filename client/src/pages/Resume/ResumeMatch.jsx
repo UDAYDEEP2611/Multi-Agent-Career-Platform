@@ -9,6 +9,7 @@ import "./resume.css";
 import { JobPilotIcon } from "../Layout/FeatureIcons";
 import DemoJobPicker from "../../demo/DemoJobPicker";
 import { STATIC_SITE } from "../../staticSite";
+import JobLinkImport from "../Common/JobLinkImport";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const ACCEPT = ".pdf,.docx,.rtf,.txt,.md";
@@ -130,6 +131,17 @@ export default function ResumeMatch() {
                 )}
               </Col>
               <Col lg={8}>
+                <JobLinkImport
+                  id="match-job-link"
+                  className="mb-2"
+                  onJob={(job) => {
+                    setJobDescription(job.jobDescription.slice(0, JOB_DESCRIPTION_MAX));
+                    setDetails({ company: job.company.slice(0, 80), jobTitle: job.jobTitle.slice(0, 120) });
+                    setEdited({ company: Boolean(job.company), jobTitle: Boolean(job.jobTitle) });
+                    setDetected({ company: false, jobTitle: false });
+                    setResult(null);
+                  }}
+                />
                 <Row className="g-2 mb-2">
                   <Col sm={6}>
                     <Form.Group controlId="match-company">

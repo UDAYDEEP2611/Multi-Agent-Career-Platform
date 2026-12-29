@@ -88,3 +88,8 @@ export const confirmMatchLog = (id, confirmations) => api.post(`/match-logs/${id
 // Re-scores an edited resume against the requirements found when it was built
 export const recalculateMatch = (resume, requirements, weights) =>
   api.post("/match", { resume, requirements, weights });
+
+// A job posting read from its link (Greenhouse, Lever, or any page with
+// schema.org job data, else the page's text): { job: { jobTitle, company,
+// location, employmentType, datePosted, salary, jobDescription, source }, url }
+export const getJobFromUrl = (url, signal) => api.post("/job-from-url", { url }, { signal });

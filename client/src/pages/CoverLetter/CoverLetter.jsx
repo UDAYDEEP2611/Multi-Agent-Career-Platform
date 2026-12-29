@@ -5,6 +5,7 @@ import { writeCoverLetter } from "../../api/coverLetterApi";
 import { getJobInfo } from "../../api/resumeApi";
 import { getApplications } from "../../api/jobApplicationApi";
 import { CoverLetterIcon } from "../Layout/FeatureIcons";
+import JobLinkImport from "../Common/JobLinkImport";
 import { STATIC_SITE } from "../../staticSite";
 import demoJobs from "../../demo/demoJobs.json";
 import { demoAccount } from "../../demo/demoMode";
@@ -228,6 +229,15 @@ export default function CoverLetter() {
           <Form onSubmit={write}>
             <Row className="g-3">
               <Col lg={7}>
+                <JobLinkImport
+                  id="cl-job-link"
+                  className="mb-2"
+                  onJob={(job) => {
+                    setJobDescription(job.jobDescription.slice(0, JOB_DESCRIPTION_MAX));
+                    setDetails((current) => ({ ...current, company: job.company || current.company, jobTitle: job.jobTitle || current.jobTitle }));
+                    setEdited({ company: Boolean(job.company), jobTitle: Boolean(job.jobTitle) });
+                  }}
+                />
                 {sampleJobs.length > 0 && (
                   <Form.Group controlId="cl-sample-job" className="mb-2">
                     <Form.Label className="small fw-semibold">Try a sample job</Form.Label>

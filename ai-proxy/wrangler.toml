@@ -44,3 +44,11 @@ namespace_id = "2613"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+# Job posting pages read for the demo: 10 a minute per visitor
+[[ratelimits]]
+name = "PAGE_LIMIT"
+namespace_id = "2614"
+  [ratelimits.simple]
+  limit = 10
+  period = 60

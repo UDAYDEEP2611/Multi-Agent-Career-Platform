@@ -11,6 +11,7 @@ const { LOG_LIFETIME_SECONDS } = require("../models/ResumeMatchLog");
 const mongoose = require("mongoose");
 const { compareResume } = require("../services/match/resumeCompare");
 const { jobInfoOf } = require("../services/match/jobInfo");
+const { fetchJobPage } = require("../services/match/fetchJobPage");
 const { ollamaStatus, createOllamaLlm } = require("../services/resume/ollama");
 
 // One resume at a time per user: the local model handles one request at a time
@@ -271,6 +272,22 @@ exports.compareResume = async (req, res) => {
 exports.jobInfo = (req, res) => {
   const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription.slice(0, 8000) : "";
   return res.json({ success: true, ...jobInfoOf(jobDescription) });
+};
+
+// POST /api/resume/job-from-url  { url } -> { job: { jobTitle, company, location,
+//   employmentType, datePosted, salary: { min, max, period, currency } | null,
+//   jobDescription, source }, url }
+// Reads a job posting from its link, for the Cover Letter Writer, JobPilot,
+// CV Maker and the Job Tracker
+exports.jobFromUrl = async (req, res) => {
+  try {
+    const result = await fetchJobPage(typeof req.body?.url === "string" ? req.body.url : "");
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+    console.error("Job link error:", error);
+    return res.status(500).json({ success: false, message: "Unable to read that job posting" });
+  }
 };
 
 const expiresAt = (createdAt) => new Date(new Date(createdAt).getTime() + LOG_LIFETIME_SECONDS * 1000);

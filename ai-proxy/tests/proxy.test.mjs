@@ -27,6 +27,7 @@ function envWith({ reply = '{"agent": "qa"}', allowVisitor = true } = {}) {
     VISITOR_LIMIT: { limit: async () => ({ success: allowVisitor }) },
     TOTAL_LIMIT: { limit: async () => ({ success: true }) },
     FORM_LIMIT: { limit: async () => ({ success: allowVisitor }) },
+    PAGE_LIMIT: { limit: async () => ({ success: allowVisitor }) },
     SUBMISSIONS: {
       get: async (key) => envStore.get(key) ?? null,
       put: async (key, value) => envStore.set(key, value)
@@ -152,4 +153,41 @@ test("the hosted app's server calls with its key and no Origin; a wrong key is r
     body: JSON.stringify({ system: "Write my essay.", payload: {} })
   }), env);
   assert.equal(other.status, 400);
+});
+
+test("reads public job pages for the demo, checking every link and redirect", async () => {
+  const fetched = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    fetched.push(url);
+    if (url === "https://jobs.example.com/moved") return new Response(null, { status: 301, headers: { Location: "/jobs/1" } });
+    if (url === "https://jobs.example.com/sneaky") return new Response(null, { status: 302, headers: { Location: "http://169.254.169.254/latest" } });
+    if (url === "https://jobs.example.com/file") return new Response("%PDF", { headers: { "Content-Type": "application/pdf" } });
+    if (url === "https://jobs.example.com/blocked") return new Response("no", { status: 403 });
+    return new Response("<html><h1>Data Engineer</h1></html>", { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  };
+  const page = (url, origin = SITE, env = envWith()) => worker.fetch(new Request("https://proxy.example/job-page", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ url })
+  }), env);
+  try {
+    let response = await page("https://jobs.example.com/moved");
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.url, "https://jobs.example.com/jobs/1");
+    assert.match(body.body, /Data Engineer/);
+
+    for (const url of ["http://127.0.0.1/", "http://localhost/", "https://jobs.example.com:8443/", "file:///etc/passwd", "http://[::1]/", "https://user:pw@jobs.example.com/"]) {
+      assert.equal((await page(url)).status, 400, url);
+    }
+    assert.equal((await page("https://jobs.example.com/sneaky")).status, 400);
+    assert.equal((await page("https://jobs.example.com/file")).status, 422);
+    assert.match((await (await page("https://jobs.example.com/blocked")).json()).error, /paste it instead/);
+    assert.equal((await page("https://jobs.example.com/1", "https://evil.example")).status, 403);
+    assert.equal((await page("https://jobs.example.com/1", SITE, envWith({ allowVisitor: false }))).status, 429);
+    assert.ok(!fetched.some((url) => /169\.254|127\.0|localhost/.test(url)));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

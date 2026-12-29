@@ -68,6 +68,12 @@ export async function jobPilotReply(store, account, method, path, data) {
     return ok(jobInfoOf(String(JSON.parse(data || "{}").jobDescription || "").slice(0, 8000)));
   }
 
+  if (method === "post" && route === "job-from-url") {
+    const { readJobLink } = await engine();
+    const read = await readJobLink(JSON.parse(data || "{}").url);
+    return read.error ? fail(read.status, read.error) : ok({ job: read.job, url: read.url });
+  }
+
   if (method === "post" && route === "compare") {
     const jobDescription = String(data.get("jobDescription") || "").trim();
     if (jobDescription.length < 50) return fail(400, "Paste the job description (at least 50 characters).");

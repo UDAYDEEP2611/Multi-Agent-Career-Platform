@@ -5,7 +5,7 @@ const router = express.Router();
 const requireAuth = require("../middleware/authMiddleware");
 const {
   getSources, generateResume, reviseResume, recalculateMatch, fitSummary, compareResume,
-  listMatchLogs, getMatchLog, getMatchLogFile, deleteMatchLog, confirmMatchLog, jobInfo
+  listMatchLogs, getMatchLog, getMatchLogFile, deleteMatchLog, confirmMatchLog, jobInfo, jobFromUrl
 } = require("../controllers/resumeController");
 const { uploadResumeFile } = require("../middleware/uploadMiddleware");
 
@@ -39,6 +39,16 @@ const compareLimiter = rateLimit({
   message: { success: false, message: "You've compared many resumes already. Try again in 15 minutes." }
 });
 
+// Reading a job posting from its link: each is a request to another site
+const jobLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => String(req.session.userId),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "You've read many job links already. Try again in 15 minutes." }
+});
+
 router.use(requireAuth);
 
 router.get("/sources", getSources);
@@ -48,6 +58,7 @@ router.post("/match", recalculateMatch);
 router.post("/summary-fit", fitLimiter, fitSummary);
 router.post("/compare", compareLimiter, uploadResumeFile, compareResume);
 router.post("/job-info", fitLimiter, jobInfo);
+router.post("/job-from-url", jobLinkLimiter, jobFromUrl);
 // The JobPilot log book (entries last 72 hours)
 router.get("/match-logs", listMatchLogs);
 router.get("/match-logs/:id", getMatchLog);
