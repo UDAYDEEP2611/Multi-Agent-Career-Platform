@@ -26,7 +26,13 @@ const taskSchema = new mongoose.Schema(
     order: {
       type: Number,
       default: 0
-    }
+    },
+
+    // Proof that the point is true (services/resume/proof.js). Points saved
+    // before these existed read as "none".
+    proofUrl: { type: String, trim: true, maxlength: 2048, default: "" },
+    proofNote: { type: String, trim: true, maxlength: 200, default: "" },
+    proofStatus: { type: String, enum: ["none", "partly", "proven"], default: "none" }
   },
   { timestamps: true }
 );

@@ -26,6 +26,8 @@ function findTask(education, req, res) {
   return task;
 }
 
+const { readProof } = require("../services/resume/proof");
+
 function validateTask(body, existing = null) {
   const description =
     body.description !== undefined
@@ -53,10 +55,14 @@ function validateTask(body, existing = null) {
     };
   }
 
+  const proof = readProof(body, existing || {});
+  if (proof.error) return { error: proof.error };
+
   return {
     data: {
       description: description.trim(),
-      order
+      order,
+      ...proof.fields
     }
   };
 }

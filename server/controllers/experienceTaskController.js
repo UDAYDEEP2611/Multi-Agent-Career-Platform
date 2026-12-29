@@ -1,6 +1,7 @@
 const { rejectIfFull } = require("../utils/limits");
 const mongoose = require("mongoose");
 const Experience = require("../models/Experience");
+const { readProof, hasProofFields } = require("../services/resume/proof");
 
 // Tasks are stored in the Experience document's `tasks` array.
 async function findOwnedExperience(req, res) {
@@ -102,9 +103,13 @@ exports.createTask = async (req, res) => {
       });
     }
 
+    const proof = readProof(req.body || {});
+    if (proof.error) return res.status(400).json({ success: false, message: proof.error });
+
     experience.tasks.push({
       description: description.trim(),
-      order
+      order,
+      ...proof.fields
     });
     await experience.save();
 
@@ -125,9 +130,11 @@ exports.updateTask = async (req, res) => {
     const experience = await findOwnedExperience(req, res);
     if (!experience) return;
 
-    const { description } = req.body || {};
+    const body = req.body || {};
+    const { description } = body;
 
-    if (!validateDescription(description)) {
+    // The wording, its proof, or both
+    if ((description !== undefined || !hasProofFields(body)) && !validateDescription(description)) {
       return res.status(400).json({
         success: false,
         message: "Valid task description is required"
@@ -137,7 +144,11 @@ exports.updateTask = async (req, res) => {
     const task = findTask(experience, req, res);
     if (!task) return;
 
-    task.description = description.trim();
+    const proof = readProof(body, task);
+    if (proof.error) return res.status(400).json({ success: false, message: proof.error });
+
+    if (description !== undefined) task.description = description.trim();
+    task.set(proof.fields);
     await experience.save();
 
     res.json({ success: true, task });

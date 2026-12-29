@@ -252,6 +252,7 @@ export async function demoAdapter(config) {
   const body = parseBody(config.data);
   const written = writeRecord(store, method, path, body) ?? writeEntry(store, method, path, body);
   if (!written) refuse(403, NEEDS_SERVER);
+  if (written.success === false) refuse(written.status || 400, written.message);
   activity?.recordChange(store, method, path, written);
   saveStore(account);
   return reply(200, written);

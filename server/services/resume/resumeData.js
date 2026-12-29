@@ -16,6 +16,7 @@ const TestScore = require("../../models/TestScore");
 const { associationLabel } = require("../sections/testScoreRules");
 const SkillAssociation = require("../../models/SkillAssociation");
 const { shownIn } = require("../../models/plugins/visibility");
+const { proofOf } = require("./proof");
 
 // Gathers the signed-in user's portfolio into the plain shape the resume
 // builder uses. Must run inside a signed-in request (user database).
@@ -38,6 +39,9 @@ const newestFirst = (a, b) =>
   (b.current - a.current) ||
   (dateValue(b.end) - dateValue(a.end)) ||
   (dateValue(b.start) - dateValue(a.start));
+
+// Each point (a resume bullet) with its fixed id and its proof
+const pointsOf = (tasks) => byOrder(tasks).map((task) => ({ id: String(task._id), text: task.description, ...proofOf(task) }));
 
 function contactFrom(profile, account) {
   const contact = profile?.contact || {};
@@ -67,6 +71,8 @@ function nestedProject(project, source) {
     current: false,
     description: project.description || "",
     bullets: byOrder(project.tasks).map((task) => task.description),
+    // The same points with their ids and proof (services/resume/proof.js)
+    points: pointsOf(project.tasks),
     skills: byOrder(project.skills).map((skill) => skill.name),
     link: ""
   };
@@ -229,6 +235,8 @@ async function gatherResumeData(userId, account, { audience } = {}) {
       summary: item.summary || "",
       highlights: item.highlights || "",
       bullets: byOrder(item.tasks).map((task) => task.description),
+      // The same points with their ids and proof (services/resume/proof.js)
+      points: pointsOf(item.tasks),
       skills: byOrder(item.skills).map((skill) => skill.name),
       // Projects done in this job: more facts for the bullet writer
       projects: shownProjects.map((project) => ({
@@ -255,6 +263,8 @@ async function gatherResumeData(userId, account, { audience } = {}) {
       grade: item.grade || "",
       description: item.description || "",
       bullets: byOrder(item.tasks).map((task) => task.description),
+      // The same points with their ids and proof (services/resume/proof.js)
+      points: pointsOf(item.tasks),
       courses: byOrder(item.courses).map((course) => course.name)
     };
   }).sort(newestFirst);
@@ -273,6 +283,8 @@ async function gatherResumeData(userId, account, { audience } = {}) {
       current: Boolean(project.ongoing),
       description: project.description || "",
       bullets: byOrder(project.tasks).map((task) => task.description),
+      // The same points with their ids and proof (services/resume/proof.js)
+      points: pointsOf(project.tasks),
       skills: [],
       link: link?.url || "",
       featured: Boolean(project.featured)

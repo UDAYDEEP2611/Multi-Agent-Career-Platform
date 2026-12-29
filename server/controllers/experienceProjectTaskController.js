@@ -8,6 +8,8 @@ const {
 const findTask = (project, req, res) =>
   findProjectItem(project, "tasks", "taskId", "Task", req, res);
 
+const { readProof } = require("../services/resume/proof");
+
 function validDescription(description) {
   return (
     typeof description === "string" &&
@@ -72,9 +74,13 @@ exports.createTask = async (req, res) => {
       });
     }
 
+    const proof = readProof(req.body || {});
+    if (proof.error) return res.status(400).json({ success: false, message: proof.error });
+
     project.tasks.push({
       description: description.trim(),
-      order
+      order,
+      ...proof.fields
     });
     await parent.save();
 
@@ -125,6 +131,10 @@ exports.updateTask = async (req, res) => {
 
       task.order = updates.order;
     }
+
+    const proof = readProof(updates, task);
+    if (proof.error) return res.status(400).json({ success: false, message: proof.error });
+    task.set(proof.fields);
 
     await parent.save();
 

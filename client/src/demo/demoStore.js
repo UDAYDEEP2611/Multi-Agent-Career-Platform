@@ -233,7 +233,46 @@ const tallySkills = (store) => {
   reply.importantCount = important.length;
 };
 
-// A write to a list or an entry. Returns the reply, or null if it isn't one.
+// Proof on a task point, by the server's rules (server/services/resume/proof.js):
+// the proof fields sent, cleaned, or { error }. Missing fields read as "none".
+const PROOF_STATUSES = ["none", "partly", "proven"];
+export const proofOf = (task = {}) => ({
+  proofUrl: typeof task.proofUrl === "string" ? task.proofUrl : "",
+  proofNote: typeof task.proofNote === "string" ? task.proofNote : "",
+  proofStatus: PROOF_STATUSES.includes(task.proofStatus) ? task.proofStatus : "none"
+});
+function taskProof(body = {}, existing = {}) {
+  const fields = {};
+  if (body.proofUrl !== undefined) {
+    const url = String(body.proofUrl ?? "").trim();
+    if (url.length > 2048) return { error: "The proof link can be up to 2048 characters" };
+    if (url) {
+      let parsed;
+      try {
+        parsed = new URL(url);
+      } catch {
+        return { error: "The proof link must be a full web address (https://...)" };
+      }
+      if (!["http:", "https:"].includes(parsed.protocol)) return { error: "The proof link must start with http:// or https://" };
+    }
+    fields.proofUrl = url;
+  }
+  if (body.proofNote !== undefined) {
+    const note = String(body.proofNote ?? "").replace(/\s+/g, " ").trim();
+    if (note.length > 200) return { error: "The proof note can be up to 200 characters" };
+    fields.proofNote = note;
+  }
+  if (body.proofStatus !== undefined) {
+    if (!PROOF_STATUSES.includes(body.proofStatus)) return { error: `The proof status must be one of: ${PROOF_STATUSES.join(", ")}` };
+    fields.proofStatus = body.proofStatus;
+  }
+  const after = { ...proofOf(existing), ...fields };
+  if (after.proofStatus === "proven" && !after.proofUrl) return { error: "Add a proof link to mark this point as proven" };
+  return { fields };
+}
+
+// A write to a list or an entry. Returns the reply, or null if it isn't one
+// ({ success: false, status, message } when it's refused).
 export function writeEntry(store, method, path, body) {
   const found = locate(store, path);
   if (!found) return null;
@@ -244,6 +283,13 @@ export function writeEntry(store, method, path, body) {
     ? { normalizedName: String(body?.name ?? entry?.name ?? "").trim().toLowerCase() }
     : {};
   let result = null;
+
+  // A task point's proof is checked, and a new point starts with none
+  if (listName === "tasks" && (method === "post" || method === "patch" || method === "put")) {
+    const proof = taskProof(body || {}, entry || {});
+    if (proof.error) return { success: false, status: 400, message: proof.error };
+    body = { ...body, ...proof.fields, ...(entry ? {} : { ...proofOf(), ...proof.fields }) };
+  }
 
   if (method === "post" && !entry) {
     const item = newEntry(list, { ...body, ...extra, ...(listName === "skills" ? { sortOrder: body?.isImportant ? Date.now() : null, onResume: Boolean(body?.onResume) } : {}) });
@@ -367,6 +413,8 @@ export function writeRecord(store, method, path, body) {
 // The combined views: the same shapes the server's resume data builder makes
 const when = (month, year) => (year ? { month: month || null, year } : null);
 const byOrder = (list = []) => [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+// Each point with its fixed id and proof, as the server's resume data has them
+const pointsOf = (tasks) => byOrder(tasks).map((task) => ({ id: String(task._id ?? task.id), text: task.description, ...proofOf(task) }));
 const dateValue = (date) => (date ? date.year * 12 + (date.month || 12) : 0);
 const newestFirst = (a, b) => (b.current - a.current) || (dateValue(b.end) - dateValue(a.end)) || (dateValue(b.start) - dateValue(a.start));
 const newestDateFirst = (a, b) => dateValue(b.date) - dateValue(a.date);
@@ -382,6 +430,7 @@ const nestedProject = (project, source) => ({
   current: false,
   description: project.description || "",
   bullets: byOrder(project.tasks).map((task) => task.description),
+  points: pointsOf(project.tasks),
   skills: byOrder(project.skills).map((skill) => skill.name),
   link: ""
 });
@@ -422,6 +471,7 @@ export function gather(store, audience) {
       summary: item.summary || "",
       highlights: item.highlights || "",
       bullets: byOrder(item.tasks).map((task) => task.description),
+      points: pointsOf(item.tasks),
       skills: byOrder(item.skills).map((skill) => skill.name),
       projects: projects.map((project) => ({ title: project.title, description: project.description || "", tasks: byOrder(project.tasks).map((task) => task.description) }))
     };
@@ -441,6 +491,7 @@ export function gather(store, audience) {
       grade: item.grade || "",
       description: item.description || "",
       bullets: byOrder(item.tasks).map((task) => task.description),
+      points: pointsOf(item.tasks),
       courses: byOrder(item.courses).map((course) => course.name)
     };
   }).sort(newestFirst);
@@ -457,6 +508,7 @@ export function gather(store, audience) {
       current: Boolean(project.ongoing),
       description: project.description || "",
       bullets: byOrder(project.tasks).map((task) => task.description),
+      points: pointsOf(project.tasks),
       skills: [],
       link: (links.find((link) => ["GitHub", "Demo"].includes(link.linkType)) || links[0])?.url || "",
       featured: Boolean(project.featured)
