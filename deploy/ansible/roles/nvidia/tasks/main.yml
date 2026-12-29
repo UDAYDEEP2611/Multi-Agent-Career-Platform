@@ -1,0 +1,70 @@
+- name: Look for an NVIDIA GPU
+  ansible.builtin.shell: set -o pipefail && lspci | grep -i nvidia
+  args:
+    executable: /bin/bash
+  register: nvidia_gpu_found
+  changed_when: false
+  failed_when: nvidia_gpu_found.rc != 0
+
+- name: Check for the NVIDIA driver
+  ansible.builtin.command: nvidia-smi
+  register: nvidia_driver
+  changed_when: false
+  failed_when: false
+
+- name: Install the recommended NVIDIA driver
+  when: nvidia_driver.rc != 0
+  block:
+    - name: Install the driver tool
+      ansible.builtin.apt:
+        name: ubuntu-drivers-common
+        state: present
+        update_cache: true
+
+    - name: Install the driver Ubuntu recommends for this GPU
+      ansible.builtin.command: ubuntu-drivers install
+      register: nvidia_driver_install
+      changed_when: true
+
+    - name: Reboot to load the driver
+      ansible.builtin.reboot:
+        reboot_timeout: 900
+
+- name: Add the NVIDIA Container Toolkit's repository and signing key
+  ansible.builtin.deb822_repository:
+    name: nvidia-container-toolkit
+    types: [deb]
+    uris: https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH)
+    suites: [/]
+    signed_by: https://nvidia.github.io/libnvidia-container/gpgkey
+
+- name: Install the NVIDIA Container Toolkit
+  ansible.builtin.apt:
+    name: nvidia-container-toolkit
+    state: present
+    update_cache: true
+
+- name: Read Docker's runtimes
+  ansible.builtin.command: docker info --format '{{ "{{" }}json .Runtimes{{ "}}" }}'
+  register: nvidia_runtimes
+  changed_when: false
+
+- name: Give Docker the NVIDIA runtime
+  ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+  when: "'nvidia' not in nvidia_runtimes.stdout"
+  changed_when: true
+  notify: Restart Docker
+
+- name: Restart Docker now if it changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Check a CUDA container can see the GPU
+  ansible.builtin.command: >-
+    docker run --rm --gpus all {{ uuv_cuda_check_image }}
+    nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+  register: nvidia_gpu_check
+  changed_when: false
+
+- name: Show the GPUs
+  ansible.builtin.debug:
+    msg: "{{ nvidia_gpu_check.stdout_lines }}"

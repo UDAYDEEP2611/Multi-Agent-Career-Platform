@@ -444,6 +444,14 @@ docker compose exec ollama ollama pull mistral
 docker compose exec ollama ollama pull nomic-embed-text
 ```
 
+**On GPU servers and clusters (CUDA, Ansible, Kubernetes, Run:AI).** The language model (Ollama) and the chat models' training can run on NVIDIA GPUs. These files are checked (ansible-lint's production profile, Kubernetes schemas with kubeconform, and the training code on a GPU through Apple's MPS), but haven't been run on an NVIDIA cluster here.
+
+- **CUDA training.** `server/ml/gpu_model.py` is a PyTorch network for the chat's classifiers that trains on CUDA when there's an NVIDIA GPU (MPS on Apple silicon, the CPU otherwise; pick with `TRAIN_DEVICE`). With PyTorch installed, `npm run train:models` compares it with the scikit-learn models and records where it trained in `model-card.json`. It's compared, not shipped, because the server runs only models it can reproduce without Python. `server/ml/Dockerfile.gpu` runs the whole training pipeline in a CUDA 12.4 container and writes the results to `/output`.
+- **Docker with GPUs.** `docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d` gives Ollama the host's GPUs; add `--profile train run --rm train` to retrain the models on a GPU into `./ml-output`. Needs the NVIDIA Container Toolkit.
+- **Ansible.** `deploy/ansible/site.yml` installs Docker on every host and, on hosts in the `gpu` group, the NVIDIA driver (rebooting if it was missing) and Container Toolkit. It then checks that a CUDA container can see the GPU, deploys the app with Docker Compose (Ollama on the GPU on GPU hosts), pulls the models and waits for the health check. Secrets come from an ansible-vault file. Each step checks before it changes anything, so it's safe to run again. See the commands at the top of `site.yml`.
+- **Kubernetes.** `kubectl apply -k deploy/k8s` runs the app and the MCP server (two replicas each), MongoDB, and Ollama on a GPU node (`nvidia.com/gpu: 1`, with the NVIDIA GPU Operator). Setup steps are in `deploy/k8s/kustomization.yaml`.
+- **Run:AI.** `kubectl apply -k deploy/runai` hands two workloads to Run:AI's scheduler in the project `uuv`: a training job on one whole GPU that frees it when done, and Ollama on half a GPU (`gpu-fraction: "0.5"`), so two models can share one card within the project's quota.
+
 **Connect an MCP client.** Make a token on the **MCP Access** page, which also shows the setup for your client. For Claude Code:
 
 ```bash
@@ -477,11 +485,16 @@ client/
     pages/     App pages, portfolio designs, and resume designs
 ai-proxy/      Cloudflare Worker: the demo's language and embedding models (optional)
 Dockerfile, docker-compose.yml   The app, the MCP server, MongoDB and Ollama in containers
+docker-compose.gpu.yml           NVIDIA GPUs for Ollama, and GPU retraining of the chat models
+deploy/
+  ansible/     Playbooks: Docker, the NVIDIA driver and Container Toolkit on GPU hosts, and the app
+  k8s/         Kubernetes: the app, the MCP server, MongoDB, and Ollama on a GPU node
+  runai/       Run:AI workloads: GPU training job, and Ollama on a GPU fraction
 server/
   a2a/         ATS Reviewer and Portfolio Designer agents
   controllers/ Request handlers
   mcp/         MCP server and tools, HTTP transport, tokens, metrics and incidents
-  ml/          Datasets and model training
+  ml/          Datasets and model training (gpu_model.py and Dockerfile.gpu train on CUDA)
   models/      Database models
   routes/      API routes
   services/    Agents and their memory, RAG, resume logic, job matching, and language processing

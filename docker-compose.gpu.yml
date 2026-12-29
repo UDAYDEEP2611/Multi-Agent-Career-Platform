@@ -1,0 +1,32 @@
+# NVIDIA GPUs for the containers (needs the NVIDIA Container Toolkit; the
+# Ansible playbook in deploy/ansible installs it on GPU hosts).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ai up -d
+#       Ollama serves the language and embedding models on the GPU
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile train run --rm train
+#       retrains the chat models on the GPU into ./ml-output
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  train:
+    profiles: ["train"]
+    build:
+      context: .
+      dockerfile: server/ml/Dockerfile.gpu
+    volumes:
+      - ./ml-output:/output
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

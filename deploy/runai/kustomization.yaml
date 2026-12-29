@@ -1,0 +1,25 @@
+# Run:AI workloads on a shared GPU cluster, in the Run:AI project "uuv"
+# (its namespace is runai-uuv; make the project in the Run:AI console
+# first, with a GPU quota).
+#
+#   kubectl apply -k deploy/runai
+#
+# - train-job.yaml: retrains the chat models on one whole GPU, then ends,
+#   so the GPU goes back to the project's quota
+# - ollama-inference.yaml: serves the language model on half a GPU (Run:AI
+#   GPU fractions), so two such servers share one card
+#
+# Both are ordinary Kubernetes objects handed to Run:AI's scheduler
+# (schedulerName: runai-scheduler) with the project's queue label, which
+# is how Run:AI applies quotas, fairness and fractions to them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: runai-uuv
+resources:
+  - models-pvc.yaml
+  - train-job.yaml
+  - ollama-inference.yaml
+images:
+  - name: uuv-train
+    newName: ghcr.io/udaydeep2611/uuv-train
+    newTag: latest

@@ -6,6 +6,12 @@ Each model is scored two ways:
   cv       5-fold cross-validation, split by sentence template (GroupKFold)
   holdout  the hand-written sentences in ml/data/holdout.json, never trained on
 
+With PyTorch installed, a neural network trained on the GPU (CUDA, or MPS
+on Apple silicon; ml/gpu_model.py) is compared too. It isn't shipped: the
+server reproduces only models it can run without Python.
+
+    ML_OUT=<folder>   write the models somewhere else (a trial run)
+
 The models whose decisions can be written down as numbers run in the server
 (services/nlp/trainedModels.js): linear ones and the neural network. Forests,
 boosting and nearest neighbours are compared here too, but would need Python
@@ -32,7 +38,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 warnings.filterwarnings("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "services", "nlp", "models")
+OUT = os.environ.get("ML_OUT") or os.path.join(HERE, "..", "services", "nlp", "models")
 TOP_FEATURES = 3000
 
 MODELS = {
@@ -53,6 +59,15 @@ MODELS = {
     "AdaBoost": lambda: AdaBoostClassifier(n_estimators=100, random_state=7),
     "Neural network (MLP)": lambda: MLPClassifier(hidden_layer_sizes=(48,), alpha=1e-3, max_iter=250, early_stopping=False, random_state=7),
 }
+# Compared on the GPU when PyTorch is installed (pip install torch)
+try:
+    from gpu_model import TorchMLP, describe_device
+    MODELS["Neural net (PyTorch, GPU)"] = lambda: TorchMLP()
+    TRAINED_ON = describe_device()
+except ImportError:
+    TRAINED_ON = {"device": "cpu", "note": "PyTorch isn't installed, so the GPU model wasn't compared"}
+print(f"GPU model: {TRAINED_ON}")
+
 # What runs in the server
 EXPORT = ["Complement Naive Bayes", "Logistic regression", "Linear SVM", "Neural network (MLP)"]
 DENSE = {"Gradient boosting", "AdaBoost", "Bernoulli Naive Bayes"}
@@ -103,7 +118,7 @@ def probabilities(name, model, x):
 
 data = json.load(open(os.path.join(HERE, "data", "features.json")))
 os.makedirs(OUT, exist_ok=True)
-card = {"note": "Accuracy on ml/data/holdout.json, written by hand and never trained on. cv is 5-fold, split by sentence template.", "tasks": {}}
+card = {"note": "Accuracy on ml/data/holdout.json, written by hand and never trained on. cv is 5-fold, split by sentence template.", "trainedOn": TRAINED_ON, "tasks": {}}
 
 for task, sets in data.items():
     train, hold = sets["train"], sets["holdout"]

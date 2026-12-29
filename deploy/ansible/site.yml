@@ -1,0 +1,28 @@
+# Deploys UltraUnityVerse with Docker Compose.
+#
+#   cp inventory.example.ini inventory.ini            # your servers
+#   cp group_vars/all/vault.example.yml group_vars/all/vault.yml
+#   ansible-vault encrypt group_vars/all/vault.yml
+#   ansible-playbook site.yml --ask-vault-pass
+#
+# GPU hosts get the NVIDIA driver and Container Toolkit first, then run
+# Ollama on their GPUs. Safe to run again: each step checks before it
+# changes anything.
+
+- name: Docker on every host
+  hosts: uuv
+  become: true
+  roles:
+    - docker
+
+- name: NVIDIA driver and Container Toolkit on GPU hosts
+  hosts: gpu
+  become: true
+  roles:
+    - nvidia
+
+- name: The app
+  hosts: uuv
+  become: true
+  roles:
+    - app

@@ -1,0 +1,24 @@
+# Settings for every host. Secrets live in vault.yml (encrypted with
+# ansible-vault; see vault.example.yml).
+
+uuv_repo: https://github.com/UDAYDEEP2611/Multi-Agent-Career-Platform.git
+uuv_version: main
+uuv_dir: /opt/ultraunityverse
+uuv_user: "{{ ansible_user | default('ubuntu') }}"
+
+# The address people open the app at
+uuv_client_url: "http://{{ ansible_host | default(inventory_hostname) }}:5050"
+# Plain http needs non-secure cookies; set true behind HTTPS
+uuv_cookie_secure: false
+
+# Ollama models pulled on GPU hosts
+uuv_ollama_models:
+  - mistral
+  - nomic-embed-text
+
+# GPU hosts: the CUDA image used to prove containers can see the GPU
+uuv_cuda_check_image: nvidia/cuda:12.4.1-base-ubuntu22.04
+
+# Secrets, from vault.yml
+uuv_session_secret: "{{ vault_session_secret }}"
+uuv_data_encryption_key: "{{ vault_data_encryption_key }}"

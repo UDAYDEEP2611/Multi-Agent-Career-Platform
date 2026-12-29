@@ -1,0 +1,50 @@
+# MongoDB with its own disk (one replica; use Atlas or an operator for more)
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  labels: { app.kubernetes.io/name: mongo, app.kubernetes.io/part-of: ultraunityverse }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: mongo }
+  ports:
+    - name: mongo
+      port: 27017
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+  labels: { app.kubernetes.io/name: mongo, app.kubernetes.io/part-of: ultraunityverse }
+spec:
+  serviceName: mongo
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: mongo }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: mongo, app.kubernetes.io/part-of: ultraunityverse }
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7.0
+          ports:
+            - containerPort: 27017
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi

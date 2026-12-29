@@ -1,0 +1,8 @@
+# Copy to vault.yml, fill in, and encrypt it:
+#   ansible-vault encrypt group_vars/all/vault.yml
+# Make each value with: openssl rand -hex 32
+# Keep vault_data_encryption_key safe: the app's private data can't be read
+# without it (server/services/security/fieldCrypto.js).
+
+vault_session_secret: change-me
+vault_data_encryption_key: change-me

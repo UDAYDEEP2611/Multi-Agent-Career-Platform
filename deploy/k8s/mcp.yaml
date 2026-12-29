@@ -1,0 +1,47 @@
+# The portfolio MCP server on its own (port 8765): stateless, so it scales
+# apart from the web app
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp
+  labels: { app.kubernetes.io/name: mcp, app.kubernetes.io/part-of: ultraunityverse }
+spec:
+  selector: { app.kubernetes.io/name: mcp }
+  ports:
+    - name: http
+      port: 8765
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp
+  labels: { app.kubernetes.io/name: mcp, app.kubernetes.io/part-of: ultraunityverse }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app.kubernetes.io/name: mcp }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: mcp, app.kubernetes.io/part-of: ultraunityverse }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: mcp
+          image: ultraunityverse
+          command: ["node", "server/mcp/httpServer.js"]
+          ports:
+            - containerPort: 8765
+          env:
+            - { name: MONGODB_URI, value: "mongodb://mongo:27017/ultraunityverse" }
+            - { name: MCP_PORT, value: "8765" }
+          envFrom:
+            - secretRef:
+                name: uuv-secrets
+          readinessProbe:
+            httpGet: { path: /mcp/ready, port: 8765 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }

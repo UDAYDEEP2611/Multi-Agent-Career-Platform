@@ -14,3 +14,11 @@ cookies.txt
 # Dependencies and builds
 node_modules/
 dist/
+
+# Python bytecode (server/ml)
+__pycache__/
+ml-output/
+
+# Ansible: your servers and secrets
+deploy/ansible/inventory.ini
+deploy/ansible/group_vars/all/vault.yml

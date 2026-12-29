@@ -1,0 +1,46 @@
+- name: Get the code
+  ansible.builtin.git:
+    repo: "{{ uuv_repo }}"
+    dest: "{{ uuv_dir }}"
+    version: "{{ uuv_version }}"
+    force: true
+  register: app_code
+
+- name: Write the settings (secrets from the vault)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ uuv_dir }}/.env"
+    mode: "0600"
+  no_log: true
+  register: app_env
+
+- name: The Compose files and profiles for this host
+  ansible.builtin.set_fact:
+    app_compose: >-
+      docker compose -f docker-compose.yml
+      {{ '-f docker-compose.gpu.yml --profile ai' if inventory_hostname in groups['gpu'] | default([]) else '' }}
+
+- name: Build and start the containers
+  ansible.builtin.command: "{{ app_compose }} up -d --build --remove-orphans"
+  args:
+    chdir: "{{ uuv_dir }}"
+  when: app_code.changed or app_env.changed
+  changed_when: true
+
+- name: Pull the Ollama models on GPU hosts
+  ansible.builtin.command: "{{ app_compose }} exec -T ollama ollama pull {{ item }}"
+  args:
+    chdir: "{{ uuv_dir }}"
+  loop: "{{ uuv_ollama_models }}"
+  when: inventory_hostname in groups['gpu'] | default([])
+  register: app_pull
+  changed_when: "'pulling' in app_pull.stdout"
+
+- name: Wait for the app to answer its health check
+  ansible.builtin.uri:
+    url: http://127.0.0.1:5050/api/health
+    status_code: 200
+  register: app_health
+  until: app_health.status == 200
+  retries: 30
+  delay: 5

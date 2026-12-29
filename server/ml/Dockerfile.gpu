@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+# Retrains the chat's text classifiers on an NVIDIA GPU (CUDA 12.4), the
+# whole pipeline: lexicon, dataset, features, then every model compared
+# (ml/train.py) with the PyTorch network on the GPU (ml/gpu_model.py).
+#
+# Build from the repository root:
+#   docker build -f server/ml/Dockerfile.gpu -t uuv-train:latest .
+# Run on a machine with the NVIDIA Container Toolkit:
+#   docker run --rm --gpus all -v "$PWD/ml-output:/output" uuv-train:latest
+# or on a GPU cluster with Run:AI: deploy/runai/train-job.yaml
+#
+# The models and model-card.json land in /output; copy them into
+# server/services/nlp/models to ship them.
+
+FROM node:22-slim AS node
+
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+# featurize.cjs runs the server's own word analyzer
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+
+WORKDIR /app/server
+RUN pip install --no-cache-dir scikit-learn==1.5.1 scipy nltk
+RUN python -m nltk.downloader -d ml/nltk_data brown stopwords wordnet words omw-1.4 averaged_perceptron_tagger_eng
+
+COPY server/ml/ ml/
+COPY server/services/nlp/ services/nlp/
+COPY server/scripts/skillCatalogData.js scripts/skillCatalogData.js
+
+# Fails loudly if the GPU isn't visible, rather than quietly using the CPU
+ENV ML_OUT=/output TRAIN_DEVICE=cuda PYTHONUNBUFFERED=1
+VOLUME /output
+CMD ["sh", "-c", "nvidia-smi && python ml/build_lexicon.py && python ml/build_dataset.py && node ml/featurize.cjs && python ml/train.py"]

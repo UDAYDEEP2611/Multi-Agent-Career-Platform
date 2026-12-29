@@ -1,0 +1,25 @@
+# The platform on Kubernetes, with Ollama on a GPU node:
+#
+#   docker build -t <registry>/ultraunityverse:latest . && docker push <registry>/ultraunityverse:latest
+#   kubectl create namespace uuv
+#   kubectl -n uuv create secret generic uuv-secrets \
+#     --from-literal=SESSION_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)
+#   kubectl apply -k deploy/k8s
+#
+# GPU nodes need the NVIDIA GPU Operator (driver, Container Toolkit and the
+# device plugin that offers nvidia.com/gpu); it also labels them
+# nvidia.com/gpu.present=true. Keep DATA_ENCRYPTION_KEY: the app's private
+# data can't be read without it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: uuv
+resources:
+  - mongo.yaml
+  - app.yaml
+  - mcp.yaml
+  - ollama-gpu.yaml
+images:
+  - name: ultraunityverse
+    newName: ghcr.io/udaydeep2611/ultraunityverse
+    newTag: latest
