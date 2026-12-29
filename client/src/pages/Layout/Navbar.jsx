@@ -69,6 +69,8 @@ export default function Navbar() {
   const onPortfolios = location.pathname.startsWith("/dashboard/portfolios") || location.pathname.startsWith("/portfolio/");
   const onResumes = location.pathname.startsWith("/dashboard/resumes") || location.pathname.startsWith("/resume/");
   const servicesActive = onPortfolios || onResumes;
+  // "/dashboard/resume" is CV Maker; "/dashboard/resume-match" is JobPilot
+  const onCvMaker = location.pathname.replace(/\/+$/, "") === "/dashboard/resume";
   const onJobPilot = location.pathname.startsWith("/dashboard/resume-match");
   const onTracker = location.pathname.startsWith("/dashboard/applications");
 
@@ -137,7 +139,7 @@ export default function Navbar() {
                     <NavLink
                       to={user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
                       onClick={closeMenu}
-                      // CV Maker, JobPilot, Job Tracker and My Portfolios live under /dashboard but have their own links
+                      // Career Tools (CV Maker, JobPilot, Job Tracker) and Services live under /dashboard but have their own menus
                       className={({ isActive }) =>
                         `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") &&
                           !location.pathname.startsWith("/dashboard/portfolios") && !location.pathname.startsWith("/dashboard/resumes") ? " active" : ""}`}
@@ -147,24 +149,20 @@ export default function Navbar() {
                   </li>
 
                   {user.role !== "admin" && (
-                    <li className="nav-item">
-                      <NavLink to="/dashboard/resume" onClick={closeMenu} className="nav-link">
-                        <CvMakerIcon className="me-1" />CV Maker
-                      </NavLink>
-                    </li>
-                  )}
-
-                  {user.role !== "admin" && (
-                    // Job Search: checking a resume against a job, then tracking the application
+                    // Career Tools: build a resume, check it against a job, track the application
                     <Dropdown as="li" className="nav-item">
                       <Dropdown.Toggle
                         as="button"
                         type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${onJobPilot || onTracker ? " active" : ""}`}
+                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onJobPilot || onTracker ? " active" : ""}`}
                       >
-                        <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Job Search
+                        <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
                       </Dropdown.Toggle>
                       <Dropdown.Menu className="shadow-sm uuv-services-menu">
+                        <Dropdown.Item as={Link} to="/dashboard/resume" onClick={closeMenu} active={onCvMaker}>
+                          <CvMakerIcon className="me-2" />CV Maker
+                          <small className="d-block text-secondary">Build a resume for a job from your profile</small>
+                        </Dropdown.Item>
                         <Dropdown.Item as={Link} to="/dashboard/resume-match" onClick={closeMenu} active={onJobPilot}>
                           <JobPilotIcon className="me-2" />JobPilot
                           <small className="d-block text-secondary">Check your resume against a job</small>
