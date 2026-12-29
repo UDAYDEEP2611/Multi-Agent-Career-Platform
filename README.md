@@ -153,7 +153,7 @@ The portfolio tools that the agents use are also a Model Context Protocol server
 
 ### Accounts and administration
 
-Session-based login, Google sign-in, password reset by email (the latest 3 links work for an hour; using one ends them all), activity logs, light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
+Session-based login, Google sign-in, password reset by email (the latest 3 links work for an hour; using one ends them all), activity logs shown as a terminal (one line per change or sign-in, with level tags, grep-style filtering and copy; the demo keeps its own in the browser), light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
 
 **Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 

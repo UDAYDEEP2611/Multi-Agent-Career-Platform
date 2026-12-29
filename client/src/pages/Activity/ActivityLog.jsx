@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Nav, Spinner } from "react-bootstrap";
 
 import LockScreen from "./LockScreen";
-import ActivityTimeline from "./ActivityTimeline";
+import TerminalLog from "./TerminalLog";
 import SessionsPanel from "./SessionsPanel";
 import MyStoragePanel from "./MyStoragePanel";
 import { getActivity, getLockStatus, lockActivity } from "../../api/accountApi";
@@ -137,10 +137,11 @@ export default function ActivityLog() {
               {!tabEntries ? (
                 <div className="text-center py-4"><Spinner animation="border" size="sm" /></div>
               ) : (
-                <ActivityTimeline
+                <TerminalLog
+                  key={tab}
                   entries={tabEntries}
-                  showDevice={tab === "signins"}
-                  empty={tab === "changes" ? "No changes recorded yet." : "No sign-in activity yet."}
+                  file={tab === "changes" ? "changes.log" : "signins.log"}
+                  empty={tab === "changes" ? "no changes recorded yet" : "no sign-in activity yet"}
                 />
               )}
             </>

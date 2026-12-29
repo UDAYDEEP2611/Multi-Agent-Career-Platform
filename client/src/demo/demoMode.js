@@ -31,6 +31,20 @@ export const startDemo = (id) => {
 // The Job Tracker's resume files, kept in IndexedDB. Written out so normal
 // builds leave it out altogether
 const loadFiles = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoApplicationFiles") : null);
+// The Activity Log: changes, sign-ins, sessions and storage, in this browser
+const loadActivity = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoActivity") : null);
+// Opening a demo account in a tab counts as signing in to it, once
+const SIGNED_IN_KEY = (account) => `uuv-demo-signed-in-${account}`;
+function firstVisitThisTab(account) {
+  try {
+    if (sessionStorage.getItem(SIGNED_IN_KEY(account))) return false;
+    sessionStorage.setItem(SIGNED_IN_KEY(account), "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const forgetAccountFiles = (account) => loadFiles()?.then((files) => files.forgetAccountFiles(account)).catch(() => {});
 
 // Leaving the guest account deletes it, as signing out of one does
@@ -142,15 +156,40 @@ export async function demoAdapter(config) {
 
   const account = demoAccount();
   if (!account) refuse(401, "Choose a demo account first.");
-  if (method === "post" && path === "/api/auth/logout") {
-    endDemo();
-    return reply(200, { success: true });
-  }
 
   const store = await storeFor(account);
   if (guestEnded(store)) {
     endDemo();
     refuse(401, "Your guest account has ended, and its data was deleted.");
+  }
+
+  const activity = await loadActivity();
+  if (method === "post" && path === "/api/auth/logout") {
+    // A guest's store goes with it; the others keep the sign-out
+    if (activity && account !== GUEST) {
+      activity.recordAuth(store, "signed_out");
+      saveStore(account);
+    }
+    try {
+      sessionStorage.removeItem(SIGNED_IN_KEY(account));
+    } catch {
+      // Nothing was stored
+    }
+    endDemo();
+    return reply(200, { success: true });
+  }
+  if (activity && firstVisitThisTab(account)) {
+    activity.recordAuth(store, "signed_in");
+    saveStore(account);
+  }
+
+  // The Activity Log, its lock, sessions and storage
+  if (path.startsWith("/api/account/")) {
+    const answer = activity?.accountReply(store, method, path, address.search);
+    if (answer) {
+      saveStore(account);
+      return reply(answer.status, answer.body);
+    }
   }
 
   const agents = await agentReply(store, account, method, path, address.search, config.data);
@@ -167,6 +206,7 @@ export async function demoAdapter(config) {
     const answer = files && await files.resumeFileReply(store, account, method, resumeFile[1], config.data);
     if (!answer) refuse(403, NEEDS_SERVER);
     if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    activity?.recordChange(store, method, path, answer.body);
     saveStore(account);
     // A file comes back as itself, not a copy of JSON
     return method === "get" ? { data: answer.body, status: 200, statusText: "", headers: { "content-type": answer.body.type }, config } : reply(answer.status, answer.body);
@@ -179,6 +219,7 @@ export async function demoAdapter(config) {
       if (answer.status >= 400) refuse(answer.status, answer.body.message);
       // A deleted card's resume file goes with it
       if (method === "delete" && path.startsWith("/api/applications/")) (await loadFiles())?.forgetFile(account, path.split("/")[3]);
+      activity?.recordChange(store, method, path, answer.body);
       saveStore(account);
       return reply(answer.status, answer.body);
     }
@@ -211,6 +252,7 @@ export async function demoAdapter(config) {
   const body = parseBody(config.data);
   const written = writeRecord(store, method, path, body) ?? writeEntry(store, method, path, body);
   if (!written) refuse(403, NEEDS_SERVER);
+  activity?.recordChange(store, method, path, written);
   saveStore(account);
   return reply(200, written);
 }

@@ -107,8 +107,17 @@ export async function startBrowserStore(user, from = null) {
   return store;
 }
 
-export async function storeFor(account) {
-  if (stores.has(account)) return stores.get(account);
+// Loads that are under way: requests made together share one store, so a
+// change written by one isn't lost when another's copy replaces it
+const loading = new Map();
+
+export function storeFor(account) {
+  if (stores.has(account)) return Promise.resolve(stores.get(account));
+  if (!loading.has(account)) loading.set(account, loadStore(account).finally(() => loading.delete(account)));
+  return loading.get(account);
+}
+
+async function loadStore(account) {
 
   // Written out so normal builds leave the sample data out altogether
   const { default: data } = import.meta.env.VITE_STATIC_SITE === "true" ? await import("./demoData.json") : { default: {} };
