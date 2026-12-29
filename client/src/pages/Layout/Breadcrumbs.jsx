@@ -30,6 +30,7 @@ const LABELS = {
   "change-password": "Reset Password",
   resume: "CV Maker",
   "resume-match": "JobPilot",
+  "cover-letter": "Cover Letter",
   logs: "Log Book",
   admin: "Admin Console"
 };

@@ -1434,4 +1434,5 @@ async function buildResume({ source, options, llm, onProgress, signal }) {
   };
 }
 
-module.exports = { buildResume, resumeGraph, reviseResume, GENERIC_PHRASES, withoutEmployers, wordCount, ATS_RULES, prompts: { SUMMARY_PROMPT, BULLETS_PROMPT, PROOFREAD_PROMPT, KEYWORDS_PROMPT, PLAN_PROMPT } };
+// startingResume: the portfolio as a resume, before any AI (the Cover Letter Writer uses it)
+module.exports = { buildResume, resumeGraph, reviseResume, startingResume: prepare, GENERIC_PHRASES, withoutEmployers, wordCount, ATS_RULES, prompts: { SUMMARY_PROMPT, BULLETS_PROMPT, PROOFREAD_PROMPT, KEYWORDS_PROMPT, PLAN_PROMPT } };

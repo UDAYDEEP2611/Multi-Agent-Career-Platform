@@ -24,7 +24,7 @@ function add(store, entry) {
 // building a resume and the account area aren't changes.
 export function recordChange(store, method, path, replyBody) {
   if (!["post", "put", "patch", "delete"].includes(method)) return;
-  if (/\/api\/skills\/check$/.test(path) || path.startsWith("/api/account") || path.startsWith("/api/resume")) return;
+  if (/\/api\/skills\/check$/.test(path) || path.startsWith("/api/account") || path.startsWith("/api/resume") || path.startsWith("/api/cover-letter")) return;
   const upper = method.toUpperCase();
   add(store, {
     kind: "data",

@@ -49,6 +49,7 @@ import Resume from "./pages/Resume/Resume";
 import ResumeMatch from "./pages/Resume/ResumeMatch";
 import ResumeMatchLogs from "./pages/Resume/ResumeMatchLogs";
 import ResumeMatchLog from "./pages/Resume/ResumeMatchLog";
+import CoverLetter from "./pages/CoverLetter/CoverLetter";
 import PortfolioGallery from "./pages/Portfolio/PortfolioGallery";
 import PortfolioView from "./pages/Portfolio/PortfolioView";
 import ResumeGallery from "./pages/Resumes/ResumeGallery";
@@ -168,6 +169,7 @@ export default function App() {
               <Route path="change-password" element={<ChangePassword />} />
               <Route path="resume" element={<Resume />} />
               <Route path="resume-match" element={<ResumeMatch />} />
+              <Route path="cover-letter" element={<CoverLetter />} />
               <Route path="resume-match/logs" element={<ResumeMatchLogs />} />
               <Route path="resume-match/logs/:id" element={<ResumeMatchLog />} />
               <Route path="admin" element={<AdminOverview />} />

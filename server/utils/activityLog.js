@@ -39,8 +39,8 @@ function trackChanges(req, res) {
 
   const path = req.originalUrl.split("?")[0];
 
-  // Checks, building a resume and the activity log itself aren't changes
-  if (/\/api\/skills\/check$/.test(path) || path.startsWith("/api/account") || path.startsWith("/api/resume")) return;
+  // Checks, building a resume or cover letter and the activity log itself aren't changes
+  if (/\/api\/skills\/check$/.test(path) || path.startsWith("/api/account") || path.startsWith("/api/resume") || path.startsWith("/api/cover-letter")) return;
 
   let body;
   const json = res.json.bind(res);

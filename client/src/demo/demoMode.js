@@ -79,8 +79,8 @@ const parseBody = (data) => {
 // The agents (chat, resume chat, buffer zone, custom designs) run the
 // server's own code in the browser. Loaded on first use: it's large.
 const AGENT_AREAS = ["chat", "resume-chat", "resume-settings", "drafts", "custom-designs", "agent-changes", "memory", "knowledge", "mcp", "admin"];
-// CV Maker's calls that aren't streamed
-const CV_MAKER_PATHS = ["/api/resume/sources", "/api/resume/summary-fit", "/api/resume/match"];
+// CV Maker's calls that aren't streamed, and the Cover Letter Writer
+const CV_MAKER_PATHS = ["/api/resume/sources", "/api/resume/summary-fit", "/api/resume/match", "/api/cover-letter"];
 // Written out so normal builds leave the agents out altogether
 const loadAgents = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./agents/agentReplies") : null);
 

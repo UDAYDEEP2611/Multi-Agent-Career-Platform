@@ -180,6 +180,11 @@ export default function JobTracker() {
             <i className={`bi ${target.icon} me-2`} aria-hidden="true" />{target.label}
           </Dropdown.Item>
         ))}
+        <Dropdown.Divider />
+        {/* The Cover Letter Writer, filled in with this job */}
+        <Dropdown.Item as={Link} to={`/dashboard/cover-letter?application=${item._id}`}>
+          <i className="bi bi-envelope-paper me-2" aria-hidden="true" />Write a cover letter
+        </Dropdown.Item>
       </Dropdown.Menu>
     </Dropdown>
   );

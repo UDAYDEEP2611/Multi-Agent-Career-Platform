@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { getCurrentUser, logoutUser } from "../../api/authApi";
-import { CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
+import { CoverLetterIcon, CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
 import useTheme from "./useTheme";
 import { publicUrl } from "../../staticSite";
 
@@ -73,6 +73,7 @@ export default function Navbar() {
   const onCvMaker = location.pathname.replace(/\/+$/, "") === "/dashboard/resume";
   const onJobPilot = location.pathname.startsWith("/dashboard/resume-match");
   const onTracker = location.pathname.startsWith("/dashboard/applications");
+  const onCoverLetter = location.pathname.startsWith("/dashboard/cover-letter");
 
   return (
     <>
@@ -139,9 +140,9 @@ export default function Navbar() {
                     <NavLink
                       to={user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
                       onClick={closeMenu}
-                      // Career Tools (CV Maker, JobPilot, Job Tracker) and Services live under /dashboard but have their own menus
+                      // Career Tools (CV Maker, Cover Letter, JobPilot, Job Tracker) and Services live under /dashboard but have their own menus
                       className={({ isActive }) =>
-                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") &&
+                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") && !location.pathname.startsWith("/dashboard/cover-letter") &&
                           !location.pathname.startsWith("/dashboard/portfolios") && !location.pathname.startsWith("/dashboard/resumes") ? " active" : ""}`}
                     >
                       {user.role === "admin" ? "Admin Console" : "Dashboard"}
@@ -149,12 +150,12 @@ export default function Navbar() {
                   </li>
 
                   {user.role !== "admin" && (
-                    // Career Tools: build a resume, check it against a job, track the application
+                    // Career Tools: build a resume, write its cover letter, check it against a job, track the application
                     <Dropdown as="li" className="nav-item">
                       <Dropdown.Toggle
                         as="button"
                         type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onJobPilot || onTracker ? " active" : ""}`}
+                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onCoverLetter || onJobPilot || onTracker ? " active" : ""}`}
                       >
                         <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
                       </Dropdown.Toggle>
@@ -162,6 +163,10 @@ export default function Navbar() {
                         <Dropdown.Item as={Link} to="/dashboard/resume" onClick={closeMenu} active={onCvMaker}>
                           <CvMakerIcon className="me-2" />CV Maker
                           <small className="d-block text-secondary">Build a resume for a job from your profile</small>
+                        </Dropdown.Item>
+                        <Dropdown.Item as={Link} to="/dashboard/cover-letter" onClick={closeMenu} active={onCoverLetter}>
+                          <CoverLetterIcon className="me-2" />Cover Letter
+                          <small className="d-block text-secondary">Write a letter for a job from your experience</small>
                         </Dropdown.Item>
                         <Dropdown.Item as={Link} to="/dashboard/resume-match" onClick={closeMenu} active={onJobPilot}>
                           <JobPilotIcon className="me-2" />JobPilot

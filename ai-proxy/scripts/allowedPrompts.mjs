@@ -9,7 +9,7 @@ const require = createRequire(new URL("../../server/package.json", import.meta.u
 // The demo's chat agents, and CV Maker (resume agent and job match)
 const MODULES = [
   "agents/supervisor", "agents/dataEntryAgent", "agents/qaAgent", "agents/designPlanner", "agents/resumeCustomizer",
-  "resume/resumeAgent", "resume/keywordWeaver", "resume/summaryFit", "match/jobMatchAgent"
+  "resume/resumeAgent", "resume/keywordWeaver", "resume/summaryFit", "resume/coverLetter", "match/jobMatchAgent"
 ];
 
 const prompts = MODULES.flatMap((module) => Object.entries(require(`./services/${module}`).prompts).map(([name, text]) => ({ name: `${module.split("/")[1]}.${name}`, text })));
