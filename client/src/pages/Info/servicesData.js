@@ -75,16 +75,50 @@ export const SERVICES = [
     title: "ATS Resume Check",
     short: "Make sure applicant systems can read you.",
     description:
-      "A separate ATS Reviewer agent checks structure, keywords and bullet quality, and points to the lines worth rewriting. Its result is kept apart from your fit score, so one never hides the other.",
+      "Check your resume's structure, keywords and bullet quality, and see the lines worth rewriting. This check is kept apart from your fit score, so one never hides the other.",
     features: [
       "Keyword coverage against the job",
       "Formatting and section checks",
       "Weak bullets flagged with the reason",
-      "Runs as its own agent over A2A"
+      "A separate result from your fit score"
     ],
-    stat: ["A2A", "independent reviewer"],
+    stat: ["2", "separate scores"],
     example: "Weak bullet: no result shown. Say what changed.",
     to: "/dashboard/resume-match"
+  },
+  {
+    id: "cover-letter",
+    icon: "bi-envelope-paper",
+    title: "Cover Letter Writer",
+    short: "A letter for each job, from your real work.",
+    description:
+      "Paste a job description or its link and get a cover letter built on the experience and projects that match it. It never claims a skill you don't have, and you can edit every line before you send it.",
+    features: [
+      "Short, medium or long letters",
+      "Built on your matching experience, with where each was done",
+      "Shows the required skills your portfolio doesn't cover",
+      "Edit on the page, copy the text or save a PDF"
+    ],
+    stat: ["3", "letter lengths"],
+    example: "Write a short letter for this Data Engineer role",
+    to: "/dashboard/cover-letter"
+  },
+  {
+    id: "job-tracker",
+    icon: "bi-kanban",
+    title: "Job Tracker",
+    short: "Every application, from saved to offer.",
+    description:
+      "Keep each job you apply to on a board by stage, with its description, pay and interview dates. Paste a posting's link to fill in the details, and see upcoming interviews first.",
+    features: [
+      "A board by stage, from saved to offer",
+      "Job details filled in from a posting's link",
+      "Upcoming interviews sorted by date",
+      "A cover letter for any job in one click"
+    ],
+    stat: ["1", "board for every application"],
+    example: "Interview with Acme on Friday at 10am",
+    to: "/dashboard/applications"
   },
   {
     id: "assistant",
@@ -92,33 +126,16 @@ export const SERVICES = [
     title: "AI Portfolio Assistant",
     short: "Update and question your portfolio in chat.",
     description:
-      "A supervisor sends each message to the right agent: data entry adds and edits entries, design changes how things look, and Q&A answers from your own portfolio with sources. Every change can be undone.",
+      "Tell it what to add or change in plain words, ask it to restyle your portfolio, or ask questions about your own career. It shows where each answer came from, and every change can be undone.",
     features: [
       "Asks for missing details and waits for your confirmation",
       "Answers with the entries it used as sources",
       "Asks which one when a request could mean several entries",
       "One-click undo for each message's changes"
     ],
-    stat: ["109/109", "evaluation cases pass"],
-    example: "Which projects used LangGraph?",
+    stat: ["1", "click to undo"],
+    example: "Which projects used Python?",
     to: "/dashboard"
-  },
-  {
-    id: "agents",
-    icon: "bi-cpu",
-    title: "MCP & A2A Agent Tools",
-    short: "Your portfolio, ready for any AI assistant.",
-    description:
-      "The same tools the built-in agents use are open over the Model Context Protocol, so assistants such as Claude Desktop can read your portfolio and build resumes. The ATS Reviewer and Portfolio Designer speak Agent2Agent.",
-    features: [
-      "MCP tools for portfolio data, job keywords and match scoring",
-      "Build a resume from an outside AI assistant",
-      "A2A agents with public agent cards",
-      "AI reads the text; scoring stays rule-based"
-    ],
-    stat: ["MCP", "+ A2A protocols"],
-    example: "find_job_keywords → evaluate_job_match → build_resume",
-    to: "/services#agents"
   },
   {
     id: "security",
@@ -126,10 +143,10 @@ export const SERVICES = [
     title: "Account & Privacy",
     short: "Your data stays yours.",
     description:
-      "Each account has its own database. See where you're signed in and what changed, sign out other sessions, and keep your activity history behind your password.",
+      "Each account has its own database. See where you're signed in and what changed, sign out other sessions, and keep your most private pages behind your password and a 4-digit PIN.",
     features: [
       "A separate database for every account",
-      "Activity log locked behind your password",
+      "Private pages locked with your password and a PIN",
       "Active sessions you can sign out remotely",
       "Storage usage at a glance"
     ],

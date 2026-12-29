@@ -121,9 +121,9 @@ function BrandColumn() {
         </span>
       </Link>
       <p className="uuv-footer-about-text">
-        A multi-agent AI career platform. Record your career once, then turn it
-        into portfolio websites, tailored resumes and evidence-backed job
-        matches, with AI agents that help but never make up facts.
+        Record your career once, then turn it into portfolio websites,
+        tailored resumes, cover letters and honest job matches. The AI
+        helps you write, but never makes up facts.
       </p>
       <ul className="uuv-footer-stats">
         {STATS.map(([value, label]) => (
