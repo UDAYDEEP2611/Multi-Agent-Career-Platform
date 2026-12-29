@@ -35,8 +35,11 @@ async function encryptUserData(userId) {
 
       // Each top-level field that holds encrypted values, written whole
       const $set = Object.fromEntries(Object.keys(tree).filter((key) => doc[key] !== undefined).map((key) => [key, doc[key]]));
-      await db.collection(collection).updateOne({ _id: doc._id }, { $set });
-      changed++;
+      // Only if nobody saved it meanwhile (the app keeps updatedAt current);
+      // a record skipped now is done on the next run
+      const filter = doc.updatedAt ? { _id: doc._id, updatedAt: doc.updatedAt } : { _id: doc._id };
+      const { modifiedCount } = await db.collection(collection).updateOne(filter, { $set });
+      if (modifiedCount) changed++;
     }
     if (changed) counts[model] = changed;
   }

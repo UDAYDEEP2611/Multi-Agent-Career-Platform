@@ -219,4 +219,13 @@ test("npm run encrypt-data encrypts data saved before encryption, and skips what
   assert.equal((await runAsUser(userId, () => IntentEvent.findOne({}).lean())).text, "an old plain message");
 
   assert.deepEqual(await encryptUserData(userId), {}, "a second run changes nothing");
+
+  // It leaves updatedAt alone: that's how it tells a record the app saved
+  // meanwhile, which it then skips until the next run
+  const before = (await raw("profiles"))[0].updatedAt;
+  await db.collection("profiles").updateOne({}, { $set: { "contact.county": "Collin County" } });
+  assert.equal((await encryptUserData(userId)).Profile, 1);
+  const [after] = await raw("profiles");
+  assert.ok(isEncrypted(after.contact.county));
+  assert.equal(after.updatedAt.getTime(), before.getTime());
 });

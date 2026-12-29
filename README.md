@@ -393,6 +393,7 @@ Add these to `server/.env` as needed:
 | `FILE_STORAGE` | `gridfs` keeps uploaded files in MongoDB instead of on disk | `disk` |
 | `AI_PROXY_URL`, `AI_PROXY_KEY` | Use the AI proxy for the language and embedding models when Ollama isn't running | Not set |
 | `DATA_ENCRYPTION_KEY` | The master key that private data is encrypted with: 32 bytes as 64 hex characters or base64 (`openssl rand -hex 32`). Required in production; keep a copy, because the data can't be read without it. Without it, development uses a built-in development key and says so | Required in production |
+| `ENCRYPT_ON_START` | Set to `false` to stop the server from running `npm run encrypt-data`'s step in the background after each start | `true` |
 | `DATA_ENCRYPTION_OLD_KEYS` | Earlier master keys, comma-separated, still accepted for reading after a key change, until `npm run encrypt-data` has rewritten everything | Not set |
 | `COOKIE_SECURE` | Set to `false` to run in production mode over plain http, such as Docker on localhost | Secure in production |
 
@@ -405,7 +406,7 @@ Run these from `server/`:
 | `npm test` | Runs the server tests |
 | `npm run seed:skills` | Loads the skill catalog |
 | `npm run make-admin` | Gives an account admin access |
-| `npm run encrypt-data` | Encrypts private data saved before encryption was turned on, and rewrites data made with an old key after `DATA_ENCRYPTION_KEY` changes. Safe to run again |
+| `npm run encrypt-data` | Encrypts private data saved before encryption was turned on, and rewrites data made with an old key after `DATA_ENCRYPTION_KEY` changes. Safe to run again; the server also does this in the background after each start |
 | `npm run mcp` | Starts the MCP server over stdio; set `PORTFOLIO_USER` to your username or email |
 | `npm run agent:reviewer` | Runs the ATS Reviewer agent by itself |
 | `npm run train:models` | Rebuilds the datasets and retrains the chat models (needs Python with scikit-learn, SciPy, and NLTK) |
@@ -453,7 +454,7 @@ claude mcp add --transport http ultraunityverse https://your-host/mcp --header "
 
 1. In [MongoDB Atlas](https://www.mongodb.com/cloud/atlas), create a free cluster and a database user. Under Network Access, allow `0.0.0.0/0`, because Render's free plan has no fixed IP address. Copy the connection string and add a database name to it, such as `/uuv`.
 2. In [Render](https://render.com), choose **New > Blueprint** and connect this repository.
-3. When asked, paste the connection string as `MONGODB_URI`, and fill in the email settings (`SMTP_USER`, `SMTP_PASS` as a Gmail App Password, `MAIL_FROM`, `CONTACT_EMAIL`). Render makes `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` itself; copy `DATA_ENCRYPTION_KEY` from the service's Environment page and keep it safe, because the private data can't be read without it. If the database already has data from before encryption, run `npm run encrypt-data` once from the service's Shell.
+3. When asked, paste the connection string as `MONGODB_URI`, and fill in the email settings (`SMTP_USER`, `SMTP_PASS` as a Gmail App Password, `MAIL_FROM`, `CONTACT_EMAIL`). Render makes `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` itself; copy `DATA_ENCRYPTION_KEY` from the service's Environment page and keep it safe, because the private data can't be read without it. Data saved before encryption is encrypted by the server itself in the background after it starts (no Shell needed).
 4. For the language model, make a key with `openssl rand -hex 32`. From `ai-proxy/`, run `npx wrangler secret put SERVER_KEY` and paste it, then `npm run deploy`. Paste the same key as `AI_PROXY_KEY` in Render. The server then uses the proxy for the model and embeddings, with a rate limit per signed-in user.
 5. Deploy. To link the demo to it, build the demo with `VITE_FULL_APP_URL` set to the Render address (in the `build:pages` script) and publish it again.
 

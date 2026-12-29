@@ -54,6 +54,20 @@ async function startServer() {
       console.log("-----------------------------------");
     });
 
+    // Private data saved before encryption (or with an old key) is
+    // encrypted in the background; set ENCRYPT_ON_START=false to skip.
+    // Same as npm run encrypt-data, for hosts without a shell.
+    if (process.env.ENCRYPT_ON_START !== "false") {
+      setTimeout(() => {
+        const { encryptAllUserData } = require("./services/security/encryptExisting");
+        encryptAllUserData()
+          .then((totals) => {
+            if (Object.keys(totals).length) console.log(`Encrypted older private data: ${JSON.stringify(totals)}`);
+          })
+          .catch((error) => console.error("Encrypting older private data failed:", error.message));
+      }, 5000).unref();
+    }
+
     // The ATS Reviewer agent runs on its own port and is reached over A2A,
     // like any separate agent; run it alone with npm run agent:reviewer
     if (process.env.START_A2A_REVIEWER !== "false") {
