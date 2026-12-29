@@ -342,11 +342,21 @@ export default function JobTracker() {
                 }}
               >
                 <header className="jt-column-head">
-                  <span className="jt-column-icon" aria-hidden="true"><i className={`bi ${column.icon}`} /></span>
-                  <div className="jt-column-title">
-                    <h2 className="h6 mb-0">{column.label}</h2>
-                    <span className="jt-column-hint">{column.hint}</span>
-                  </div>
+                  {(() => {
+                    const title = (
+                      <>
+                        <span className="jt-column-icon" aria-hidden="true"><i className={`bi ${column.icon}`} /></span>
+                        <div className="jt-column-title">
+                          <h2 className="h6 mb-0">{column.label}{!stage && <i className="bi bi-chevron-right jt-column-go" aria-hidden="true" />}</h2>
+                          <span className="jt-column-hint">{column.hint}</span>
+                        </div>
+                      </>
+                    );
+                    // On the board, the header opens the stage's own page
+                    return stage ? <div className="jt-column-link">{title}</div> : (
+                      <Link to={stagePath(column.id, search)} className="jt-column-link" title={`Every job in ${column.label}`}>{title}</Link>
+                    );
+                  })()}
                   <span className="jt-count">{cards.length}</span>
                   <button type="button" className="jt-add" disabled={full} onClick={() => setModal({ prefill: { status: column.id } })} aria-label={`Add a job to ${column.label}`}>
                     <i className="bi bi-plus-lg" />

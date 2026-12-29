@@ -122,6 +122,33 @@
   box-shadow: 0 4px 10px color-mix(in srgb, var(--jt-accent) 35%, transparent);
 }
 
+/* Icon and title: on the board, a link to the stage's own page */
+.jt-column-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.jt-column-link:hover h2,
+a.jt-column-link:focus-visible h2 {
+  color: var(--jt-accent);
+}
+
+.jt-column-go {
+  margin-left: 4px;
+  font-size: 0.75em;
+  opacity: 0.5;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+a.jt-column-link:hover .jt-column-go {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
 .jt-column-title {
   display: flex;
   flex-direction: column;
