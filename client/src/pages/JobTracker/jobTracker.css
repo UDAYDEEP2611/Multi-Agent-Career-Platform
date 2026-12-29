@@ -1,7 +1,6 @@
-/* Job Tracker. Every stage stays in view: five columns side by side when
-   there's room, three then two on a row on tablets, one under another on
-   phones. Sized by the board's own width (a container query), so the
-   sidebar being there or not is taken into account. */
+/* Job Tracker. Every stage stays in view, in a wrapping grid sized by the
+   board's own width (a container query), so the sidebar being there or not
+   is taken into account. */
 
 .jt-page {
   container-type: inline-size;
@@ -58,95 +57,187 @@
   font-size: 1.1rem;
 }
 
-/* The board */
+/* The board: a wrapping grid of stages. Three on a row, the last two
+   stretching to fill theirs; two on a row on tablets; one on phones. A
+   stage's cards flow into a grid of their own, so a wide stage shows them
+   side by side. */
 .jt-board {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
+  --jt-gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jt-gap);
+  align-items: stretch;
 }
 
 .jt-column {
   --jt-accent: var(--bs-secondary);
+  --jt-tint: color-mix(in srgb, var(--jt-accent) 10%, transparent);
+  flex: 1 1 calc((100% - 2 * var(--jt-gap)) / 3);
   min-width: 0;
-  background: var(--bs-tertiary-bg);
-  border: 1px solid var(--bs-border-color);
-  border-top: 3px solid var(--jt-accent);
-  border-radius: 10px;
-  min-height: 200px;
   display: flex;
   flex-direction: column;
-  transition: background-color 0.15s, border-color 0.15s;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 
-.jt-saved { --jt-accent: var(--bs-secondary); }
-.jt-applied { --jt-accent: var(--bs-primary); }
-.jt-interview { --jt-accent: var(--bs-info); }
-.jt-offer { --jt-accent: var(--bs-success); }
-.jt-rejected { --jt-accent: var(--bs-danger); }
+.jt-saved { --jt-accent: #64748b; }
+.jt-applied { --jt-accent: #3b82f6; }
+.jt-interview { --jt-accent: #8b5cf6; }
+.jt-offer { --jt-accent: #10b981; }
+.jt-rejected { --jt-accent: #ef4444; }
 
 .jt-over {
-  background: var(--bs-primary-bg-subtle);
-  border-color: var(--bs-primary);
+  border-color: var(--jt-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jt-accent) 25%, transparent);
+}
+
+.jt-over .jt-cards {
+  background: var(--jt-tint);
 }
 
 .jt-column-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--jt-accent) 16%, transparent), transparent 75%);
   border-bottom: 1px solid var(--bs-border-color);
+}
+
+.jt-column-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--jt-accent);
+  color: #fff;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--jt-accent) 35%, transparent);
+}
+
+.jt-column-title {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.jt-column-head h2 {
-  min-width: 0;
+.jt-column-title h2 {
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.jt-column-head i {
+.jt-column-hint {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jt-count {
+  margin-left: auto;
+  min-width: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jt-accent) 16%, transparent);
   color: var(--jt-accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.jt-add {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px dashed color-mix(in srgb, var(--jt-accent) 60%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--jt-accent);
+  transition: background-color 0.15s;
+}
+
+.jt-add:hover:not(:disabled) {
+  background: var(--jt-tint);
+}
+
+.jt-add:disabled {
+  opacity: 0.4;
 }
 
 .jt-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
   flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  min-height: 120px;
+  background: var(--bs-tertiary-bg);
+  transition: background-color 0.15s;
 }
 
 .jt-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  padding: 18px 12px;
+  border: 1px dashed var(--bs-border-color);
+  border-radius: 10px;
   color: var(--bs-secondary-color);
   font-size: 0.85rem;
   text-align: center;
-  margin: 16px 0;
 }
 
 .jt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  padding: 12px 12px 10px 14px;
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
-  border-radius: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
   cursor: grab;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+/* The stage's color down the left edge */
+.jt-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--jt-accent);
 }
 
 .jt-card:hover {
-  border-color: var(--jt-accent);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--jt-accent) 55%, var(--bs-border-color));
+  box-shadow: 0 8px 20px rgb(15 23 42 / 0.1);
 }
 
 .jt-dragging {
   opacity: 0.5;
+  transform: none;
 }
 
 .jt-card-open {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -156,18 +247,38 @@
   color: inherit;
 }
 
+.jt-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--jt-tint);
+  color: var(--jt-accent);
+  font-weight: 800;
+}
+
+.jt-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
 .jt-company {
   font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .jt-role {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   overflow-wrap: anywhere;
 }
 
 .jt-meta {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--bs-secondary-color);
   overflow-wrap: anywhere;
 }
@@ -177,7 +288,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .jt-tags .badge {
@@ -195,47 +307,41 @@
   width: 240px;
 }
 
-/* One stage in focus: its cards fill the width in a grid */
-.jt-board.jt-focused {
-  grid-template-columns: minmax(0, 1fr);
+/* One stage in focus: it takes the whole row */
+.jt-board.jt-focused .jt-column {
+  flex-basis: 100%;
 }
 
-.jt-focused .jt-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  align-items: start;
-}
-
-/* Tablets, or a narrow window with the sidebar: three stages on a row */
-@container (max-width: 879.98px) {
-  .jt-board:not(.jt-focused) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Tablets, or a narrow window with the sidebar: two on a row */
+@container (max-width: 899.98px) {
+  .jt-column {
+    flex-basis: calc((100% - var(--jt-gap)) / 2);
   }
 }
 
-/* Two on a row */
 @container (max-width: 619.98px) {
-  .jt-board:not(.jt-focused) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .jt-stages {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 /* Phones: one stage under another; an empty stage is just its header */
-@container (max-width: 459.98px) {
-  .jt-board:not(.jt-focused) {
-    grid-template-columns: minmax(0, 1fr);
+@container (max-width: 519.98px) {
+  .jt-board {
+    --jt-gap: 12px;
   }
 
   .jt-column {
+    flex-basis: 100%;
+  }
+
+  .jt-cards {
     min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .jt-empty {
-    margin: 4px 0;
+    padding: 8px;
   }
 
   .jt-stages {
@@ -243,7 +349,7 @@
     gap: 6px;
   }
 
-  /* Icon over count: the label is the column header below */
+  /* Icon over count: the label is the stage header below */
   .jt-stage {
     flex-direction: column;
     gap: 2px;

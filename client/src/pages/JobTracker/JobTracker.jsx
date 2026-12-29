@@ -217,14 +217,19 @@ export default function JobTracker() {
                 }}
               >
                 <header className="jt-column-head">
-                  <h2 className="h6 mb-0"><i className={`bi ${column.icon} me-2`} aria-hidden="true" />{column.label}</h2>
-                  <button type="button" className="btn btn-sm btn-link ms-auto p-0" disabled={full} onClick={() => setModal({ prefill: { status: column.id } })} aria-label={`Add a job to ${column.label}`}>
+                  <span className="jt-column-icon" aria-hidden="true"><i className={`bi ${column.icon}`} /></span>
+                  <div className="jt-column-title">
+                    <h2 className="h6 mb-0">{column.label}</h2>
+                    <span className="jt-column-hint">{column.hint}</span>
+                  </div>
+                  <span className="jt-count">{cards.length}</span>
+                  <button type="button" className="jt-add" disabled={full} onClick={() => setModal({ prefill: { status: column.id } })} aria-label={`Add a job to ${column.label}`}>
                     <i className="bi bi-plus-lg" />
                   </button>
                 </header>
 
                 <div className="jt-cards">
-                  {cards.length === 0 && <p className="jt-empty">{search ? "No matches" : column.hint}</p>}
+                  {cards.length === 0 && <p className="jt-empty">{search ? "No matches" : "Nothing here yet"}</p>}
                   {cards.map((item) => (
                     <article
                       key={item._id}
@@ -240,10 +245,13 @@ export default function JobTracker() {
                       }}
                     >
                       <button type="button" className="jt-card-open" onClick={() => setModal({ application: item })} aria-label={`Open ${item.role} at ${item.company}`}>
-                        <span className="jt-company">{item.company}</span>
-                        <span className="jt-role">{item.role}</span>
-                        {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
-                        {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
+                        <span className="jt-avatar" aria-hidden="true">{item.company.trim().charAt(0).toUpperCase()}</span>
+                        <span className="jt-card-text">
+                          <span className="jt-company">{item.company}</span>
+                          <span className="jt-role">{item.role}</span>
+                          {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
+                          {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
+                        </span>
                       </button>
                       <div className="jt-tags">
                         {item.check && typeof item.check.overall === "number" && (
