@@ -92,7 +92,9 @@ test("cards are added, validated, and dated as they move across the board", asyn
   const today = new Date().toISOString().slice(0, 10);
   const applied = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "applied" }).expect(200)).body.application;
   assert.equal(applied.appliedOn, today);
-  const interview = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "interview", interviewOn: "2027-01-15" }).expect(200)).body.application;
+  // Reaching Interview doesn't make up an interview date
+  assert.equal((await agentA.patch(`/api/applications/${saved._id}`).send({ status: "interview" }).expect(200)).body.application.interviewOn, null);
+  const interview = (await agentA.patch(`/api/applications/${saved._id}`).send({ interviewOn: "2027-01-15" }).expect(200)).body.application;
   assert.equal(interview.interviewOn, "2027-01-15");
   assert.equal(interview.appliedOn, today);
   const offer = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "offer" }).expect(200)).body.application;
@@ -187,4 +189,21 @@ test("a card keeps the job description and the resume file sent", async () => {
   const third = (await agentA.post(`/api/applications/${card._id}/resume-file`).attach("file", pdf, "v3.pdf").expect(200)).body.application;
   await agentA.delete(`/api/applications/${card._id}`).expect(200);
   assert.ok(!storedFileExists(third.file.key));
+});
+
+test("within a column, the soonest upcoming interview comes first", () => {
+  const { byNextInterview } = require("../services/sections/jobApplicationRules");
+  const card = (id, interviewOn, movedAt) => ({ id, interviewOn, statusChangedAt: movedAt });
+  const cards = [
+    card("moved-last", null, "2026-12-20T00:00:00Z"),
+    card("in-a-week", "2027-01-04", "2026-12-01T00:00:00Z"),
+    card("passed", "2026-12-20", "2026-12-25T00:00:00Z"),
+    card("today", "2026-12-28", "2026-11-01T00:00:00Z"),
+    card("tomorrow", "2026-12-29", "2026-11-02T00:00:00Z")
+  ];
+  const order = (today) => [...cards].sort(byNextInterview(today)).map((item) => item.id);
+
+  assert.deepEqual(order("2026-12-28"), ["today", "tomorrow", "in-a-week", "passed", "moved-last"]);
+  // A day later, today's interview has passed and drops back by when it moved
+  assert.deepEqual(order("2026-12-29"), ["tomorrow", "in-a-week", "passed", "moved-last", "today"]);
 });

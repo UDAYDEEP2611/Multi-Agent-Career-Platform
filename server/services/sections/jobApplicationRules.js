@@ -14,8 +14,12 @@ const STATUSES = ["saved", "applied", "interview", "offer", "rejected"];
 const MAX_APPLICATIONS = 200;
 const LIMITS = { company: 120, role: 150, location: 120, notes: 2000, jobDescription: 20000, resumeName: 80 };
 
-// The date each column stands for, filled in the first time a card gets there
-const STATUS_DATES = { applied: "appliedOn", interview: "interviewOn", offer: "decidedOn", rejected: "decidedOn" };
+// The date a column stands for, filled in with today the first time a card
+// gets there. Not the interview: reaching that stage doesn't mean one is
+// booked, and the board orders by it, so that date is only ever set by hand.
+// The board sends the user's own date for these (a server's "today" is UTC,
+// a day ahead in a US evening); this is the fallback.
+const STATUS_DATES = { applied: "appliedOn", offer: "decidedOn", rejected: "decidedOn" };
 const DATE_FIELDS = ["appliedOn", "interviewOn", "decidedOn"];
 
 // The pay offered, in US dollars: a yearly salary range and an hourly rate
@@ -137,7 +141,19 @@ const checkFrom = (log) => ({
   checkedAt: log.createdAt
 });
 
-// Within a column, the card moved there last comes first
+// The card moved to its column last comes first
 const byLatestMove = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
 
-module.exports = { STATUSES, MAX_APPLICATIONS, LIMITS, PAY, validateApplication, checkFrom, byLatestMove, today };
+// Within a column, jobs with an interview coming up (today or later) come
+// first, the soonest at the top; the rest, the card moved there last first.
+// Mirrored by the board (client/src/pages/JobTracker/trackerOptions.js).
+const byNextInterview = (todayText = today()) => (a, b) => {
+  const aNext = a.interviewOn && a.interviewOn >= todayText ? a.interviewOn : null;
+  const bNext = b.interviewOn && b.interviewOn >= todayText ? b.interviewOn : null;
+  if (aNext && bNext && aNext !== bNext) return aNext < bNext ? -1 : 1;
+  if (aNext && !bNext) return -1;
+  if (bNext && !aNext) return 1;
+  return byLatestMove(a, b);
+};
+
+module.exports = { STATUSES, MAX_APPLICATIONS, LIMITS, PAY, validateApplication, checkFrom, byLatestMove, byNextInterview, today };

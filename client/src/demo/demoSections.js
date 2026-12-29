@@ -1,7 +1,7 @@
 import { MAX_COURSES, newestCourseFirst, validateCourse } from "../../../server/services/sections/courseRules";
 import { MAX_LANGUAGES, PROFICIENCIES, byProficiency, normalizeLanguageName, validateLanguage } from "../../../server/services/sections/languageRules";
 import { MAX_TEST_SCORES, newestTestFirst, validateTestScore } from "../../../server/services/sections/testScoreRules";
-import { MAX_APPLICATIONS, STATUSES, byLatestMove, checkFrom, validateApplication } from "../../../server/services/sections/jobApplicationRules";
+import { MAX_APPLICATIONS, STATUSES, byNextInterview, checkFrom, validateApplication } from "../../../server/services/sections/jobApplicationRules";
 import { newId } from "./demoStore";
 
 // The Job Tracker's checks, with the demo's own Log Book for Resume Check scores
@@ -59,7 +59,7 @@ SECTIONS.applications = {
   plural: "applications",
   max: MAX_APPLICATIONS,
   validate: validateCard,
-  order: (a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || byLatestMove(a, b),
+  order: (a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || byNextInterview()(a, b),
   extra: () => ({ statuses: STATUSES }),
   fresh: { check: null }
 };

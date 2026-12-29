@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row } from "react-b
 
 import CharCount from "../Common/CharCount";
 import { RESUME_DESIGNS } from "../Resumes/resumeDesigns";
-import { COLUMNS, MAX_RESUME_FILE_BYTES, PAY_LIMITS, RESUME_FILE_TYPES, TRACKER_LIMITS, scoreVariant } from "./trackerOptions";
+import { COLUMNS, MAX_RESUME_FILE_BYTES, PAY_LIMITS, RESUME_FILE_TYPES, STAGE_DATES, TRACKER_LIMITS, localToday, scoreVariant } from "./trackerOptions";
 
 const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "", jobDescription: "", salaryMin: "", salaryMax: "", rateMin: "", rateMax: "" };
 const PAY_FIELDS = ["salaryMin", "salaryMax", "rateMin", "rateMax"];
@@ -102,6 +102,9 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
     // Only a change of Resume Check is sent: the kept copy stays otherwise
     const before = application?.check?.logId || "";
     if (form.matchLogId !== before) payload.matchLogId = form.matchLogId || null;
+    // Reaching a stage dates it today, here (not the server's UTC day)
+    const dateField = STAGE_DATES[payload.status];
+    if (dateField && !payload[dateField] && payload.status !== application?.status) payload[dateField] = localToday();
     try {
       await onSave(payload, newFile ? { upload: newFile } : removeFile ? { remove: true } : null);
       onHide();
@@ -204,7 +207,7 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
               </Form.Group>
             </Col>
           </Row>
-          <Form.Text className="d-block mb-3 mt-n2">Moving a card to a stage fills in that stage's date with today, if it's empty.</Form.Text>
+          <Form.Text className="d-block mb-3 mt-n2">Moving a card to Applied, Offer or Rejected fills in that date with today, if it's empty. Set the interview date yourself: jobs are ordered by the soonest interview.</Form.Text>
 
           <Row className="g-3 mb-3">
             <Col md={6}>

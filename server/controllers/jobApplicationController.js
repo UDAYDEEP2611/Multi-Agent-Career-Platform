@@ -4,7 +4,7 @@ const ResumeMatchLog = require("../models/ResumeMatchLog");
 const { deleteFile } = require("../storage/fileStorage");
 const { createFileHandlers } = require("./experienceFileController");
 const {
-  STATUSES, MAX_APPLICATIONS, validateApplication, checkFrom, byLatestMove
+  STATUSES, MAX_APPLICATIONS, validateApplication, checkFrom, byNextInterview
 } = require("../services/sections/jobApplicationRules");
 
 // The Job Tracker (dashboard/applications): job applications on a board
@@ -46,7 +46,11 @@ async function checkFor(userId, matchLogId) {
   return { check: checkFrom(log) };
 }
 
-const sorted = (applications) => [...applications].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || byLatestMove(a, b));
+// By column, then the soonest interview first (services/sections/jobApplicationRules.js)
+const sorted = (applications) => {
+  const withinColumn = byNextInterview();
+  return [...applications].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || withinColumn(a, b));
+};
 
 // GET /api/applications
 exports.getApplications = async (req, res) => {

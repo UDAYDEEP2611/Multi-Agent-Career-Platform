@@ -58,3 +58,39 @@ export const payText = (item) => [
   range(item.salaryMin, item.salaryMax, shortDollars) && `${range(item.salaryMin, item.salaryMax, shortDollars)}/yr`,
   range(item.rateMin, item.rateMax, (value) => dollars(value, 2)) && `${range(item.rateMin, item.rateMax, (value) => dollars(value, 2))}/hr`
 ].filter(Boolean);
+
+// Today in this browser's time zone, as YYYY-MM-DD
+export const localToday = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+const latestMoveFirst = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
+
+// Within a stage: an interview coming up (today or later) first, the soonest
+// at the top; then the card moved there last. Mirrors byNextInterview in
+// server/services/sections/jobApplicationRules.js
+export const byNextInterview = (today) => (a, b) => {
+  const aNext = a.interviewOn && a.interviewOn >= today ? a.interviewOn : null;
+  const bNext = b.interviewOn && b.interviewOn >= today ? b.interviewOn : null;
+  if (aNext && bNext && aNext !== bNext) return aNext < bNext ? -1 : 1;
+  if (aNext && !bNext) return -1;
+  if (bNext && !aNext) return 1;
+  return latestMoveFirst(a, b);
+};
+
+const dayNumber = (text) => {
+  const [year, month, day] = text.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / 86400000;
+};
+
+// An upcoming interview, said the short way: { text, soon } or null.
+// "Today", "Tomorrow", "in 3 days" for the week ahead, then the date
+export const interviewWhen = (item, today) => {
+  if (!item.interviewOn || item.interviewOn < today) return null;
+  const days = dayNumber(item.interviewOn) - dayNumber(today);
+  const text = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 7 ? `in ${days} days` : dayText(item.interviewOn).replace(/, \d{4}$/, "");
+  return { text, soon: days <= 1, days };
+};
+
+// The date a stage stands for, filled in with today (this browser's) the
+// first time a card gets there. The interview date is only set by hand.
+export const STAGE_DATES = { applied: "appliedOn", offer: "decidedOn", rejected: "decidedOn" };

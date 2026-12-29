@@ -5,10 +5,8 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { createApplication, deleteApplication, deleteResumeFile, getApplications, getResumeFile, updateApplication, uploadResumeFile } from "../../api/jobApplicationApi";
 import { listMatchLogs } from "../../api/resumeApi";
 import ApplicationModal from "./ApplicationModal";
-import { COLUMNS, cardDate, payText, scoreVariant } from "./trackerOptions";
+import { COLUMNS, STAGE_DATES, byNextInterview, cardDate, dayText, interviewWhen, localToday, payText, scoreVariant } from "./trackerOptions";
 import "./jobTracker.css";
-
-const latestMoveFirst = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
 
 // Jobs shown in each stage on the board; the rest are on the stage's own page
 const PREVIEW = 3;
@@ -42,6 +40,13 @@ export default function JobTracker() {
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [dragging, setDragging] = useState("");
   const [over, setOver] = useState("");
+  // Today, kept current: "Tomorrow" becomes "Today", and passed interviews
+  // drop out of the order, without a reload
+  const [today, setToday] = useState(localToday);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(localToday()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -118,9 +123,13 @@ export default function JobTracker() {
   const move = async (item, status) => {
     if (!item || item.status === status) return;
     const before = item;
-    replace({ ...item, status, statusChangedAt: new Date().toISOString() });
+    // The stage's date, if it has none yet, is today here
+    const changes = { status };
+    const dateField = STAGE_DATES[status];
+    if (dateField && !item[dateField]) changes[dateField] = localToday();
+    replace({ ...item, ...changes, statusChangedAt: new Date().toISOString() });
     try {
-      const { data } = await updateApplication(item._id, { status });
+      const { data } = await updateApplication(item._id, changes);
       replace(data.application);
     } catch (err) {
       replace(before);
@@ -181,6 +190,16 @@ export default function JobTracker() {
     </Badge>
   );
 
+  // When an upcoming interview is
+  const interviewChip = (item) => {
+    const when = interviewWhen(item, today);
+    return when && (
+      <span className={`jt-when${when.soon ? " jt-soon" : ""}`} title={`Interview ${dayText(item.interviewOn)}`}>
+        <i className="bi bi-calendar-event me-1" aria-hidden="true" />{when.text}
+      </span>
+    );
+  };
+
   const avatar = (item) => <span className="jt-avatar" aria-hidden="true">{item.company.trim().charAt(0).toUpperCase()}</span>;
 
   // On the board: one line per job
@@ -193,6 +212,7 @@ export default function JobTracker() {
           <span className="jt-row-role">{item.role}</span>
         </span>
       </button>
+      {interviewChip(item)}
       {scoreBadge(item)}
       {moveMenu(item)}
     </article>
@@ -208,6 +228,7 @@ export default function JobTracker() {
           <span className="jt-role">{item.role}</span>
           {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
           {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
+          {interviewWhen(item, today) && <span className="jt-meta-chip">{interviewChip(item)}</span>}
           {payText(item).length > 0 && <span className="jt-pay"><i className="bi bi-cash-coin me-1" aria-hidden="true" />{payText(item).join(" · ")}</span>}
         </span>
       </button>
@@ -299,7 +320,7 @@ export default function JobTracker() {
         </nav>
         <div className={`jt-board${stage ? " jt-focused" : ""}`} role="list" aria-label={stage ? `${stage.label} jobs` : "Job application board"}>
           {(stage ? [stage] : COLUMNS).map((column) => {
-            const cards = shown.filter((item) => item.status === column.id).sort(latestMoveFirst);
+            const cards = shown.filter((item) => item.status === column.id).sort(byNextInterview(today));
             const hidden = stage ? 0 : Math.max(0, cards.length - PREVIEW);
             return (
               <section
