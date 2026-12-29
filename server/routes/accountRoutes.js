@@ -7,6 +7,7 @@ const {
   requireUnlocked,
   getLock,
   unlock,
+  changePin,
   lock,
   getActivity,
   getSessions,
@@ -14,7 +15,7 @@ const {
   getStorage
 } = require("../controllers/accountController");
 
-// Password guesses on the lock screen are limited per user
+// Password and PIN guesses on the lock screen are limited per user
 const unlockLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -29,6 +30,7 @@ router.use(requireAuth);
 
 router.get("/lock", getLock);
 router.post("/unlock", unlockLimiter, unlock);
+router.post("/pin", unlockLimiter, changePin);
 router.post("/lock", lock);
 
 // Everything below needs the log to be unlocked

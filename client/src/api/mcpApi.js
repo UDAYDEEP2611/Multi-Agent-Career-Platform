@@ -1,10 +1,11 @@
 import axios from "axios";
 import { API_URL } from "../staticSite";
+import { watchLocked } from "../pages/Security/lockEvents";
 
-const api = axios.create({
+const api = watchLocked(axios.create({
   baseURL: `${API_URL}/api/mcp`,
   withCredentials: true
-});
+}));
 
 // The MCP server, its tools and the user's tokens
 export const getMcpAccess = () => api.get("/");

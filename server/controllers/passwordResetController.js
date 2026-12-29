@@ -82,12 +82,13 @@ const resetPassword = async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
+    // Proving the email this way also clears the PIN, for a forgotten one.
     // Matching on the token and clearing every link in one update means a
     // link can only be used once, even by two requests at the same moment
     const user = await User.findOneAndUpdate(
       { ...liveLink(token), isDisabled: { $ne: true } },
       {
-        $set: { passwordHash, passwordChangedAt: new Date(), resetPasswordTokens: [] },
+        $set: { passwordHash, passwordChangedAt: new Date(), resetPasswordTokens: [], pinHash: null, pinFailures: 0, pinLockedUntil: null },
         $addToSet: { authProviders: "local" }
       },
       { returnDocument: "after" }

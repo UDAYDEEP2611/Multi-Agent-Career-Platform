@@ -1,10 +1,11 @@
 import axios from "axios";
 import { API_URL } from "../staticSite";
+import { watchLocked } from "../pages/Security/lockEvents";
 
-const api = axios.create({
+const api = watchLocked(axios.create({
   baseURL: `${API_URL}/api/memory`,
   withCredentials: true
-});
+}));
 
 // The agents' memory: { facts, episodes, limits }
 export const getMemory = () => api.get("/");

@@ -173,7 +173,7 @@ test("a Google-only account opens its activity log with Google, and can add a pa
   assert.equal(status.hasPassword, false);
   assert.equal(status.hasGoogle, true);
 
-  const unlock = (credential) => agent.post("/api/account/unlock").send({ credential });
+  const unlock = (credential) => agent.post("/api/account/unlock").send({ credential, newPin: "4826" });
   const now = Math.floor(Date.now() / 1000);
   await unlock(token({ sub: "g-other", email: "other@gmail.com" })).expect(401);
   await unlock(token({ ...claims, iat: now - 3600 })).expect(401);

@@ -3,8 +3,7 @@ import { actionFor, labelFrom, sectionFromPath } from "../../../server/utils/act
 // The Activity Log in the demo: the server's /api/account routes
 // (controllers/accountController.js) on the data in this browser. Changes
 // are worded by the server's own rules (server/utils/activityText.js).
-// A demo account's data is the visitor's own browser's, so the log is open:
-// there's no password to confirm.
+// Locked behind the password and PIN like the server's (demoLock.js).
 
 const MAX_ENTRIES = 300;
 // What a browser lets one site keep in localStorage, roughly
@@ -64,10 +63,7 @@ function storageOf(store) {
 // { status, body } for /api/account/..., or null
 export function accountReply(store, method, path, search) {
   const route = path.replace(/^\/api\/account/, "");
-  const lock = () => ok({ ...store["/api/account/lock"], unlocked: true, unlockedUntil: null, unlockMinutes: 10 });
-
-  if (route === "/lock") return lock();
-  if (route === "/unlock" && method === "post") return ok({ unlocked: true, unlockedUntil: null });
+  // The lock itself is demoLock.js's
 
   if (route === "/activity" && method === "get") {
     const params = new URLSearchParams(search);

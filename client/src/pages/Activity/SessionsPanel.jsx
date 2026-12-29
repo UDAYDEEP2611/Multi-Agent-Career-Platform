@@ -8,7 +8,7 @@ const when = (value) =>
   value ? new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
 // Where this account is signed in right now
-export default function SessionsPanel({ onLocked }) {
+export default function SessionsPanel() {
   const [sessions, setSessions] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -17,12 +17,11 @@ export default function SessionsPanel({ onLocked }) {
   const load = () =>
     getMySessions()
       .then(({ data }) => setSessions(data.sessions || []))
-      .catch((err) => (err.response?.status === 423 ? onLocked() : setError("Unable to load sessions")));
+      .catch((err) => (err.response?.status === 423 ? undefined : setError("Unable to load sessions")));
 
   useEffect(() => {
     load();
     // Loads once when the tab opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const signOutOthers = async () => {
@@ -33,7 +32,7 @@ export default function SessionsPanel({ onLocked }) {
       setNotice(`${data.ended} other session(s) signed out.`);
       await load();
     } catch (err) {
-      if (err.response?.status === 423) onLocked();
+      if (err.response?.status === 423) return;
       else setError("Unable to sign out other sessions");
     } finally {
       setBusy(false);

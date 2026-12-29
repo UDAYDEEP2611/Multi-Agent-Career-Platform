@@ -1,0 +1,43 @@
+/* The locked pages: the PIN box and the bar shown while they're open */
+.uuv-pin-input {
+  max-width: 11rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.75em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.uuv-pin-input::placeholder {
+  letter-spacing: 0.5em;
+  opacity: 0.35;
+}
+
+.uuv-secure-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.uuv-secure-steps {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.8rem;
+}
+
+.uuv-secure-steps span {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.uuv-secure-steps span.done {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}

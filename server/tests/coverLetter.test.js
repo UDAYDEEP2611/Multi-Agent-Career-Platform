@@ -148,7 +148,7 @@ test("POST /api/cover-letter writes a letter from the signed-in user's portfolio
   assert.match(body.letter.paragraphs.join(" "), /2 TB of events a day/);
 
   // Writing a letter isn't a change to the portfolio
-  await agent.post("/api/account/unlock").send({ password }).expect(200);
+  await agent.post("/api/account/unlock").send({ password, newPin: "4826" }).expect(200);
   const activity = (await agent.get("/api/account/activity").expect(200)).body;
   const entries = JSON.stringify(activity);
   assert.doesNotMatch(entries, /cover-letter|cover letter/i);

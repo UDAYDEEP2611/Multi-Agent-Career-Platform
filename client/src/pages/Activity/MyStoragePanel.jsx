@@ -19,7 +19,7 @@ const tableName = (name) =>
   TABLE_NAMES[name] || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, " ");
 
 // Space this user's own database takes against their fixed limit
-export default function MyStoragePanel({ onLocked }) {
+export default function MyStoragePanel() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -30,14 +30,14 @@ export default function MyStoragePanel({ onLocked }) {
       .then(({ data: response }) => active && setData(response))
       .catch((err) => {
         if (!active) return;
-        if (err.response?.status === 423) onLocked();
+        if (err.response?.status === 423) return;
         else setError("Unable to load storage");
       });
 
     return () => {
       active = false;
     };
-  }, [onLocked]);
+  }, []);
 
   if (!data) {
     return error ? <Alert variant="danger">{error}</Alert> : <div className="text-center py-3"><Spinner animation="border" size="sm" /></div>;

@@ -33,6 +33,8 @@ export const startDemo = (id) => {
 const loadFiles = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoApplicationFiles") : null);
 // The Activity Log: changes, sign-ins, sessions and storage, in this browser
 const loadActivity = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoActivity") : null);
+// The locked pages' password-and-PIN lock. Written out so normal builds leave it out
+const loadLock = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoLock") : null);
 // Opening a demo account in a tab counts as signing in to it, once
 const SIGNED_IN_KEY = (account) => `uuv-demo-signed-in-${account}`;
 function firstVisitThisTab(account) {
@@ -131,8 +133,8 @@ export async function demoAdapter(config) {
   const method = (config.method || "get").toLowerCase();
   // A copy, like a reply over the network: the page never shares the store's objects
   const reply = (status, data) => ({ data: structuredClone(data), status, statusText: "", headers: {}, config });
-  const refuse = (status, message) => {
-    throw new AxiosError(message, "ERR_BAD_REQUEST", config, null, reply(status, { success: false, message }));
+  const refuse = (status, message, extra = {}) => {
+    throw new AxiosError(message, "ERR_BAD_REQUEST", config, null, reply(status, { success: false, message, ...extra }));
   };
 
   // The Contact Us form and the newsletter sign-up work without an account
@@ -183,7 +185,19 @@ export async function demoAdapter(config) {
     saveStore(account);
   }
 
-  // The Activity Log, its lock, sessions and storage
+  // The locked pages: the lock itself, then nothing behind it until it's open
+  const locks = await loadLock();
+  if (locks) {
+    const answer = await locks.lockReply(store, account, method, path, parseBody(config.data));
+    if (answer) {
+      saveStore(account);
+      if (answer.status >= 400) refuse(answer.status, answer.body.message, answer.body.needsPin ? { needsPin: true } : {});
+      return reply(answer.status, answer.body);
+    }
+    if (locks.guarded(path) && !locks.isOpen(account)) refuse(423, locks.LOCKED_MESSAGE, { locked: true });
+  }
+
+  // The Activity Log, sessions and storage
   if (path.startsWith("/api/account/")) {
     const answer = activity?.accountReply(store, method, path, address.search);
     if (answer) {

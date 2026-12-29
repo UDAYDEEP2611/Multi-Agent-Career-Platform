@@ -1,10 +1,11 @@
 import axios from "axios";
 import { API_URL } from "../staticSite";
+import { watchLocked } from "../pages/Security/lockEvents";
 
-const api = axios.create({
+const api = watchLocked(axios.create({
   baseURL: `${API_URL}/api/knowledge`,
   withCredentials: true
-});
+}));
 
 // The documents the agents answer from: { documents, limits }
 export const listKnowledge = () => api.get("/");

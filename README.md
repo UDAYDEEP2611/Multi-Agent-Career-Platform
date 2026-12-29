@@ -169,6 +169,8 @@ The portfolio tools that the agents use are also a Model Context Protocol server
 
 Session-based login, Google sign-in, password reset by email (the latest 3 links work for an hour; using one ends them all), activity logs shown as a terminal (one line per change or sign-in, with level tags, grep-style filtering and copy; the demo keeps its own in the browser), light and dark themes, and an admin console for users, sessions, databases, storage, system status, MCP status, and audit logs.
 
+**Locked pages:** Agent Memory, Knowledge Docs, MCP Access and the Activity Log (with its sessions and storage panels) open only after two steps: your password (or Google sign-in again, for Google accounts), then a 4-digit PIN you choose the first time. They then stay open for 10 minutes, with a countdown, **Lock now** and **Change PIN**; the sidebar marks them with a lock. The server enforces it, not only the page: their API routes answer 423 while locked (`requireUnlocked` in `server/controllers/accountController.js`). The PIN is hashed with bcrypt; it can't be one digit repeated or a run like 1234. Five wrong PINs lock it for 15 minutes, and wrong tries are also limited to 5 per 15 minutes. Forgot the PIN? Resetting your password by email clears it, and you choose a new one at the next unlock. Unlocks, wrong PINs and PIN changes appear in the Activity Log. Guest accounts have nothing to protect, so their pages are open. MCP clients connecting with a token aren't affected. In the demo, sample accounts ask only for the PIN (they have no password), accounts made in the browser ask for both, and the unlock lasts for the tab.
+
 **Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 
 ## Screenshots
@@ -489,6 +491,7 @@ docs/images/   README screenshots
 - Each user's portfolio is stored in that user's own database.
 - Passwords are hashed with bcrypt, and sessions are stored in MongoDB.
 - Uploaded files are only served through endpoints that require login.
+- Agent memory, knowledge documents, MCP access and the activity log need the password and a 4-digit PIN again, every 10 minutes.
 - Sensitive routes, such as password reset and starting a guest account, are rate limited.
 - Guest accounts are deleted with their whole database when their time is up or they sign out. The server also checks for expired guests every 15 minutes.
 - Secrets stay in `server/.env`, which isn't committed to the repo.
@@ -499,7 +502,7 @@ docs/images/   README screenshots
 
 - **Live demo:** [udaydeep2611.github.io/Multi-Agent-Career-Platform](https://udaydeep2611.github.io/Multi-Agent-Career-Platform/), with real AI through Workers AI.
 - **Full app:** runs locally and is ready to host on Render and MongoDB Atlas; see [Host it online](#host-it-online).
-- **Tests:** 403 server tests pass, and the agents pass all 109 cases of the evaluation set.
+- **Tests:** 459 server tests pass, and the agents pass all 109 cases of the evaluation set.
 
 ## Author
 

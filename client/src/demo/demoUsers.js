@@ -100,6 +100,15 @@ export async function setBrowserPassword(account, password) {
   return saveBrowserUsers(users);
 }
 
+// The browser account's password is right (the locked pages ask for it)
+export async function checkBrowserPassword(account, password) {
+  const user = browserUsers().find((item) => item.id === account);
+  return Boolean(user && typeof password === "string" && password && (await hashPassword(password, user.salt)) === user.passwordHash);
+}
+
+// A salted PBKDF2 hash, as passwords are kept (the locked pages' PIN too)
+export const hashSecret = hashPassword;
+
 // Deletes a browser account and its data from this browser
 export function removeBrowserAccount(account) {
   saveBrowserUsers(browserUsers().filter((user) => user.id !== account));

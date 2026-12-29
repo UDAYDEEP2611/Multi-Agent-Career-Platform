@@ -104,6 +104,8 @@ before(async () => {
   await require("../scripts/makeAdmin").setAdmin("mcp_admin");
   owner = request.agent(app);
   await owner.post("/api/auth/login").send({ identifier: "mcp_owner", password }).expect(200);
+  // MCP Access is a locked page: the password and a new PIN open it
+  await owner.post("/api/account/unlock").send({ password, newPin: "4826" }).expect(200);
   adminAgent = request.agent(app);
   await adminAgent.post("/api/auth/login").send({ identifier: "mcp_admin", password }).expect(200);
   // Something to search for

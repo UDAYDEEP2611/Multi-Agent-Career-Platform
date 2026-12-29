@@ -36,6 +36,13 @@ const userSchema = new mongoose.Schema(
       sparse: true
     },
 
+    // The 4-digit PIN that, with the password, opens the locked pages
+    // (services/auth/pinRules.js); bcrypt-hashed. Wrong PINs in a row are
+    // counted, and the PIN is refused until pinLockedUntil after too many.
+    pinHash: { type: String, default: null, select: false },
+    pinFailures: { type: Number, default: 0, select: false },
+    pinLockedUntil: { type: Date, default: null, select: false },
+
     authProviders: {
       type: [String],
       enum: ["local", "google"],

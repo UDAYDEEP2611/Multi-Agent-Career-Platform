@@ -63,6 +63,7 @@ import AdminSystem from "./pages/Admin/AdminSystem";
 import AdminAudit from "./pages/Admin/AdminAudit";
 import AdminMcp from "./pages/Admin/AdminMcp";
 import McpAccess from "./pages/Mcp/McpAccess";
+import SecureGate from "./pages/Security/SecureGate";
 
 import DemoBanner from "./demo/DemoBanner";
 import DemoLogin from "./demo/DemoLogin";
@@ -162,10 +163,11 @@ export default function App() {
               <Route path="applications/:stage" element={<JobTracker />} />
               <Route path="publications" element={<Publications />} />
               <Route path="patents" element={<Patents />} />
-              <Route path="activity" element={<ActivityLog />} />
-              <Route path="memory" element={<Memory />} />
-              <Route path="knowledge" element={<Knowledge />} />
-              <Route path="mcp" element={<McpAccess />} />
+              {/* Locked pages: the password and PIN open them (pages/Security) */}
+              <Route path="activity" element={<SecureGate title="Your activity log" description="It shows your changes, sign-ins, sessions and storage."><ActivityLog /></SecureGate>} />
+              <Route path="memory" element={<SecureGate title="Agent Memory" description="It holds what the assistant remembers about you and your past chats."><Memory /></SecureGate>} />
+              <Route path="knowledge" element={<SecureGate title="Knowledge Docs" description="It holds the documents you've uploaded."><Knowledge /></SecureGate>} />
+              <Route path="mcp" element={<SecureGate title="MCP Access" description="Its tokens let other apps read or change your portfolio."><McpAccess /></SecureGate>} />
               <Route path="change-password" element={<ChangePassword />} />
               <Route path="resume" element={<Resume />} />
               <Route path="resume-match" element={<ResumeMatch />} />

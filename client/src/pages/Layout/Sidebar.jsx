@@ -34,9 +34,9 @@ const extraItems = [
 
 // What the agents keep and use, and who can reach them
 const agentItems = [
-  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory" },
-  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs" },
-  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access" }
+  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory", locked: true },
+  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs", locked: true },
+  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access", locked: true }
 ];
 
 const adminItems = [
@@ -83,12 +83,15 @@ function useActiveInView(compact) {
 
 const linkClass = ({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`;
 
-const links = (items) => (
+// Guests have nothing to protect, so their locked pages show no lock
+const links = (items, showLocks = true) => (
   <nav className="nav flex-column gap-1">
     {items.map((item) => (
       <NavLink key={item.path} to={item.path} end={item.end} className={linkClass}>
         <i className={`bi ${item.icon}`}></i>
         <span>{item.label}</span>
+        {/* Opened with the password and PIN (pages/Security) */}
+        {item.locked && showLocks && <i className="bi bi-lock-fill ms-auto small opacity-50" title="Opens with your password and PIN" aria-label="Locked: opens with your password and PIN"></i>}
       </NavLink>
     ))}
   </nav>
@@ -177,10 +180,10 @@ export default function Sidebar() {
       </div>
 
       <div className="sidebar-heading sidebar-heading-account">AI AGENTS</div>
-      {links(agentItems)}
+      {links(agentItems, !user?.isGuest)}
 
       <div className="sidebar-heading sidebar-heading-account">ACCOUNT</div>
-      {links([{ path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log" }])}
+      {links([{ path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log", locked: true }], !user?.isGuest)}
     </aside>
   );
 }

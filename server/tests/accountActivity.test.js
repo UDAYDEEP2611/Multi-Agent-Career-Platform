@@ -41,7 +41,7 @@ after(async () => {
   if (mongoServer) await mongoServer.stop();
 });
 
-test("the activity log is locked until the password is entered", async () => {
+test("the activity log is locked until the password and PIN are entered", async () => {
   const locked = await agent.get("/api/account/activity").expect(423);
   assert.equal(locked.body.locked, true);
   assert.equal((await agent.get("/api/account/lock").expect(200)).body.unlocked, false);
@@ -49,7 +49,9 @@ test("the activity log is locked until the password is entered", async () => {
   await agent.post("/api/account/unlock").send({ password: "wrong-password!!" }).expect(401);
   await agent.post("/api/account/unlock").send({ password: "" }).expect(400);
 
-  const unlocked = await agent.post("/api/account/unlock").send({ password }).expect(200);
+  // No PIN yet: the first unlock creates it
+  assert.equal((await agent.post("/api/account/unlock").send({ password }).expect(428)).body.needsPin, true);
+  const unlocked = await agent.post("/api/account/unlock").send({ password, newPin: "4826" }).expect(200);
   assert.equal(unlocked.body.unlocked, true);
   await agent.get("/api/account/activity").expect(200);
 
@@ -71,7 +73,7 @@ test("creates, updates and deletes are recorded with readable names", async () =
   await agent.post("/api/interests").send({}).expect(400);
   await agent.post("/api/skills/check").send({ name: "Go" }).expect(200);
 
-  await agent.post("/api/account/unlock").send({ password }).expect(200);
+  await agent.post("/api/account/unlock").send({ password, pin: "4826" }).expect(200);
 
   // Entries are written just after each response; wait for all four
   let entries = [];
@@ -124,7 +126,7 @@ test("users see and end their own other sessions, and their storage", async () =
 
 test("logs are private, and unlock guesses are rate limited", async () => {
   const { agent: other } = await registerAndSignIn("other_owner");
-  await other.post("/api/account/unlock").send({ password }).expect(200);
+  await other.post("/api/account/unlock").send({ password, newPin: "4826" }).expect(200);
 
   const { entries } = (await other.get("/api/account/activity").expect(200)).body;
   assert.ok(entries.every((entry) => !entry.label.includes("Data Engineer")));
@@ -132,5 +134,5 @@ test("logs are private, and unlock guesses are rate limited", async () => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await other.post("/api/account/unlock").send({ password: "nope-nope-nope" }).expect(401);
   }
-  await other.post("/api/account/unlock").send({ password }).expect(429);
+  await other.post("/api/account/unlock").send({ password, pin: "4826" }).expect(429);
 });

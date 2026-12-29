@@ -103,6 +103,8 @@ before(async () => {
   }).expect(201);
   agent = request.agent(app);
   await agent.post("/api/auth/login").send({ identifier: "memory_owner", password }).expect(200);
+  // Agent Memory is a locked page: the password and a new PIN open it
+  await agent.post("/api/account/unlock").send({ password, newPin: "4826" }).expect(200);
 });
 
 after(async () => {
