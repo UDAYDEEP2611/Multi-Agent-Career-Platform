@@ -8,6 +8,7 @@ import VolunteeringHeader from "./VolunteeringHeader";
 import { VOLUNTEERING_LIMITS } from "./volunteeringOptions";
 import EducationProjectMediaSection from "../Education/EducationProjectMediaSection";
 import useRememberedSections from "../Layout/useRememberedSections";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 export default function VolunteeringDetails() {
   const { volunteeringId } = useParams();
@@ -17,6 +18,7 @@ export default function VolunteeringDetails() {
   );
 
   const [item, setItem] = useState(null);
+  useCrumbName(item?.organization || item?.role);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);

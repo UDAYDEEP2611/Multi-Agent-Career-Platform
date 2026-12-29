@@ -1,20 +1,79 @@
-/* Job Tracker board: five columns side by side; scrolls sideways on small screens */
+/* Job Tracker. Every stage stays in view: five columns side by side when
+   there's room, three then two on a row on tablets, one under another on
+   phones. Sized by the board's own width (a container query), so the
+   sidebar being there or not is taken into account. */
+
+.jt-page {
+  container-type: inline-size;
+}
+
+/* Stage chips: the count in each stage, and a way to focus on one */
+.jt-stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.jt-stage {
+  --jt-accent: var(--bs-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--bs-border-color);
+  border-left: 4px solid var(--jt-accent);
+  border-radius: 8px;
+  background: var(--bs-body-bg);
+  color: inherit;
+  text-align: left;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.jt-stage:hover {
+  border-color: var(--jt-accent);
+}
+
+.jt-stage[aria-pressed="true"] {
+  background: var(--bs-tertiary-bg);
+  border-color: var(--jt-accent);
+  box-shadow: inset 0 0 0 1px var(--jt-accent);
+}
+
+.jt-stage i {
+  color: var(--jt-accent);
+}
+
+.jt-stage-label {
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jt-stage-count {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* The board */
 .jt-board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 8px;
   align-items: start;
 }
 
 .jt-column {
   --jt-accent: var(--bs-secondary);
+  min-width: 0;
   background: var(--bs-tertiary-bg);
   border: 1px solid var(--bs-border-color);
   border-top: 3px solid var(--jt-accent);
   border-radius: 10px;
-  min-height: 240px;
+  min-height: 200px;
   display: flex;
   flex-direction: column;
   transition: background-color 0.15s, border-color 0.15s;
@@ -37,6 +96,14 @@
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--bs-border-color);
+  min-width: 0;
+}
+
+.jt-column-head h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jt-column-head i {
@@ -59,6 +126,7 @@
 }
 
 .jt-card {
+  min-width: 0;
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
   border-radius: 8px;
@@ -80,6 +148,7 @@
   flex-direction: column;
   gap: 2px;
   width: 100%;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -100,6 +169,7 @@
 .jt-meta {
   font-size: 0.78rem;
   color: var(--bs-secondary-color);
+  overflow-wrap: anywhere;
 }
 
 .jt-tags {
@@ -119,4 +189,86 @@
 
 .jt-move::after {
   display: none;
+}
+
+.jt-search {
+  width: 240px;
+}
+
+/* One stage in focus: its cards fill the width in a grid */
+.jt-board.jt-focused {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.jt-focused .jt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+}
+
+/* Tablets, or a narrow window with the sidebar: three stages on a row */
+@container (max-width: 879.98px) {
+  .jt-board:not(.jt-focused) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Two on a row */
+@container (max-width: 619.98px) {
+  .jt-board:not(.jt-focused) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jt-stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Phones: one stage under another; an empty stage is just its header */
+@container (max-width: 459.98px) {
+  .jt-board:not(.jt-focused) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jt-column {
+    min-height: 0;
+  }
+
+  .jt-empty {
+    margin: 4px 0;
+  }
+
+  .jt-stages {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  /* Icon over count: the label is the column header below */
+  .jt-stage {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    border-left-width: 1px;
+    border-top: 3px solid var(--jt-accent);
+    text-align: center;
+  }
+
+  .jt-stage-label {
+    display: none;
+  }
+
+  .jt-stage-count {
+    margin-left: 0;
+    font-size: 1rem;
+  }
+
+  .jt-toolbar,
+  .jt-search {
+    width: 100%;
+  }
+
+  .jt-toolbar .jt-search {
+    flex: 1;
+    width: auto;
+  }
 }

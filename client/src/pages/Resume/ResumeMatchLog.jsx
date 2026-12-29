@@ -6,12 +6,14 @@ import MatchResults from "./MatchResults";
 import MatchQuickLook from "./MatchQuickLook";
 import ResumeFilePreview from "./ResumeFilePreview";
 import "./resume.css";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 // One Log Book entry on its own page: the resume, the job and every result
 export default function ResumeMatchLog() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [log, setLog] = useState(null);
+  useCrumbName([log?.jobTitle, log?.company].filter(Boolean).join(" at ") || log?.fileName);
   const [error, setError] = useState("");
   const [view, setView] = useState(null);
   const [showJob, setShowJob] = useState(false);

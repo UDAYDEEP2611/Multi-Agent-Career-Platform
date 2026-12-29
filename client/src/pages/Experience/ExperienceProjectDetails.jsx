@@ -45,6 +45,7 @@ import {
 } from "../../api/experienceProjectMediaApi";
 import useRememberedSections from "../Layout/useRememberedSections";
 import SkillAssociationSection from "../Skills/SkillAssociationSection";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 
 const shortMonths = [
@@ -63,6 +64,7 @@ export default function ExperienceProjectDetails() {
   );
 
   const [project, setProject] = useState(null);
+  useCrumbName(project?.title);
   const [tasks, setTasks] = useState([]);
 
   const [loading, setLoading] = useState(true);

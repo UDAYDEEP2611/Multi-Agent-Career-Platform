@@ -14,6 +14,7 @@ import EducationProjectContributorsSection from "../Education/EducationProjectCo
 import EducationProjectMediaSection from "../Education/EducationProjectMediaSection";
 import SkillAssociationSection from "../Skills/SkillAssociationSection";
 import useRememberedSections from "../Layout/useRememberedSections";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 // Tasks, Contributors and Media reuse the Education project panels:
 // educationId={null} points them at /api/projects/:projectId/...
@@ -25,6 +26,7 @@ export default function ProjectDetails() {
   );
 
   const [project, setProject] = useState(null);
+  useCrumbName(project?.title);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);

@@ -15,6 +15,7 @@ import EducationProjectSkillsSection from "./EducationProjectSkillsSection";
 import EducationProjectMediaSection from "./EducationProjectMediaSection";
 import useRememberedSections from "../Layout/useRememberedSections";
 import SkillAssociationSection from "../Skills/SkillAssociationSection";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 const shortMonths = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -32,6 +33,7 @@ export default function EducationProjectDetails() {
   );
 
   const [project, setProject] = useState(null);
+  useCrumbName(project?.title);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

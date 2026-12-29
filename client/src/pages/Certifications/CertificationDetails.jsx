@@ -9,6 +9,7 @@ import { CERTIFICATION_LIMITS } from "./certificationOptions";
 import EducationProjectMediaSection from "../Education/EducationProjectMediaSection";
 import SkillAssociationSection from "../Skills/SkillAssociationSection";
 import useRememberedSections from "../Layout/useRememberedSections";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 export default function CertificationDetails() {
   const { certificationId } = useParams();
@@ -19,6 +20,7 @@ export default function CertificationDetails() {
   );
 
   const [certification, setCertification] = useState(null);
+  useCrumbName(certification?.name);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState(location.state?.warning || "");

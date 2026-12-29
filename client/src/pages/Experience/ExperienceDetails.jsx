@@ -80,6 +80,7 @@ import SkillAssociationSection from "../Skills/SkillAssociationSection";
 import LimitedAddBar from "../Common/LimitedAddBar";
 import { MAX_ITEMS } from "../../limits";
 import VisibilityToggles from "../Common/VisibilityToggles";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 const shortMonths = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -95,6 +96,7 @@ export default function ExperienceDetails() {
   const navigate = useNavigate();
 
   const [experience, setExperience] = useState(null);
+  useCrumbName(experience?.organization || experience?.jobTitle);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

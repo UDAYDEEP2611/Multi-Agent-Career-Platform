@@ -9,6 +9,7 @@ import useContextLabels from "./useContextLabels";
 import { ACHIEVEMENT_LIMITS } from "./achievementOptions";
 import EducationProjectMediaSection from "../Education/EducationProjectMediaSection";
 import useRememberedSections from "../Layout/useRememberedSections";
+import { useCrumbName } from "../Layout/breadcrumbNames";
 
 export default function AchievementDetails() {
   const { achievementId } = useParams();
@@ -19,6 +20,7 @@ export default function AchievementDetails() {
   );
 
   const [item, setItem] = useState(null);
+  useCrumbName(item?.title);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);

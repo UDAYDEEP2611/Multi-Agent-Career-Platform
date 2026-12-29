@@ -460,6 +460,56 @@ body {
   background: #f8fafc;
 }
 
+/* Breadcrumbs above each dashboard page (pages/Layout/Breadcrumbs.jsx).
+   One line: long names are shortened, and only the last step wraps */
+.uuv-breadcrumbs {
+  margin: -16px 0 16px;
+  font-size: 0.85rem;
+}
+
+.uuv-breadcrumbs .breadcrumb {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.uuv-breadcrumbs .breadcrumb-item {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+
+.uuv-breadcrumbs .breadcrumb-item:first-child {
+  flex-shrink: 0;
+}
+
+.uuv-breadcrumbs a {
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+}
+
+.uuv-breadcrumbs a:hover {
+  color: var(--bs-primary);
+  text-decoration: underline;
+}
+
+.uuv-breadcrumbs .breadcrumb-item.active {
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+  .uuv-breadcrumbs {
+    margin-top: -8px;
+  }
+
+  .uuv-breadcrumbs .breadcrumb-item {
+    max-width: 140px;
+  }
+}
+
 .sidebar-more-slot {
   margin-top: 4px;
 }

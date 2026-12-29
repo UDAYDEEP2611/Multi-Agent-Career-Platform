@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import GuestBanner from "./GuestBanner";
+import Breadcrumbs from "./Breadcrumbs";
+import { CrumbNamesContext } from "./breadcrumbNames";
 import { useCurrentUser } from "./currentUserContext";
 import ChatWidget from "../Chat/ChatWidget";
 import DraftBuffer from "../Chat/DraftBuffer";
@@ -13,6 +15,11 @@ export default function DashboardLayout() {
   // Bumped when a buffered entry is added, so the section page reloads
   const [refresh, setRefresh] = useState(0);
   const section = sectionForPath(pathname);
+  // Detail pages' names for the breadcrumbs, by path
+  const [crumbNames, setCrumbNames] = useState({});
+  const setCrumbName = useCallback((path, name) => {
+    setCrumbNames((previous) => (previous[path] === name ? previous : { ...previous, [path]: name }));
+  }, []);
 
   // Admin accounts have no portfolio: every other page (except changing
   // their password) leads to the console
@@ -29,9 +36,12 @@ export default function DashboardLayout() {
       <Sidebar />
 
       <main className="dashboard-content">
-        {user?.isGuest && <GuestBanner user={user} />}
-        {section && <DraftBuffer key={section} section={section} onAdded={() => setRefresh((n) => n + 1)} />}
-        <Outlet key={refresh} />
+        <CrumbNamesContext.Provider value={setCrumbName}>
+          <Breadcrumbs names={crumbNames} isAdmin={user?.role === "admin"} />
+          {user?.isGuest && <GuestBanner user={user} />}
+          {section && <DraftBuffer key={section} section={section} onAdded={() => setRefresh((n) => n + 1)} />}
+          <Outlet key={refresh} />
+        </CrumbNamesContext.Provider>
       </main>
 
       {user?.role !== "admin" && <ChatWidget />}

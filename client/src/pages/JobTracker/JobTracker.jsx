@@ -11,7 +11,8 @@ import "./jobTracker.css";
 const latestMoveFirst = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
 
 // Job Tracker: every job application on a board, from Saved to Offer or
-// Rejected. Drag a card to another column, or use its Move menu.
+// Rejected. Drag a card to another column, or use its Move menu. Every stage
+// stays in view at any width (jobTracker.css); the stage chips focus on one.
 export default function JobTracker() {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -21,6 +22,8 @@ export default function JobTracker() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  // A stage to show on its own, or "" for the whole board
+  const [focus, setFocus] = useState("");
   // { application } or { prefill }. "Track this job" from a Resume Check
   // opens a new card filled in from it
   const [modal, setModal] = useState(() => {
@@ -136,8 +139,8 @@ export default function JobTracker() {
   const active = counts.applied + counts.interview;
 
   return (
-    <div className="container-fluid">
-      <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+    <div className="container-fluid px-0 jt-page">
+      <div className="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
         <div>
           <h1 className="fw-bold mb-1">Job Tracker</h1>
           <p className="text-secondary mb-0">
@@ -146,15 +149,15 @@ export default function JobTracker() {
               : "Track every job you apply for, from saved to offer."}
           </p>
         </div>
-        <div className="d-flex gap-2 flex-wrap">
+        <div className="d-flex gap-2 jt-toolbar">
           <Form.Control
             type="search"
             size="sm"
+            className="jt-search"
             placeholder="Search company, title, notes"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Search applications"
-            style={{ width: 240 }}
           />
           <Button onClick={() => setModal({ prefill: {} })} disabled={full}>
             <i className="bi bi-plus-lg me-2" />Add Job
@@ -168,8 +171,31 @@ export default function JobTracker() {
       {loading ? (
         <div className="text-center py-5"><Spinner animation="border" /></div>
       ) : (
-        <div className="jt-board" role="list" aria-label="Job application board">
-          {COLUMNS.map((column) => {
+        <>
+        <div className="jt-stages" role="group" aria-label="Stages">
+          {COLUMNS.map((column) => (
+            <button
+              key={column.id}
+              type="button"
+              className={`jt-stage jt-${column.id}`}
+              aria-pressed={focus === column.id}
+              onClick={() => setFocus((current) => (current === column.id ? "" : column.id))}
+              title={focus === column.id ? "Show every stage" : `Show only ${column.label}`}
+            >
+              <i className={`bi ${column.icon}`} aria-hidden="true" />
+              <span className="jt-stage-label">{column.label}</span>
+              <span className="jt-stage-count" aria-label={`${counts[column.id]} ${column.label}`}>{counts[column.id]}</span>
+            </button>
+          ))}
+        </div>
+        {focus && (
+          <p className="small text-secondary mb-2">
+            Showing {COLUMNS.find((column) => column.id === focus).label} only.{" "}
+            <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setFocus("")}>Show every stage</button>
+          </p>
+        )}
+        <div className={`jt-board${focus ? " jt-focused" : ""}`} role="list" aria-label="Job application board">
+          {COLUMNS.filter((column) => !focus || column.id === focus).map((column) => {
             const cards = shown.filter((item) => item.status === column.id).sort(latestMoveFirst);
             return (
               <section
@@ -192,7 +218,6 @@ export default function JobTracker() {
               >
                 <header className="jt-column-head">
                   <h2 className="h6 mb-0"><i className={`bi ${column.icon} me-2`} aria-hidden="true" />{column.label}</h2>
-                  <span className="badge rounded-pill text-bg-light border">{cards.length}</span>
                   <button type="button" className="btn btn-sm btn-link ms-auto p-0" disabled={full} onClick={() => setModal({ prefill: { status: column.id } })} aria-label={`Add a job to ${column.label}`}>
                     <i className="bi bi-plus-lg" />
                   </button>
@@ -266,6 +291,7 @@ export default function JobTracker() {
             );
           })}
         </div>
+        </>
       )}
 
       <ApplicationModal

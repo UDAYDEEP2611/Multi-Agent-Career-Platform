@@ -69,6 +69,8 @@ export default function Navbar() {
   const onPortfolios = location.pathname.startsWith("/dashboard/portfolios") || location.pathname.startsWith("/portfolio/");
   const onResumes = location.pathname.startsWith("/dashboard/resumes") || location.pathname.startsWith("/resume/");
   const servicesActive = onPortfolios || onResumes;
+  const onJobPilot = location.pathname.startsWith("/dashboard/resume-match");
+  const onTracker = location.pathname.startsWith("/dashboard/applications");
 
   return (
     <>
@@ -153,19 +155,26 @@ export default function Navbar() {
                   )}
 
                   {user.role !== "admin" && (
-                    <li className="nav-item">
-                      <NavLink to="/dashboard/resume-match" onClick={closeMenu} className="nav-link">
-                        <JobPilotIcon className="me-1" />JobPilot
-                      </NavLink>
-                    </li>
-                  )}
-
-                  {user.role !== "admin" && (
-                    <li className="nav-item">
-                      <NavLink to="/dashboard/applications" onClick={closeMenu} className="nav-link">
-                        <i className="bi bi-kanban me-1" aria-hidden="true"></i>Job Tracker
-                      </NavLink>
-                    </li>
+                    // Job Search: checking a resume against a job, then tracking the application
+                    <Dropdown as="li" className="nav-item">
+                      <Dropdown.Toggle
+                        as="button"
+                        type="button"
+                        className={`nav-link btn btn-link uuv-services-toggle${onJobPilot || onTracker ? " active" : ""}`}
+                      >
+                        <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Job Search
+                      </Dropdown.Toggle>
+                      <Dropdown.Menu className="shadow-sm uuv-services-menu">
+                        <Dropdown.Item as={Link} to="/dashboard/resume-match" onClick={closeMenu} active={onJobPilot}>
+                          <JobPilotIcon className="me-2" />JobPilot
+                          <small className="d-block text-secondary">Check your resume against a job</small>
+                        </Dropdown.Item>
+                        <Dropdown.Item as={Link} to="/dashboard/applications" onClick={closeMenu} active={onTracker}>
+                          <i className="bi bi-kanban me-2" aria-hidden="true"></i>Job Tracker
+                          <small className="d-block text-secondary">Every application, from saved to offer</small>
+                        </Dropdown.Item>
+                      </Dropdown.Menu>
+                    </Dropdown>
                   )}
 
                   {user.role !== "admin" && (
