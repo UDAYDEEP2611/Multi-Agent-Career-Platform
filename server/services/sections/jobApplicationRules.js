@@ -18,7 +18,15 @@ const LIMITS = { company: 120, role: 150, location: 120, notes: 2000, jobDescrip
 const STATUS_DATES = { applied: "appliedOn", interview: "interviewOn", offer: "decidedOn", rejected: "decidedOn" };
 const DATE_FIELDS = ["appliedOn", "interviewOn", "decidedOn"];
 
-const editableFields = ["company", "role", "jobUrl", "location", "status", "notes", "jobDescription", "resume", ...DATE_FIELDS];
+// The pay offered, in US dollars: a yearly salary range and an hourly rate
+// range, each end optional
+const PAY = {
+  salary: { fields: ["salaryMin", "salaryMax"], max: 10000000, decimals: 0, label: "Salary" },
+  rate: { fields: ["rateMin", "rateMax"], max: 10000, decimals: 2, label: "Hourly rate" }
+};
+const PAY_FIELDS = [...PAY.salary.fields, ...PAY.rate.fields];
+
+const editableFields = ["company", "role", "jobUrl", "location", "status", "notes", "jobDescription", "resume", ...DATE_FIELDS, ...PAY_FIELDS];
 
 const text = (value) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value);
 const isDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
@@ -82,6 +90,28 @@ function validateApplication(body, existing = null, now = new Date()) {
     resumeVersion = { designId, name };
   }
 
+  // Pay: a number (or a numeric string) from 0 up, or empty
+  const pay = {};
+  for (const { fields, max, decimals, label } of Object.values(PAY)) {
+    for (const field of fields) {
+      const raw = pick(field, null);
+      if (raw === null || raw === "") {
+        pay[field] = null;
+        continue;
+      }
+      const value = typeof raw === "string" ? Number(raw.replace(/[$,\s]/g, "")) : raw;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max) {
+        return { error: `${label} must be a number from 0 to ${max.toLocaleString("en-US")}` };
+      }
+      const factor = 10 ** decimals;
+      pay[field] = Math.round(value * factor) / factor;
+    }
+    const [low, high] = fields;
+    if (pay[low] !== null && pay[high] !== null && pay[low] > pay[high]) {
+      return { error: `${label}: the minimum can't be more than the maximum` };
+    }
+  }
+
   const dates = {};
   for (const field of DATE_FIELDS) {
     const value = pick(field, null);
@@ -92,7 +122,7 @@ function validateApplication(body, existing = null, now = new Date()) {
   const dateField = STATUS_DATES[status];
   if (dateField && !dates[dateField] && status !== existing?.status) dates[dateField] = today(now);
 
-  const data = { company, role, jobUrl, location, status, notes, jobDescription, resume: resumeVersion, ...dates };
+  const data = { company, role, jobUrl, location, status, notes, jobDescription, resume: resumeVersion, ...pay, ...dates };
   if (status !== existing?.status) data.statusChangedAt = now;
   return { data };
 }
@@ -110,4 +140,4 @@ const checkFrom = (log) => ({
 // Within a column, the card moved there last comes first
 const byLatestMove = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
 
-module.exports = { STATUSES, MAX_APPLICATIONS, LIMITS, validateApplication, checkFrom, byLatestMove, today };
+module.exports = { STATUSES, MAX_APPLICATIONS, LIMITS, PAY, validateApplication, checkFrom, byLatestMove, today };

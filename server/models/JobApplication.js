@@ -1,11 +1,12 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
-const { STATUSES, LIMITS } = require("../services/sections/jobApplicationRules");
+const { STATUSES, LIMITS, PAY } = require("../services/sections/jobApplicationRules");
 
 // The Job Tracker board: one card per job, moving from Saved to Applied,
 // Interview, then Offer or Rejected (services/sections/jobApplicationRules.js)
 
 const dateField = { type: String, match: /^\d{4}-\d{2}-\d{2}$/, default: null };
+const payField = (max) => ({ type: Number, min: 0, max, default: null });
 
 const jobApplicationSchema = new mongoose.Schema(
   {
@@ -27,6 +28,11 @@ const jobApplicationSchema = new mongoose.Schema(
     interviewOn: dateField,
     decidedOn: dateField,
     notes: { type: String, trim: true, maxlength: LIMITS.notes, default: "" },
+    // Pay offered, in US dollars: yearly salary and hourly rate ranges
+    salaryMin: payField(PAY.salary.max),
+    salaryMax: payField(PAY.salary.max),
+    rateMin: payField(PAY.rate.max),
+    rateMax: payField(PAY.rate.max),
     jobDescription: { type: String, trim: true, maxlength: LIMITS.jobDescription, default: "" },
     // The resume file sent (PDF or DOCX), in storage/fileStorage.js
     file: {

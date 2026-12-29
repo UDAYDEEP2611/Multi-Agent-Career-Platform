@@ -58,7 +58,7 @@ exports.getApplications = async (req, res) => {
   }
 };
 
-// POST /api/applications { company, role, jobUrl?, location?, status?, notes?, jobDescription?, resume?, matchLogId?, dates? }
+// POST /api/applications { company, role, jobUrl?, location?, status?, notes?, jobDescription?, salaryMin/Max?, rateMin/Max?, resume?, matchLogId?, dates? }
 exports.createApplication = async (req, res) => {
   try {
     const userId = req.session.userId;

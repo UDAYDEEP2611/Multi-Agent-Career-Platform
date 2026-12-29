@@ -78,6 +78,10 @@ test("cards are added, validated, and dated as they move across the board", asyn
     [{ company: "A", role: "B", notes: "x".repeat(2001) }, /2,000/],
     [{ company: "A", role: "B", jobDescription: "x".repeat(20001) }, /20,000/],
     [{ company: "A", role: "B", jobDescription: 42 }, /job description/],
+    [{ company: "A", role: "B", salaryMin: 150000, salaryMax: 120000 }, /Salary: the minimum/],
+    [{ company: "A", role: "B", rateMin: -5 }, /Hourly rate must be a number/],
+    [{ company: "A", role: "B", rateMax: "lots" }, /Hourly rate must be a number/],
+    [{ company: "A", role: "B", salaryMax: 20000000 }, /Salary must be a number from 0 to 10,000,000/],
     [{ company: "A", role: "B", userId: userB }, /Unsupported field: userId/]
   ];
   for (const [body, message] of invalid) {
@@ -93,6 +97,13 @@ test("cards are added, validated, and dated as they move across the board", asyn
   assert.equal(interview.appliedOn, today);
   const offer = (await agentA.patch(`/api/applications/${saved._id}`).send({ status: "offer" }).expect(200)).body.application;
   assert.equal(offer.decidedOn, today);
+
+  // Pay: numbers or "$120,000"-style text, rates to the cent; empty clears it
+  const paid = (await agentA.patch(`/api/applications/${saved._id}`).send({ salaryMin: "$120,000", salaryMax: 150000.4, rateMin: 60.256, rateMax: "75" }).expect(200)).body.application;
+  assert.deepEqual([paid.salaryMin, paid.salaryMax, paid.rateMin, paid.rateMax], [120000, 150000, 60.26, 75]);
+  assert.match((await agentA.patch(`/api/applications/${saved._id}`).send({ salaryMin: 160000 }).expect(400)).body.message, /minimum/, "checked against the kept maximum");
+  const cleared = (await agentA.patch(`/api/applications/${saved._id}`).send({ rateMin: "", rateMax: null }).expect(200)).body.application;
+  assert.deepEqual([cleared.salaryMin, cleared.rateMin, cleared.rateMax], [120000, null, null]);
 
   // The resume version sent
   const withResume = (await agentA.patch(`/api/applications/${saved._id}`).send({ resume: { designId: "navy", name: "Navy Pro" } }).expect(200)).body.application;

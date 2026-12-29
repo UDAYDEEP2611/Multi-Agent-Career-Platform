@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { createApplication, deleteApplication, deleteResumeFile, getApplications, getResumeFile, updateApplication, uploadResumeFile } from "../../api/jobApplicationApi";
 import { listMatchLogs } from "../../api/resumeApi";
 import ApplicationModal from "./ApplicationModal";
-import { COLUMNS, cardDate, scoreVariant } from "./trackerOptions";
+import { COLUMNS, cardDate, payText, scoreVariant } from "./trackerOptions";
 import "./jobTracker.css";
 
 const latestMoveFirst = (a, b) => new Date(b.statusChangedAt || b.createdAt) - new Date(a.statusChangedAt || a.createdAt);
@@ -251,6 +251,7 @@ export default function JobTracker() {
                           <span className="jt-role">{item.role}</span>
                           {item.location && <span className="jt-meta"><i className="bi bi-geo-alt me-1" aria-hidden="true" />{item.location}</span>}
                           {cardDate(item) && <span className="jt-meta"><i className="bi bi-calendar3 me-1" aria-hidden="true" />{cardDate(item)}</span>}
+                          {payText(item).length > 0 && <span className="jt-pay"><i className="bi bi-cash-coin me-1" aria-hidden="true" />{payText(item).join(" · ")}</span>}
                         </span>
                       </button>
                       <div className="jt-tags">

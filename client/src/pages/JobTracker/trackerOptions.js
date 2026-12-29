@@ -31,3 +31,30 @@ export const cardDate = (item) => {
 
 // Resume Check scores: green from 75, amber from 50
 export const scoreVariant = (score) => (score >= 75 ? "success" : score >= 50 ? "warning" : "danger");
+
+// Pay limits (server/services/sections/jobApplicationRules.js PAY)
+export const PAY_LIMITS = { salary: 10000000, rate: 10000 };
+
+// Whole dollars stay whole; cents show both digits ($90.50, not $90.5)
+const dollars = (value, decimals = 0) => {
+  const cents = decimals > 0 && !Number.isInteger(value);
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: cents ? decimals : 0, maximumFractionDigits: decimals })}`;
+};
+// $120,000 -> $120k; $1,250,000 -> $1.25M
+const shortDollars = (value) => {
+  if (value >= 1000000) return `$${+(value / 1000000).toFixed(2)}M`;
+  if (value >= 1000) return `$${+(value / 1000).toFixed(1)}k`;
+  return dollars(value);
+};
+const range = (low, high, format) => {
+  if (low != null && high != null) return low === high ? format(low) : `${format(low)}–${format(high)}`;
+  if (low != null) return `${format(low)}+`;
+  if (high != null) return `up to ${format(high)}`;
+  return "";
+};
+
+// "$120k–$150k/yr", "$60–$75/hr", or both, for a card
+export const payText = (item) => [
+  range(item.salaryMin, item.salaryMax, shortDollars) && `${range(item.salaryMin, item.salaryMax, shortDollars)}/yr`,
+  range(item.rateMin, item.rateMax, (value) => dollars(value, 2)) && `${range(item.rateMin, item.rateMax, (value) => dollars(value, 2))}/hr`
+].filter(Boolean);

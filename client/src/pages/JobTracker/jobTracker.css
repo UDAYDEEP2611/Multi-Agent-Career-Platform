@@ -283,6 +283,14 @@
   overflow-wrap: anywhere;
 }
 
+.jt-pay {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bs-success-text-emphasis);
+  overflow-wrap: anywhere;
+}
+
 .jt-tags {
   display: flex;
   align-items: center;

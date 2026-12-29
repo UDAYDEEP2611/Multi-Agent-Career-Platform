@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
-import { Alert, Badge, Button, Col, Form, Modal, Row } from "react-bootstrap";
+import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row } from "react-bootstrap";
 
 import CharCount from "../Common/CharCount";
 import { RESUME_DESIGNS } from "../Resumes/resumeDesigns";
-import { COLUMNS, MAX_RESUME_FILE_BYTES, RESUME_FILE_TYPES, TRACKER_LIMITS, scoreVariant } from "./trackerOptions";
+import { COLUMNS, MAX_RESUME_FILE_BYTES, PAY_LIMITS, RESUME_FILE_TYPES, TRACKER_LIMITS, scoreVariant } from "./trackerOptions";
 
-const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "", jobDescription: "" };
+const emptyForm = { company: "", role: "", jobUrl: "", location: "", status: "saved", appliedOn: "", interviewOn: "", decidedOn: "", resumeId: "", matchLogId: "", notes: "", jobDescription: "", salaryMin: "", salaryMax: "", rateMin: "", rateMax: "" };
+const PAY_FIELDS = ["salaryMin", "salaryMax", "rateMin", "rateMax"];
+const payValue = (text) => (String(text).trim() === "" ? null : Number(text));
 
 const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const isResumeFile = (file) => /\.(pdf|docx)$/i.test(file.name);
@@ -43,7 +45,8 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
       // The kept copy stays unless a different check is chosen
       matchLogId: application.check?.logId || "",
       notes: application.notes || "",
-      jobDescription: application.jobDescription || ""
+      jobDescription: application.jobDescription || "",
+      ...Object.fromEntries(PAY_FIELDS.map((field) => [field, application[field] ?? ""]))
     } : { ...emptyForm, ...prefill });
     setNewFile(null);
     setRemoveFile(false);
@@ -93,7 +96,8 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
       decidedOn: form.decidedOn || null,
       resume: design ? { designId: design.id, name: design.name } : null,
       notes: form.notes.trim(),
-      jobDescription: form.jobDescription.trim()
+      jobDescription: form.jobDescription.trim(),
+      ...Object.fromEntries(PAY_FIELDS.map((field) => [field, payValue(form[field])]))
     };
     // Only a change of Resume Check is sent: the kept copy stays otherwise
     const before = application?.check?.logId || "";
@@ -148,6 +152,29 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
               </Form.Group>
             </Col>
           </Row>
+
+          <fieldset className="mb-3">
+            <legend className="form-label fs-6 mb-2">Pay <span className="text-secondary fw-normal">(optional, US dollars)</span></legend>
+            <Row className="g-3">
+              {[
+                ["salaryMin", "Salary min", "Ex: 120000", "/yr", PAY_LIMITS.salary, 1000],
+                ["salaryMax", "Salary max", "Ex: 150000", "/yr", PAY_LIMITS.salary, 1000],
+                ["rateMin", "Rate min", "Ex: 60", "/hr", PAY_LIMITS.rate, 0.01],
+                ["rateMax", "Rate max", "Ex: 75", "/hr", PAY_LIMITS.rate, 0.01]
+              ].map(([name, label, placeholder, unit, max, step]) => (
+                <Col xs={6} md={3} key={name}>
+                  <Form.Group controlId={`application-${name}`}>
+                    <Form.Label className="small mb-1">{label}</Form.Label>
+                    <InputGroup size="sm">
+                      <InputGroup.Text>$</InputGroup.Text>
+                      <Form.Control type="number" inputMode="decimal" min={0} max={max} step={step} name={name} value={form[name]} onChange={change} placeholder={placeholder} />
+                      <InputGroup.Text>{unit}</InputGroup.Text>
+                    </InputGroup>
+                  </Form.Group>
+                </Col>
+              ))}
+            </Row>
+          </fieldset>
 
           <Row className="g-3 mb-3">
             <Col md={3}>
