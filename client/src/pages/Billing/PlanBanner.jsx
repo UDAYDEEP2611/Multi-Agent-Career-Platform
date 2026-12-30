@@ -21,7 +21,9 @@ export default function PlanBanner() {
       <span className="uuv-plan-banner-icon" aria-hidden="true"><i className={`bi ${pro ? "bi-gem" : "bi-stars"}`} /></span>
       <div className="flex-grow-1 min-w-0">
         <p className="fw-semibold mb-0">
-          {plan.subscription.name} plan{plan.subscription.isDemo ? <span className="badge text-bg-light border ms-2 fw-normal">Demo</span> : null}
+          {plan.subscription.name} plan
+          {plan.subscription.isDemo ? <span className="badge text-bg-light border ms-2 fw-normal">Demo</span> : null}
+          {plan.subscription.isCreator ? <span className="badge text-bg-light border ms-2 fw-normal">Creator</span> : null}
         </p>
         <p className="small text-body-secondary mb-0">
           {pro

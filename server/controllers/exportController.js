@@ -1,6 +1,5 @@
-const User = require("../models/User");
 const { mustWatermark, hasEntitlement, isPremiumTemplate } = require("../services/billing/plans");
-const { proRequired } = require("../services/billing/accountPlan");
+const { proRequired, subscriptionOf } = require("../services/billing/accountPlan");
 
 // The designs a page says it shows: the template sent, plus every
 // data-uuv-design="portfolio:aurora" marker in its HTML (the designs render
@@ -58,7 +57,7 @@ const exportPdf = async (req, res) => {
   if (request.error) return res.status(400).json({ success: false, message: request.error });
 
   try {
-    const user = await User.findById(req.session.userId).select("subscription").lean();
+    const user = { subscription: await subscriptionOf(req.session.userId) };
     // Premium designs export on Pro only
     if (usesPremiumDesign(req.body) && !hasEntitlement(user?.subscription, "premiumTemplates")) return proRequired(res, "premiumTemplates");
     const watermark = mustWatermark(user?.subscription, request.removeWatermark);

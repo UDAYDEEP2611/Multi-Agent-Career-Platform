@@ -99,16 +99,19 @@ const userSchema = new mongoose.Schema(
     },
 
     // The subscription plan (services/billing/plans.js). Every account starts
-    // on Free. Only the server changes it: the demo button
-    // (controllers/billingController.js) or, later, a payment provider's
-    // webhook, which would also fill in the provider's ids.
+    // on Free. Only the server changes it: the demo button, the creator's
+    // switch (controllers/billingController.js) or Stripe's signed webhook
+    // (services/billing/stripeBilling.js), which also fills in Stripe's ids.
     subscription: {
       plan: { type: String, enum: PLAN_IDS, default: DEFAULT_PLAN },
       source: { type: String, enum: SOURCES, default: "none" },
       status: { type: String, enum: STATUSES, default: "active" },
       startedAt: { type: Date, default: null },
       providerCustomerId: { type: String, default: null, select: false },
-      providerSubscriptionId: { type: String, default: null, select: false }
+      providerSubscriptionId: { type: String, default: null, select: false },
+      // A paid plan's current period, and whether it ends there (canceled)
+      currentPeriodEnd: { type: Date, default: null },
+      cancelAtPeriodEnd: { type: Boolean, default: false }
     },
 
     // Udovra requests today, against the plan's daily allowance

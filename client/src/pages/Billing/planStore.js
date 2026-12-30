@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { activateDemoPro, getBilling, returnToFreePlan } from "../../api/billingApi";
+import { activateDemoPro, getBilling, openBillingPortal, returnToFreePlan, setCreatorPlan, startCheckout } from "../../api/billingApi";
 import catalog from "../../../../server/services/billing/planCatalog.json";
 
 const DEFAULT_PLAN = catalog.defaultPlan;
@@ -23,6 +23,8 @@ let state = {
   sections: catalog.sections,
   features: catalog.features,
   billingMode: "demo",
+  // Whether paying through Stripe is on (BILLING_MODE=live with Stripe set up)
+  checkout: false,
   subscription: null,
   // Pro only: leave the mark off exports (the server checks the plan again)
   removeWatermark: readPreference()
@@ -35,12 +37,13 @@ const update = (changes) => {
   listeners.forEach((listener) => listener());
 };
 
-const fromReply = ({ plans, sections, features, billingMode, subscription, change }) => ({
+const fromReply = ({ plans, sections, features, billingMode, checkout, subscription, change }) => ({
   status: "ready",
   plans: plans || state.plans,
   sections: sections || state.sections,
   features: features || state.features,
   billingMode: billingMode || state.billingMode,
+  checkout: Boolean(checkout),
   subscription,
   // What the last plan change did: { extended, storage }
   lastChange: change || null
@@ -70,19 +73,38 @@ export function loadPlan({ force = false } = {}) {
 // After signing in or out
 export const refreshPlan = () => loadPlan({ force: true });
 
-export async function upgradeToPro() {
-  const { data } = await activateDemoPro();
+// The creator's account switches for free; everyone else pays through
+// Stripe when it's on, or uses the demo upgrade when it isn't
+export const isCreatorAccount = (current = state) => current.subscription?.creator === true;
+// Paying through Stripe: plan changes happen in the Customer Portal
+export const paysThroughStripe = (current = state) => current.subscription?.source === "stripe";
+
+const applied = ({ data }) => {
   update(fromReply(data));
   planChanged();
   return state;
+};
+
+// Leaves for a Stripe page. Resolves with { redirecting: true }.
+const goTo = (url) => {
+  window.location.assign(url);
+  return { ...state, redirecting: true };
+};
+
+export async function upgradeToPro() {
+  if (isCreatorAccount()) return applied(await setCreatorPlan("pro"));
+  if (state.checkout) return goTo((await startCheckout()).data.url);
+  return applied(await activateDemoPro());
 }
 
 export async function switchToFree() {
-  const { data } = await returnToFreePlan();
-  update(fromReply(data));
-  planChanged();
-  return state;
+  if (isCreatorAccount()) return applied(await setCreatorPlan("free"));
+  if (paysThroughStripe()) return goTo((await openBillingPortal()).data.url);
+  return applied(await returnToFreePlan());
 }
+
+// Cards, invoices and canceling, on Stripe
+export const manageBilling = async () => goTo((await openBillingPortal()).data.url);
 
 export function setRemoveWatermark(on) {
   try {

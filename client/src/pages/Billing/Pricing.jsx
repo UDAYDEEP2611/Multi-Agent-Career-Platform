@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Modal, Spinner } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BRAND, PLATFORM } from "../../branding";
 import { STATIC_SITE } from "../../staticSite";
-import { currentPlanId, isPro, switchToFree, usePlan } from "./planStore";
+import { currentPlanId, isCreatorAccount, isPro, manageBilling, paysThroughStripe, refreshPlan, switchToFree, usePlan } from "./planStore";
 import { formatBytes, useStorage } from "./storageStore";
 import UpgradeModal from "./UpgradeModal";
 import ProBadge from "./ProBadge";
 import "./billing.css";
 
+const PAYING = {
+  demo: ["Is this a real charge?", "No. Pricing is a demonstration for now: upgrading asks for no payment details and charges nothing. When real billing arrives, demo upgrades end and you choose again."],
+  live: ["How does paying work?", "Pro is billed monthly through Stripe's secure checkout, with cards, Apple Pay, Google Pay and the other methods Stripe offers where you are. Cancel any time from Manage billing: you keep Pro until the end of the month you've paid for."]
+};
+
 const FAQ = [
-  ["Is this a real charge?", "No. Pricing is a demonstration for now: upgrading asks for no payment details and charges nothing. When real billing arrives, demo upgrades end and you choose again."],
   ["What counts towards my storage?", "Everything you save: your portfolio, applications, saved resumes and letters, saved reports and interview sessions, Udovra chats and documents, and uploaded files. It's measured by what each record really takes in the database, not reserved in advance."],
   ["What are unsaved results?", "Job checks, interview sets, skill plans and the resumes and letters you build are kept for 24 hours on Free and 72 hours on Pro, then deleted automatically. Save for future review keeps any of them, using your saved storage. Your portfolio itself never expires."],
   ["What happens if I go back to Free?", "Nothing is deleted. Storage drops to 8 MB: if you're over it, you can still view, export and delete everything, but adding new data waits until you're under. New exports carry the watermark again, and Pro features lock."],
@@ -94,27 +98,42 @@ function Comparison({ sections, features, currentId }) {
   );
 }
 
+const longDate = (value) => new Date(value).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+
+// The line under "Your subscription"
+function planStatus(plan) {
+  const sub = plan.subscription;
+  if (!isPro(plan)) return "Free forever. Upgrade any time for more storage, retention and Pro features.";
+  const since = `Active${sub.since ? ` since ${longDate(sub.since)}` : ""}.`;
+  if (sub.isCreator) return `${since} Creator account: switching plans is free and nothing is billed.`;
+  if (sub.isDemo) return `${since} Upgraded through the demo: nothing is billed.`;
+  if (sub.cancelsAtPeriodEnd) return `${since} Canceled: Pro stays on until ${sub.renewsAt ? longDate(sub.renewsAt) : "the end of the paid period"}.`;
+  return `${since}${sub.renewsAt ? ` Renews on ${longDate(sub.renewsAt)}.` : ""} Billed through Stripe.`;
+}
+
 // Manage Subscription: the signed-in person's plan, what it's using and the
 // ways to change it
-function ManagePanel({ plan, onUpgrade, onDowngrade, live }) {
+function ManagePanel({ plan, onUpgrade, onDowngrade, onManage, locked }) {
   const { storage, udovra } = useStorage();
   const pro = isPro(plan);
   const sub = plan.subscription;
+  const stripe = paysThroughStripe(plan);
   return (
     <section id="manage" className="uuv-manage col-lg-10 mx-auto mb-5" aria-labelledby="manage-title">
       <div className="d-flex flex-wrap align-items-center gap-3">
         <span className="uuv-plan-banner-icon" aria-hidden="true"><i className={`bi ${pro ? "bi-gem" : "bi-stars"}`} /></span>
         <div className="me-auto">
-          <h2 id="manage-title" className="h5 fw-bold mb-0">Your subscription: {sub.name}{sub.isDemo && <span className="badge text-bg-light border ms-2 fw-normal">Demo</span>}</h2>
-          <p className="small text-body-secondary mb-0">
-            {pro
-              ? `Active${sub.since ? ` since ${new Date(sub.since).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : ""}.${sub.isDemo ? " Upgraded through the demo: nothing is billed." : ""}`
-              : "Free forever. Upgrade any time for more storage, retention and Pro features."}
-          </p>
+          <h2 id="manage-title" className="h5 fw-bold mb-0">
+            Your subscription: {sub.name}
+            {sub.isDemo && <span className="badge text-bg-light border ms-2 fw-normal">Demo</span>}
+            {sub.creator && <span className="badge text-bg-light border ms-2 fw-normal">Creator</span>}
+          </h2>
+          <p className="small text-body-secondary mb-0">{planStatus(plan)}</p>
         </div>
-        {pro
-          ? <Button variant="outline-secondary" size="sm" onClick={onDowngrade} disabled={live}>Switch to Free</Button>
-          : <Button size="sm" className="uuv-pro-btn" onClick={onUpgrade} disabled={live}>Upgrade to Pro</Button>}
+        {stripe && <Button variant="outline-primary" size="sm" onClick={onManage}><i className="bi bi-credit-card me-1" aria-hidden="true" />Manage billing</Button>}
+        {!stripe && (pro
+          ? <Button variant="outline-secondary" size="sm" onClick={onDowngrade} disabled={locked}>Switch to Free</Button>
+          : <Button size="sm" className="uuv-pro-btn" onClick={onUpgrade} disabled={locked}>Upgrade to Pro</Button>)}
       </div>
       <div className="uuv-manage-stats">
         <div>
@@ -133,7 +152,7 @@ function ManagePanel({ plan, onUpgrade, onDowngrade, live }) {
           <Link to="/dashboard/storage" className="btn btn-sm btn-outline-primary">Storage &amp; saved items</Link>
         </div>
       </div>
-      {live && <p className="small text-body-secondary mt-2 mb-0">Plans are changed through checkout; the demo buttons are off.</p>}
+      {locked && <p className="small text-body-secondary mt-2 mb-0">Payments are being set up. Plan changes open again shortly.</p>}
     </section>
   );
 }
@@ -143,21 +162,74 @@ export default function Pricing() {
   const [upgrading, setUpgrading] = useState(false);
   const [downgrading, setDowngrading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [params, setParams] = useSearchParams();
+  // Back from Stripe Checkout: "success" or "canceled"
+  const [returned] = useState(() => params.get("checkout"));
+  const [notice, setNotice] = useState(() => {
+    if (!returned) return null;
+    return returned === "success"
+      ? { variant: "info", text: "Payment received. Turning on Pro…" }
+      : { variant: "secondary", text: "Checkout was canceled. Nothing was charged." };
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
+  // Pro turns on when Stripe's webhook lands, which can take a few seconds,
+  // so look again a few times
+  useEffect(() => {
+    if (!returned) return undefined;
+    setParams({}, { replace: true });
+    if (returned !== "success") return undefined;
+    let tries = 0;
+    let timer = null;
+    let stopped = false;
+    const look = async () => {
+      await refreshPlan().catch(() => {});
+      tries += 1;
+      if (stopped) return;
+      if (isPro()) {
+        setNotice({ variant: "success", text: "Welcome to Pro. You now have 15 MB of storage, 72-hour retention and every Pro feature." });
+      } else if (tries < 8) {
+        timer = setTimeout(look, 2000);
+      } else {
+        setNotice({ variant: "warning", text: "Your payment went through, and Pro is still being switched on. Refresh this page in a minute." });
+      }
+    };
+    look();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [returned, setParams]);
+
   const signedIn = plan.status === "ready" && Boolean(plan.subscription);
   const currentId = signedIn ? currentPlanId(plan) : null;
   const live = plan.billingMode === "live";
+  const creator = isCreatorAccount(plan);
+  // Live billing without Stripe set up yet: nothing to change plans with
+  const locked = live && !plan.checkout && !creator;
+  const stripe = paysThroughStripe(plan);
+  const faq = [PAYING[live ? "live" : "demo"], ...FAQ];
+
+  const manage = async () => {
+    setBusy(true);
+    try {
+      await manageBilling();
+    } catch (err) {
+      setNotice({ variant: "danger", text: err.response?.data?.message || "We couldn't open billing. Please try again." });
+      setBusy(false);
+    }
+  };
   const signUpPath = STATIC_SITE ? "/login" : "/signup";
 
   const confirmFree = async () => {
     setBusy(true);
     try {
       const next = await switchToFree();
+      // Off to Stripe to cancel
+      if (next.redirecting) return;
       const storage = next.lastChange?.storage;
       setNotice({
         variant: storage?.overQuota ? "warning" : "secondary",
@@ -168,9 +240,8 @@ export default function Pricing() {
       setDowngrading(false);
     } catch (err) {
       setNotice({ variant: "danger", text: err.response?.data?.message || "We couldn't change your plan. Please try again." });
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const actionFor = (card) => {
@@ -188,9 +259,9 @@ export default function Pricing() {
         : <Button variant="outline-success" className="w-100" disabled><i className="bi bi-check2 me-1" />Current Plan</Button>;
     }
     if (card.id === "pro") {
-      return <Button className="uuv-pro-btn w-100" onClick={() => setUpgrading(true)} disabled={live}>Upgrade to Pro</Button>;
+      return <Button className="uuv-pro-btn w-100" onClick={() => setUpgrading(true)} disabled={locked}>Upgrade to Pro</Button>;
     }
-    return <Button variant="outline-secondary" className="w-100" onClick={() => setDowngrading(true)} disabled={live}>Switch to Free</Button>;
+    return <Button variant="outline-secondary" className="w-100" onClick={() => setDowngrading(true)} disabled={locked}>Switch to Free</Button>;
   };
 
   return (
@@ -205,15 +276,18 @@ export default function Pricing() {
             Build, match and practise on Free. Go Pro for more storage, longer retention, premium designs, version history, detailed job and interview feedback, career analytics and clean exports.
           </p>
           <p className="uuv-demo-pill mx-auto mb-0">
-            <i className="bi bi-info-circle me-1" aria-hidden="true" />
-            Demo pricing: upgrading takes no payment and charges nothing.
+            {creator
+              ? <><i className="bi bi-person-check me-1" aria-hidden="true" />Creator account: switch plans freely. Nothing is charged.</>
+              : plan.checkout
+                ? <><i className="bi bi-lock me-1" aria-hidden="true" />Secure checkout by Stripe. Cancel any time.</>
+                : <><i className="bi bi-info-circle me-1" aria-hidden="true" />Demo pricing: upgrading takes no payment and charges nothing.</>}
           </p>
         </div>
       </section>
 
       <section className="container py-5">
         {notice && <Alert variant={notice.variant} dismissible onClose={() => setNotice(null)} className="col-lg-8 mx-auto">{notice.text}</Alert>}
-        {signedIn && <ManagePanel plan={plan} live={live} onUpgrade={() => setUpgrading(true)} onDowngrade={() => setDowngrading(true)} />}
+        {signedIn && <ManagePanel plan={plan} locked={locked} onUpgrade={() => setUpgrading(true)} onDowngrade={() => setDowngrading(true)} onManage={manage} />}
 
         <div className="uuv-plan-grid">
           {plan.plans.map((card) => (
@@ -225,7 +299,7 @@ export default function Pricing() {
 
         <div className="uuv-plan-faq col-lg-8 mx-auto mt-5">
           <h2 className="h4 fw-bold text-center mb-4">Questions</h2>
-          {FAQ.map(([question, answer]) => (
+          {faq.map(([question, answer]) => (
             <details key={question} className="uuv-plan-faq-item">
               <summary>{question}</summary>
               <p className="mb-0 text-body-secondary">{answer}</p>
@@ -250,10 +324,11 @@ export default function Pricing() {
             <li>New results are kept for 24 hours. Results you already have keep their time.</li>
             <li>Pro features lock, and new exports carry the {PLATFORM}™ watermark.</li>
           </ul>
+          {stripe && <p className="small text-body-secondary mt-3 mb-0">You'll cancel on Stripe. Pro stays on until the end of the month you've paid for.</p>}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="outline-secondary" onClick={() => setDowngrading(false)} disabled={busy}>Stay on Pro</Button>
-          <Button variant="secondary" onClick={confirmFree} disabled={busy}>{busy ? "Switching…" : "Switch to Free"}</Button>
+          <Button variant="secondary" onClick={confirmFree} disabled={busy}>{busy ? (stripe ? "Opening billing…" : "Switching…") : (stripe ? "Continue to billing" : "Switch to Free")}</Button>
         </Modal.Footer>
       </Modal>
     </main>

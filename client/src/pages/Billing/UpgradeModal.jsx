@@ -1,31 +1,42 @@
 import { useState } from "react";
 import { Alert, Button, Modal } from "react-bootstrap";
-import { PRO_PRICE, setRemoveWatermark, upgradeToPro } from "./planStore";
+import { PRO_PRICE, isCreatorAccount, setRemoveWatermark, upgradeToPro, usePlan } from "./planStore";
 import { featureCopy } from "./proFeatures";
 import "./billing.css";
 
 // Shown when a Free plan user reaches for a Pro feature: what it gives, and
-// the upgrade. Upgrading here is the demo checkout: no payment details,
-// nothing charged. feature: an entitlement name (proFeatures.js).
+// the upgrade: Stripe Checkout when payments are on, the creator's free
+// switch, or the demo upgrade. feature: an entitlement name (proFeatures.js).
 export default function UpgradeModal({ show, onHide, onUpgraded, feature = "removeWatermark" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const copy = featureCopy(feature);
+  const plan = usePlan();
+  const creator = isCreatorAccount(plan);
+  const paying = plan.checkout && !creator;
 
   const upgrade = async () => {
     setBusy(true);
     setError("");
     try {
-      await upgradeToPro();
       if (feature === "removeWatermark") setRemoveWatermark(true);
+      const result = await upgradeToPro();
+      // Off to Stripe: the page is leaving
+      if (result.redirecting) return;
       onUpgraded?.();
       onHide();
+      setBusy(false);
     } catch (err) {
       setError(err.response?.data?.message || "We couldn't upgrade your plan. Please try again.");
-    } finally {
       setBusy(false);
     }
   };
+
+  const note = creator
+    ? { icon: "bi-person-check", text: "Creator account: switching plans is free and nothing is charged." }
+    : paying
+      ? { icon: "bi-lock", text: "Secure checkout by Stripe: cards, wallets and more. Cancel any time." }
+      : { icon: "bi-info-circle", text: "Demo checkout: no payment details are asked for and nothing is charged." };
 
   return (
     <Modal show={show} onHide={onHide} centered className="uuv-upgrade-modal" aria-labelledby="uuv-upgrade-title">
@@ -38,17 +49,17 @@ export default function UpgradeModal({ show, onHide, onUpgraded, feature = "remo
             {copy.points.map((point) => <li key={point}><i className="bi bi-check-circle-fill me-2" aria-hidden="true" />{point}</li>)}
           </ul>
         )}
-        <p className="fw-semibold mb-3">Upgrade to Pro — ${PRO_PRICE}/month</p>
+        <p className="fw-semibold mb-3">{creator ? "Switch to Pro: free for the creator" : `Upgrade to Pro — $${PRO_PRICE}/month`}</p>
         {error && <Alert variant="danger" className="small text-start">{error}</Alert>}
         <div className="d-grid gap-2">
           <Button className="uuv-pro-btn" onClick={upgrade} disabled={busy}>
-            {busy ? "Upgrading…" : "Upgrade to Pro"}
+            {busy ? (paying ? "Opening checkout…" : "Upgrading…") : (paying ? "Continue to checkout" : "Upgrade to Pro")}
           </Button>
           <Button variant="outline-secondary" onClick={onHide} disabled={busy}>Continue with Free Plan</Button>
         </div>
         <p className="small text-body-secondary mt-3 mb-0">
-          <i className="bi bi-info-circle me-1" aria-hidden="true" />
-          Demo checkout: no payment details are asked for and nothing is charged.
+          <i className={`bi ${note.icon} me-1`} aria-hidden="true" />
+          {note.text}
         </p>
       </Modal.Body>
     </Modal>

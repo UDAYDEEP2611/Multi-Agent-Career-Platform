@@ -83,9 +83,11 @@ function createApp(options = {}) {
   );
 
   // Parse incoming JSON. PDF exports carry a whole page, so their route reads
-  // its own, larger body once the person is known (routes/exportRoutes.js).
+  // its own, larger body once the person is known (routes/exportRoutes.js);
+  // Stripe's webhook needs the raw body to check its signature.
   const json = express.json({ limit: "1mb" });
-  app.use((req, res, next) => (req.path === "/api/exports/pdf" ? next() : json(req, res, next)));
+  const ownBody = new Set(["/api/exports/pdf", "/api/billing/stripe/webhook"]);
+  app.use((req, res, next) => (ownBody.has(req.path) ? next() : json(req, res, next)));
 
   // Session middleware
   app.use(

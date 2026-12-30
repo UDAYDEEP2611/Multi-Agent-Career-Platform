@@ -1,4 +1,5 @@
 const User = require("../../models/User");
+const { checkedSubscription, isCreator } = require("./creator");
 const { PLANS, effectivePlanId, entitlementsFor, hasEntitlement, limitsFor, planSummary } = require("./plans");
 
 // The signed-in person's plan, read from the database on every request that
@@ -15,10 +16,14 @@ const FEATURE_NAMES = {
   careerAnalytics: "Career analytics"
 };
 
-async function subscriptionOf(userId) {
-  const user = await User.findById(userId).select("subscription").lean();
-  return user?.subscription || null;
+// The account's billing details: { subscription, creator }. Every plan check
+// reads the subscription through here, so a creator plan is checked each time.
+async function billingAccountOf(userId) {
+  const user = await User.findById(userId).select("subscription email isEmailVerified").lean();
+  return { subscription: checkedSubscription(user), creator: isCreator(user) };
 }
+
+const subscriptionOf = async (userId) => (await billingAccountOf(userId)).subscription;
 
 // Loads the plan once per request: { subscription, planId, entitlements, limits }
 async function planOf(req) {
@@ -56,6 +61,7 @@ const requireEntitlement = (entitlement) => async (req, res, next) => {
 
 module.exports = {
   FEATURE_NAMES,
+  billingAccountOf,
   subscriptionOf,
   planOf,
   proRequired,

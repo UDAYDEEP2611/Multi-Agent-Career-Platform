@@ -21,9 +21,23 @@ services:
         generateValue: true
       # Plans (server/services/billing/plans.js): "demo" lets anyone switch to
       # Pro with a button and no payment; "live" switches that off for a real
-      # payment provider, and demo upgrades stop counting
+      # payment provider, and demo upgrades stop counting. Set it to live only
+      # once the three STRIPE_ keys below are filled in.
       - key: BILLING_MODE
         value: demo
+      # The creator's account: switches plans for free in either mode
+      # (server/services/billing/creator.js). Comma-separated emails.
+      - key: CREATOR_EMAILS
+        sync: false
+      # Stripe (server/services/billing/stripeBilling.js): the secret key, the
+      # Pro monthly price (price_...), and the signing secret of the webhook
+      # endpoint <server>/api/billing/stripe/webhook
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PRO_PRICE_ID
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
       - key: MONGODB_URI
         sync: false
       # The language and embedding models: the AI proxy (ai-proxy/), as

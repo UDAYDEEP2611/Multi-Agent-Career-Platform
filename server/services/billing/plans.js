@@ -4,8 +4,11 @@
 //
 // Billing modes (BILLING_MODE):
 //   "demo" (the default): Pro is switched on with a button, no payment.
-//   "live": a payment provider (such as Stripe) sets subscriptions; the demo
-//           button is refused, and Pro plans that came from it stop counting.
+//   "live": Stripe sets subscriptions (services/billing/stripeBilling.js);
+//           the demo button is refused, and Pro plans that came from it stop
+//           counting.
+// In either mode, a creator account (CREATOR_EMAILS, services/billing/
+// creator.js) switches plans freely and is never charged.
 
 // The plans, prices and comparison live in planCatalog.json, so the browser
 // can read them too (the Pricing page)
@@ -26,8 +29,9 @@ const PREMIUM_TEMPLATES = {
 const MB = 1024 * 1024;
 
 // Where a subscription came from: "none" for the default Free plan, "demo"
-// for the demo button, and a provider's name for a paid one
-const SOURCES = ["none", "demo", "stripe"];
+// for the demo button, "creator" for the site's creator (no charge), and
+// "stripe" for a paid one
+const SOURCES = ["none", "demo", "creator", "stripe"];
 const STATUSES = ["active", "canceled", "past_due"];
 
 const billingMode = (env = process.env) => (env.BILLING_MODE === "live" ? "live" : "demo");
@@ -81,7 +85,11 @@ function planSummary(subscription, mode = billingMode()) {
     name: PLANS[planId].name,
     source: planId === DEFAULT_PLAN ? "none" : subscription.source,
     isDemo: planId !== DEFAULT_PLAN && subscription.source === "demo",
+    isCreator: planId !== DEFAULT_PLAN && subscription.source === "creator",
     since: planId === DEFAULT_PLAN ? null : subscription.startedAt || null,
+    // A paid plan: when it renews or, once canceled, when it ends
+    renewsAt: planId !== DEFAULT_PLAN && subscription.source === "stripe" ? subscription.currentPeriodEnd || null : null,
+    cancelsAtPeriodEnd: planId !== DEFAULT_PLAN && subscription.source === "stripe" && subscription.cancelAtPeriodEnd === true,
     entitlements: { ...PLANS[planId].entitlements },
     limits: planLimits(planId)
   };

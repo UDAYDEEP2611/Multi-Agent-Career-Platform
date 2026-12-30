@@ -283,7 +283,7 @@ export default function Navbar() {
                       {user.role !== "admin" && (
                         <Dropdown.Item as={Link} to="/pricing" onClick={closeMenu} className="d-flex align-items-center gap-2">
                           <i className="bi bi-gem"></i>
-                          <span className="flex-grow-1">{planName} plan{plan.subscription?.isDemo ? " (demo)" : ""}</span>
+                          <span className="flex-grow-1">{planName} plan{plan.subscription?.isCreator ? " (creator)" : plan.subscription?.isDemo ? " (demo)" : ""}</span>
                           {planId === "free" ? <span className="uuv-pro-tag">Upgrade</span> : <i className="bi bi-check-circle-fill text-success"></i>}
                         </Dropdown.Item>
                       )}

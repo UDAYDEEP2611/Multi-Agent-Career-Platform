@@ -16,11 +16,19 @@ const changeLimiter = rateLimit({
 });
 
 router.get("/plans", billing.getPlans);
+// Stripe's events: the raw body, for the signature check (app.js skips its
+// JSON parser for this path)
+router.post("/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), billing.stripeWebhook);
 
 router.use(requireSignedIn);
 router.get("/", billing.getBilling);
 // The demo checkout: no payment, and refused when BILLING_MODE=live
 router.post("/demo/pro", changeLimiter, billing.activateDemoPro);
 router.post("/demo/free", changeLimiter, billing.returnToFree);
+// The creator's account: any plan, never charged
+router.post("/creator/:plan", changeLimiter, billing.setCreatorPlan);
+// Paying: Stripe Checkout, and the Customer Portal for cards and canceling
+router.post("/checkout", changeLimiter, billing.startCheckout);
+router.post("/portal", changeLimiter, billing.openPortal);
 
 module.exports = router;
