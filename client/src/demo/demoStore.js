@@ -420,6 +420,8 @@ export function writeRecord(store, method, path, body) {
     if (!user) return null;
     if (method === "delete") reply.users = reply.users.filter((item) => item !== user);
     else Object.assign(user, body);
+    // Making a creator switches them to Pro, as the server does
+    if (typeof body?.isCreator === "boolean") user.plan = body.isCreator ? "pro" : "free";
     reply.summary.total = reply.users.length;
     reply.summary.admins = reply.users.filter((item) => item.role === "admin").length;
     reply.summary.disabled = reply.users.filter((item) => item.isDisabled).length;

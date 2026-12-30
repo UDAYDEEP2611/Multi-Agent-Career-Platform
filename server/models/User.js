@@ -114,6 +114,10 @@ const userSchema = new mongoose.Schema(
       cancelAtPeriodEnd: { type: Boolean, default: false }
     },
 
+    // Made a creator by an admin (controllers/adminController.js): switches
+    // plans for free, like the emails in CREATOR_EMAILS
+    isCreator: { type: Boolean, default: false },
+
     // Udovra requests today, against the plan's daily allowance
     // (services/billing/udovraUsage.js). day is the UTC date, "2026-12-30".
     usage: {

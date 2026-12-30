@@ -83,7 +83,7 @@ const setCreatorPlan = async (req, res) => {
   const planId = req.params.plan;
   if (!PLANS[planId]) return res.status(404).json({ success: false, message: "There's no such plan." });
   try {
-    const user = await User.findById(req.session.userId).select("email isEmailVerified subscription").lean();
+    const user = await User.findById(req.session.userId).select("email isEmailVerified isCreator subscription").lean();
     if (!isCreator(user)) {
       return res.status(403).json({ success: false, message: "Only the creator's account can switch plans without paying." });
     }
@@ -105,7 +105,7 @@ const startCheckout = async (req, res) => {
     return res.status(403).json({ success: false, message: "Guest accounts can't subscribe. Create an account to upgrade." });
   }
   try {
-    const user = await User.findById(req.session.userId).select("email isEmailVerified subscription").lean();
+    const user = await User.findById(req.session.userId).select("email isEmailVerified isCreator subscription").lean();
     if (isCreator(user)) {
       return res.status(409).json({ success: false, code: "CREATOR", message: "This is the creator's account: switch plans for free instead." });
     }

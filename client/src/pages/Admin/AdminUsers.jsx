@@ -17,6 +17,8 @@ const actions = {
   removeAdmin: { change: { role: "user" }, label: "Remove admin", text: "loses admin access on their next click", variant: "warning" },
   disable: { change: { isDisabled: true }, label: "Disable", text: "is signed out everywhere and can't sign in. Their data is kept", variant: "danger" },
   enable: { change: { isDisabled: false }, label: "Enable", text: "can sign in again", variant: "success" },
+  makeCreator: { change: { isCreator: true }, label: "Make creator", text: "gets Pro now and can switch between Free and Pro any time, never charged", variant: "primary" },
+  removeCreator: { change: { isCreator: false }, label: "Remove creator", text: "goes back to Free unless they pay. Nothing is deleted", variant: "warning" },
   signOut: { label: "Sign out everywhere", text: "is signed out of every device. They can sign in again", variant: "warning" }
 };
 
@@ -124,6 +126,8 @@ export default function AdminUsers() {
                         <div className="fw-medium">
                           {user.username}
                           {isMe && <Badge bg="secondary" className="ms-2 fw-normal">You</Badge>}
+                          {user.isCreator && <Badge bg="info" text="dark" className="ms-2 fw-normal" title="Switches plans for free">Creator</Badge>}
+                          {user.plan === "pro" && <Badge bg="light" text="dark" className="ms-2 fw-normal border">Pro</Badge>}
                         </div>
                         <div className="small text-secondary">{user.email}</div>
                       </td>
@@ -159,6 +163,14 @@ export default function AdminUsers() {
                               >
                                 <i className="bi bi-shield-lock me-2" />
                                 {user.role === "admin" ? "Remove admin" : "Make admin"}
+                              </Dropdown.Item>
+                              <Dropdown.Item
+                                disabled={user.isGuest || user.creatorFromEmail}
+                                title={user.isGuest ? "A guest account can't be a creator" : user.creatorFromEmail ? "A creator through CREATOR_EMAILS on the server" : undefined}
+                                onClick={() => setPending({ user, action: user.isCreator ? "removeCreator" : "makeCreator" })}
+                              >
+                                <i className="bi bi-person-check me-2" />
+                                {user.isCreator ? "Remove creator" : "Make creator"}
                               </Dropdown.Item>
                               <Dropdown.Item onClick={() => setPending({ user, action: "signOut" })}>
                                 <i className="bi bi-box-arrow-right me-2" />

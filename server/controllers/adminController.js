@@ -8,6 +8,10 @@ const { logAdminAction } = require("../utils/adminAudit");
 const { deleteSessionsForUser } = require("../utils/sessionRecords");
 const { recordAuthEvent } = require("../utils/activityLog");
 const { maxUsers, maxGuests } = require("../utils/projectLimits");
+const { DEFAULT_PLAN, effectivePlanId, limitsFor } = require("../services/billing/plans");
+const { isCreator, listedCreator, checkedSubscription } = require("../services/billing/creator");
+const { extendRetention } = require("../services/billing/retention");
+const { forgetUsage } = require("../services/billing/storageUsage");
 
 const sendStatus = (res, status, message) =>
   res.status(status).json({ success: false, message });
@@ -44,6 +48,10 @@ const publicUser = (user) => ({
   isGuest: Boolean(user.isGuest),
   expiresAt: user.expiresAt || null,
   authProviders: user.authProviders,
+  // Switches plans for free: made one here, or listed in CREATOR_EMAILS
+  isCreator: isCreator(user),
+  creatorFromEmail: listedCreator(user),
+  plan: effectivePlanId(checkedSubscription(user)),
   createdAt: user.createdAt,
   lastLoginAt: user.lastLoginAt
 });
@@ -80,14 +88,14 @@ exports.getUsers = async (req, res) => {
   }
 };
 
-// PATCH /api/admin/users/:userId  { role?, isDisabled? }
+// PATCH /api/admin/users/:userId  { role?, isDisabled?, isCreator? }
 // Admins can't change their own access, so whoever demotes an admin is
 // another active admin and the site keeps at least one. (If all admins are
 // lost anyway, npm run make-admin restores one.)
 exports.updateUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { role, isDisabled, ...rest } = req.body || {};
+    const { role, isDisabled, isCreator: creator, ...rest } = req.body || {};
 
     if (Object.keys(rest).length > 0) {
       return sendStatus(res, 400, `Unsupported field: ${Object.keys(rest)[0]}`);
@@ -105,6 +113,10 @@ exports.updateUser = async (req, res) => {
       return sendStatus(res, 400, "isDisabled must be true or false");
     }
 
+    if (creator !== undefined && typeof creator !== "boolean") {
+      return sendStatus(res, 400, "isCreator must be true or false");
+    }
+
     if (String(userId) === String(req.session.userId)) {
       return sendStatus(res, 400, "You can't change your own access");
     }
@@ -116,15 +128,45 @@ exports.updateUser = async (req, res) => {
       return sendStatus(res, 400, "A guest account can't be an admin");
     }
 
+    if (creator === true && user.isGuest) {
+      return sendStatus(res, 400, "A guest account can't be a creator");
+    }
+
     const changes = [];
     if (role !== undefined && role !== user.role) changes.push(`role ${user.role} → ${role}`);
     if (isDisabled !== undefined && isDisabled !== user.isDisabled) {
       changes.push(isDisabled ? "disabled" : "enabled");
     }
 
+    // A creator gets Pro straight away and can switch freely after. One
+    // paying through Stripe keeps that subscription until it's canceled.
+    let upgraded = false;
+    if (creator !== undefined && creator !== (user.isCreator === true)) {
+      changes.push(creator ? "made a creator" : "creator removed");
+      user.isCreator = creator;
+      const sub = user.subscription || {};
+      const paying = sub.source === "stripe" && sub.plan !== DEFAULT_PLAN;
+      if (creator && !paying && effectivePlanId(checkedSubscription(user)) === DEFAULT_PLAN) {
+        Object.assign(user.subscription, { plan: "pro", source: "creator", status: "active", startedAt: new Date() });
+        changes.push("switched to Pro");
+        upgraded = true;
+      }
+      if (!creator && sub.source === "creator" && !isCreator(user)) {
+        Object.assign(user.subscription, { plan: DEFAULT_PLAN, source: "none", status: "active", startedAt: null });
+        changes.push("back to Free, nothing deleted");
+      }
+    }
+
     if (role !== undefined) user.role = role;
     if (isDisabled !== undefined) user.isDisabled = isDisabled;
     await user.save();
+
+    // Pro's longer retention for results they already have; storage is
+    // measured again on the new plan
+    if (creator !== undefined) {
+      if (upgraded) await extendRetention(String(user._id), limitsFor(user.subscription).retentionHours);
+      forgetUsage(String(user._id));
+    }
 
     // A disabled user is signed out everywhere straight away
     if (isDisabled === true) {

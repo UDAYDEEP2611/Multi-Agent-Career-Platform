@@ -77,6 +77,8 @@ before(async () => {
   await signUp("site_creator", "creator@example.com");
   await signUp("paying_user", "payer@example.com");
   await users().updateOne({ _id: idOf("site_creator") }, { $set: { isEmailVerified: true } });
+  await signUp("site_admin", "admin@example.com");
+  await users().updateOne({ _id: idOf("site_admin") }, { $set: { role: "admin" } });
   stripeBilling.useStripeClient(fake);
 });
 
@@ -245,6 +247,43 @@ test("the webhook ignores other prices, stale subscriptions and the creator", as
   const creator = await sendEvent({ id: "evt_8", type: "customer.subscription.deleted", data: { object: { id: "sub_c" } } }).expect(200);
   assert.equal(creator.body.ignored, "creator");
   assert.equal((await accounts.site_creator.agent.get("/api/billing").expect(200)).body.subscription.plan, "pro");
+});
+
+test("an admin makes any account a creator, without its email listed or verified", async () => {
+  liveStripe();
+  const admin = accounts.site_admin.agent;
+  const { agent, id } = accounts.paying_user;
+  await agent.post("/api/billing/creator/pro").expect(403);
+
+  const made = await admin.patch(`/api/admin/users/${id}`).send({ isCreator: true }).expect(200);
+  assert.equal(made.body.user.isCreator, true);
+  assert.equal(made.body.user.plan, "pro", "made a creator: Pro straight away");
+  let billing = (await agent.get("/api/billing").expect(200)).body.subscription;
+  assert.equal(billing.plan, "pro");
+  assert.equal(billing.creator, true);
+  assert.equal(billing.isCreator, true);
+
+  // Switches freely, never through Stripe
+  assert.equal((await agent.post("/api/billing/creator/free").expect(200)).body.subscription.plan, "free");
+  assert.equal((await agent.post("/api/billing/creator/pro").expect(200)).body.subscription.plan, "pro");
+  assert.equal((await agent.post("/api/billing/checkout").expect(409)).body.code, "CREATOR");
+  assert.equal(fake.calls.length, 0);
+
+  const list = (await admin.get("/api/admin/users").expect(200)).body.users.find((user) => user.id === id);
+  assert.equal(list.isCreator, true);
+  assert.equal(list.creatorFromEmail, false);
+
+  // Removed: back to Free, and the switch is closed
+  await admin.patch(`/api/admin/users/${id}`).send({ isCreator: false }).expect(200);
+  billing = (await agent.get("/api/billing").expect(200)).body.subscription;
+  assert.equal(billing.plan, "free");
+  assert.equal(billing.creator, false);
+  await agent.post("/api/billing/creator/pro").expect(403);
+
+  await admin.patch(`/api/admin/users/${id}`).send({ isCreator: "yes" }).expect(400);
+  await admin.patch(`/api/admin/users/${accounts.site_admin.id}`).send({ isCreator: true }).expect(400);
+  // Not something people can do for themselves
+  await agent.patch(`/api/admin/users/${id}`).send({ isCreator: true }).expect(403);
 });
 
 test("the webhook is off until Stripe is set up", async () => {
