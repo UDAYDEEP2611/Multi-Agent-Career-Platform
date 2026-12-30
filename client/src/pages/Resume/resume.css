@@ -558,7 +558,7 @@
 
   /* Only on a page that shows a resume: hide everything else around it.
      Unscoped, this blanked every other page (portfolios printed white). */
-  body:has(.resume-doc) *:not(:has(.resume-doc)):not(.resume-doc):not(.resume-doc *) {
+  body:has(.resume-doc) *:not(:has(.resume-doc)):not(.resume-doc):not(.resume-doc *):not(.uuv-print-mark) {
     display: none !important;
   }
 

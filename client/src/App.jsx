@@ -6,6 +6,7 @@ import Navbar from "./pages/Layout/Navbar";
 import ProtectedRoute from "./pages/Auth/ProtectedRoute";
 import DashboardLayout from "./pages/Layout/DashboardLayout";
 import Footer from "./pages/Layout/Footer";
+import PrintMark from "./pages/Common/PrintMark";
 
 import Home from "./pages/Home/Home";
 import About from "./pages/Info/About";
@@ -193,6 +194,7 @@ export default function App() {
         </div>
 
         <Footer />
+        <PrintMark />
       </div>
     </BrowserRouter>
   );

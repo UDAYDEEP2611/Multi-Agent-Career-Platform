@@ -168,7 +168,7 @@
     margin: 0;
   }
 
-  body:has(.cl-paper) *:not(:has(.cl-paper)):not(.cl-paper):not(.cl-paper *) {
+  body:has(.cl-paper) *:not(:has(.cl-paper)):not(.cl-paper):not(.cl-paper *):not(.uuv-print-mark) {
     display: none !important;
   }
 

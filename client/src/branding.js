@@ -64,3 +64,17 @@ export const plainStep = (step) => STEP_WORDING.reduce((text, [pattern, to]) => 
 // the files live in client/public, the untouched master in client/brand.
 export const LOGO_FILE = "uuv-logo.png";
 export const LOGO_ALT = `${PLATFORM} logo`;
+
+// The trademark on every printed page and saved PDF: small, faint text in the
+// bottom-right corner. It is drawn as a picture (see PrintMark.jsx), so ATS
+// systems and copy-paste never pick it up as part of the document's text.
+export const PRINT_MARK = {
+  text: `${PLATFORM}™`,
+  fontFamily: "Helvetica, Arial, sans-serif",
+  fontWeight: 400,
+  sizePt: 6.5,
+  color: "107, 114, 128", // neutral gray, as r, g, b
+  opacity: 0.15,
+  right: "0.3in",
+  bottom: "0.12in"
+};

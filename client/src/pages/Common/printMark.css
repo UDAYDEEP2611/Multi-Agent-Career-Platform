@@ -1,0 +1,19 @@
+/* The printed trademark (PrintMark.jsx): never on screen */
+.uuv-print-mark {
+  display: none;
+}
+
+@media print {
+  /* Fixed elements repeat on every printed page */
+  .uuv-print-mark {
+    display: block !important;
+    position: fixed;
+    z-index: 2147483647;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    pointer-events: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
