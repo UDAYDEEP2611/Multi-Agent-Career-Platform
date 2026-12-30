@@ -1,55 +1,140 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { getCurrentUser } from "../../api/authApi";
 import { subscribeToUpdates } from "../../api/contactApi";
 import { CONTACT } from "../Contact/contactInfo";
-import { SERVICES } from "../Info/servicesData";
-import { CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
-import "./footer.css";
+import { SERVICE_GROUPS, SERVICES } from "../Info/servicesData";
+import { NavItemIcon } from "./FeatureIcons";
+import {
+  ACTIVITY_ITEM,
+  ADMIN_ITEMS,
+  CAREER_PREP_ITEMS,
+  CAREER_TOOL_ITEMS,
+  CHANGE_PASSWORD_ITEM,
+  COMPANY_ITEMS,
+  DASHBOARD_ITEM,
+  LOG_BOOK_ITEM,
+  PORTFOLIOS_ITEM,
+  RESUMES_ITEM,
+  SECTION_ITEMS,
+  UDOVRA_ITEMS
+} from "./navItems";
 import { BRAND, PLATFORM, POWERED_BY, TAGLINE } from "../../branding";
 import { DEMO_FORMS, STATIC_SITE } from "../../staticSite";
 import BrandLogo from "../Common/BrandLogo";
+import "./footer.css";
 
-const TOOL_LINKS = [
-  ["My Portfolios", "/dashboard/portfolios", "bi-easel"],
-  ["My Resumes", "/dashboard/resumes", "bi-file-earmark-richtext"],
-  ["CV Maker", "/dashboard/resume", <CvMakerIcon key="cv" />],
-  ["JobPilot", "/dashboard/resume-match", <JobPilotIcon key="pilot" />],
-  ["Log Book", "/dashboard/resume-match/logs", "bi-journal-text"]
+// Every service, by group, each pointing at its part of the Services page
+const SERVICE_COLUMNS = SERVICE_GROUPS.map((group) => ({
+  ...group,
+  items: SERVICES.filter((service) => service.group === group.id).map((service) => ({
+    path: `/services#${service.id}`,
+    icon: service.icon,
+    label: service.title
+  }))
+}));
+
+// The workspace: the dashboard, the two galleries and the main sections
+const pick = (...labels) => SECTION_ITEMS.filter((item) => labels.includes(item.label));
+const WORKSPACE_ITEMS = [
+  DASHBOARD_ITEM,
+  PORTFOLIOS_ITEM,
+  RESUMES_ITEM,
+  ...pick("Profile", "Experience", "Education", "Skills", "Projects")
 ];
 
-const COMPANY_LINKS = [
-  ["About", "/about", "bi-info-circle"],
-  ["Services", "/services", "bi-grid-1x2"],
-  ["Contact Us", "/contact", "bi-headset"]
-];
+// A few facts from the Services page, so both always agree
+const STATS = SERVICES.slice(0, 4).map((service) => service.stat);
 
-const SERVICE_LINKS = SERVICES.map((service) => [service.title, `/services#${service.id}`, service.icon]);
+// On phones each link group folds away under its heading
+const PHONE_QUERY = "(max-width: 767.98px)";
 
-function LinkColumn({ title, links }) {
+function usePhone() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(PHONE_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false
+  );
+}
+
+// Who is looking: undefined while checking, null when signed out
+function useFooterUser() {
+  const { pathname } = useLocation();
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then(({ data }) => active && setUser(data.user))
+      .catch(() => active && setUser(null));
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  return user;
+}
+
+function FooterLink({ item, showLock }) {
   return (
-    <nav aria-label={title}>
-      <h2 className="uuv-footer-heading"><span aria-hidden="true">//</span>{title}</h2>
-      <ul className="uuv-footer-list">
-        {links.map(([label, to, icon]) => {
-          const content = (
-            <>
-              <span className="uuv-footer-link-icon" aria-hidden="true">
-                {typeof icon === "string" ? <i className={`bi ${icon}`}></i> : icon}
-              </span>
-              {label}
-            </>
-          );
-          return (
-            <li key={label}>
-              {to.startsWith("http")
-                ? <a href={to} target="_blank" rel="noreferrer" className="uuv-footer-link">{content}</a>
-                : <Link to={to} className="uuv-footer-link">{content}</Link>}
-            </li>
-          );
-        })}
-      </ul>
+    <li>
+      <Link to={item.path} className="uuv-footer-link">
+        <span className="uuv-footer-link-icon"><NavItemIcon item={item} /></span>
+        <span className="uuv-footer-link-text">{item.label}</span>
+        {item.locked && showLock && (
+          <i className="bi bi-lock-fill uuv-footer-lock" title="Opens with your password and PIN" aria-label="(asks for your password and PIN)"></i>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+// A titled group of links; on phones the title opens and closes it
+function LinkGroup({ title, note, className = "", children }) {
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const shown = !phone || open;
+
+  return (
+    <nav aria-label={title} className={`uuv-footer-group ${className}`.trim()}>
+      {phone ? (
+        <button
+          type="button"
+          className="uuv-footer-heading uuv-footer-toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {title}
+          {note && <span className="uuv-footer-tag">{note}</span>}
+          <i className={`bi bi-chevron-${open ? "up" : "down"} ms-auto`} aria-hidden="true"></i>
+        </button>
+      ) : (
+        <h2 className="uuv-footer-heading">
+          {title}
+          {note && <span className="uuv-footer-tag">{note}</span>}
+        </h2>
+      )}
+      <div id={listId} hidden={!shown}>{children}</div>
     </nav>
   );
+}
+
+function LinkList({ items, showLock = true }) {
+  return (
+    <ul className="uuv-footer-list">
+      {items.map((item) => <FooterLink key={item.path} item={item} showLock={showLock} />)}
+    </ul>
+  );
+}
+
+function SubHeading({ children }) {
+  return <h3 className="uuv-footer-subheading">{children}</h3>;
 }
 
 function Subscribe() {
@@ -76,7 +161,6 @@ function Subscribe() {
 
   return (
     <div className="uuv-footer-updates">
-      <p className="uuv-footer-updates-label">News by email</p>
       <form className="uuv-footer-subscribe" onSubmit={handleSubmit}>
         <i className="bi bi-envelope uuv-footer-subscribe-icon" aria-hidden="true"></i>
         <label htmlFor="footer-email" className="visually-hidden">Your email address</label>
@@ -85,7 +169,7 @@ function Subscribe() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="Enter your email"
+          placeholder="Your email address"
           maxLength={254}
           autoComplete="email"
           required
@@ -100,8 +184,8 @@ function Subscribe() {
           value={website}
           onChange={(event) => setWebsite(event.target.value)}
         />
-        <button type="submit" aria-label="Subscribe" disabled={sending}>
-          <i className={`bi ${sending ? "bi-hourglass-split" : "bi-arrow-up-right"}`} aria-hidden="true"></i>
+        <button type="submit" disabled={sending}>
+          {sending ? "Sending…" : "Subscribe"}
         </button>
       </form>
       <p className={`uuv-footer-subscribe-note${note.failed ? " is-failed" : ""}`} role="status">{note.text}</p>
@@ -109,131 +193,174 @@ function Subscribe() {
   );
 }
 
-// A few facts from the Services page, so both always agree
-const STATS = SERVICES.slice(0, 4).map((service) => service.stat);
+// The call to action fits who is looking
+function CallToAction({ user }) {
+  if (user) {
+    const isAdmin = user.role === "admin";
+    return (
+      <div className="uuv-footer-cta">
+        <div>
+          <p className="uuv-footer-cta-title">Keep your career moving.</p>
+          <p className="uuv-footer-cta-text">Pick up where you left off, or try a tool you haven't used yet.</p>
+        </div>
+        <div className="uuv-footer-cta-actions">
+          <Link to={isAdmin ? "/dashboard/admin" : "/dashboard"} className="btn uuv-signup-btn">
+            Open your {isAdmin ? "admin console" : "dashboard"}<i className="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="uuv-footer-cta">
+      <div>
+        <p className="uuv-footer-cta-title">Start your journey with us.</p>
+        <p className="uuv-footer-cta-text">
+          Build your portfolio once, turn it into tailored resumes, and see how well you fit every job.
+        </p>
+      </div>
+      <div className="uuv-footer-cta-actions">
+        {STATIC_SITE ? (
+          <Link to="/login" className="btn uuv-signup-btn">
+            <i className="bi bi-play-fill me-1" aria-hidden="true"></i>Try the demo
+          </Link>
+        ) : (
+          <>
+            <Link to="/signup" className="btn uuv-signup-btn">
+              Get started free<i className="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+            </Link>
+            <Link to="/login" className="btn uuv-footer-ghost-btn">Sign in</Link>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function BrandColumn() {
   return (
     <div className="uuv-footer-about">
       <Link to="/" className="uuv-footer-brand">
-        <BrandLogo size={44} alt="" />
+        <BrandLogo size={40} alt="" />
         <span>
-          UltraUnityVerse
+          {PLATFORM}
           <small>Your Career, Unified</small>
         </span>
       </Link>
       <p className="uuv-footer-about-text">
-        Record your career once, then turn it into portfolio websites,
-        tailored resumes, cover letters and honest job matches. {BRAND}
-        helps you write, but never makes up facts.
+        Record your career once, then turn it into portfolio websites, tailored
+        resumes, cover letters and honest job matches. {BRAND} helps you write,
+        but never makes up facts.
       </p>
       <ul className="uuv-footer-stats">
         {STATS.map(([value, label]) => (
-          <li key={label}><strong>{value}</strong>{label}</li>
+          <li key={label}><strong>{value}</strong><span>{label}</span></li>
         ))}
       </ul>
-      <nav aria-label="Company" className="uuv-footer-company">
-        {COMPANY_LINKS.map(([label, to, icon]) => (
-          <Link key={label} to={to} className="uuv-footer-company-link">
-            <i className={`bi ${icon}`} aria-hidden="true"></i>{label}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }
 
-function ContactColumn() {
-  return (
-    <div className="uuv-footer-contact">
-      <h2 className="uuv-footer-heading"><span aria-hidden="true">//</span>Contact Us</h2>
-      <p className="uuv-footer-contact-text">Questions, setup help or feedback, big or small.</p>
-      <p className="uuv-footer-reply">
-        <i className="bi bi-clock-history" aria-hidden="true"></i>
-        <span>Reply within <strong>24 hours</strong></span>
-      </p>
-      {STATIC_SITE && !DEMO_FORMS ? <TryIt /> : <Subscribe />}
-      <Link to="/contact" className="uuv-footer-contact-link">
-        Write to us<i className="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
-      </Link>
-    </div>
-  );
-}
+function ContactStrip() {
+  const showForm = !STATIC_SITE || DEMO_FORMS;
 
-// In a GitHub Pages build with nowhere to keep sign-ups
-function TryIt() {
   return (
-    <div className="uuv-footer-updates">
-      <p className="uuv-footer-updates-label">No sign-up needed.</p>
-      <div className="uuv-footer-try">
-        <Link to="/login" className="btn uuv-signup-btn btn-sm px-3">
-          <i className="bi bi-play-fill me-1" aria-hidden="true"></i>Try the demo
-        </Link>
-      </div>
+    <div className="uuv-footer-strip">
+      <ul className="uuv-footer-reach">
+        <li>
+          <i className="bi bi-geo-alt" aria-hidden="true"></i>
+          <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer">{CONTACT.addressLines.map((line) => line.replace(/,\s*$/, "")).join(", ")}</a>
+        </li>
+        <li>
+          <i className="bi bi-telephone" aria-hidden="true"></i>
+          <a href={CONTACT.phoneUrl}>{CONTACT.phone}</a>
+        </li>
+        <li>
+          <i className="bi bi-envelope" aria-hidden="true"></i>
+          <a href={CONTACT.emailUrl}>{CONTACT.email}</a>
+        </li>
+        <li className="uuv-footer-reply">
+          <i className="bi bi-clock-history" aria-hidden="true"></i>
+          <span>We reply within <strong>24 hours</strong></span>
+        </li>
+      </ul>
+      {showForm && (
+        <div className="uuv-footer-news">
+          <p className="uuv-footer-news-label">Product news by email. No spam.</p>
+          <Subscribe />
+        </div>
+      )}
     </div>
   );
 }
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const user = useFooterUser();
+  const isAdmin = user?.role === "admin";
+  const isGuest = Boolean(user?.isGuest);
+  // Workspace pages need an account; say so before someone clicks
+  const signInNote = user === null ? "Sign in" : undefined;
 
   return (
     <footer className="uuv-footer d-print-none" data-bs-theme="dark">
       <div className="uuv-footer-inner">
-        <div className="uuv-footer-hero uuv-footer-row">
-          <div>
-            <p className="uuv-footer-title h1">Start your journey with us.</p>
-            <p className="uuv-footer-intro">
-              Build your portfolio once, turn it into tailored resumes, and see
-              how well you fit every job, with evidence you can trust.
-            </p>
-            <Link to="/signup" className="btn uuv-signup-btn px-4 py-2">
-              Get started free<i className="bi bi-arrow-up-right ms-2" aria-hidden="true"></i>
-            </Link>
-          </div>
+        <CallToAction user={user} />
 
-          <dl className="uuv-footer-reach">
-            <div>
-              <dt><i className="bi bi-geo-alt-fill" aria-hidden="true"></i>Location</dt>
-              <dd>
-                <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer">
-                  {CONTACT.addressLines[0]}<br />{CONTACT.addressLines[1]}
-                </a>
-              </dd>
-            </div>
-            <div>
-              <dt><i className="bi bi-telephone-fill" aria-hidden="true"></i>Call us</dt>
-              <dd><a href={CONTACT.phoneUrl}>{CONTACT.phone}</a></dd>
-            </div>
-            <div>
-              <dt><i className="bi bi-envelope-fill" aria-hidden="true"></i>Email us</dt>
-              <dd><a href={CONTACT.emailUrl}>{CONTACT.email}</a></dd>
-            </div>
-            <div>
-              <dt><i className="bi bi-headset" aria-hidden="true"></i>Need help?</dt>
-              <dd>
-                <Link to="/contact">
-                  Tell us what you need<i className="bi bi-arrow-up-right ms-2" aria-hidden="true"></i>
-                </Link>
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="uuv-footer-links uuv-footer-row">
+        <div className={`uuv-footer-main${isAdmin ? " is-admin" : ""}`}>
           <BrandColumn />
-          <LinkColumn title="Services" links={SERVICE_LINKS} />
-          <LinkColumn title="Tools" links={TOOL_LINKS} />
-          <ContactColumn />
+
+          <LinkGroup title="Services" className="uuv-footer-services">
+            <div className="uuv-footer-split">
+              {SERVICE_COLUMNS.map((column) => (
+                <div key={column.id}>
+                  <SubHeading>{column.label}</SubHeading>
+                  <LinkList items={column.items} />
+                </div>
+              ))}
+            </div>
+          </LinkGroup>
+
+          {isAdmin ? (
+            <LinkGroup title="Admin Console">
+              <LinkList items={ADMIN_ITEMS} />
+            </LinkGroup>
+          ) : (
+            <>
+              <LinkGroup title="Workspace" note={signInNote}>
+                <LinkList items={WORKSPACE_ITEMS} />
+              </LinkGroup>
+
+              <LinkGroup title="Career Tools" note={signInNote}>
+                <LinkList items={[...CAREER_TOOL_ITEMS, LOG_BOOK_ITEM]} />
+                <SubHeading>Career Prep</SubHeading>
+                <LinkList items={CAREER_PREP_ITEMS} />
+              </LinkGroup>
+            </>
+          )}
+
+          <LinkGroup title={isAdmin ? "Company" : "Resources & Support"}>
+            {!isAdmin && (
+              <>
+                <SubHeading>{BRAND}</SubHeading>
+                <LinkList items={UDOVRA_ITEMS} showLock={!isGuest} />
+                <SubHeading>Account</SubHeading>
+                <LinkList items={isGuest ? [ACTIVITY_ITEM] : [ACTIVITY_ITEM, CHANGE_PASSWORD_ITEM]} showLock={!isGuest} />
+                <SubHeading>Company</SubHeading>
+              </>
+            )}
+            <LinkList items={COMPANY_ITEMS} />
+          </LinkGroup>
         </div>
+
+        <ContactStrip />
 
         <div className="uuv-footer-bottom">
-          <p>© {year} {PLATFORM}. All rights reserved. <span className="uuv-footer-powered"><i className="bi bi-stars" aria-hidden="true"></i> {POWERED_BY} · {TAGLINE}</span></p>
-          <div className="uuv-footer-social">
-            <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer" aria-label="Find us on the map"><i className="bi bi-geo-alt-fill" aria-hidden="true"></i></a>
-            <a href={CONTACT.phoneUrl} aria-label="Call us"><i className="bi bi-telephone-fill" aria-hidden="true"></i></a>
-            <a href={CONTACT.emailUrl} aria-label="Email us"><i className="bi bi-envelope-fill" aria-hidden="true"></i></a>
-          </div>
+          <p>© {year} {PLATFORM}. All rights reserved.</p>
+          <p className="uuv-footer-powered">
+            <i className="bi bi-stars" aria-hidden="true"></i>{POWERED_BY} · {TAGLINE}
+          </p>
           <p className="uuv-footer-credit">Created by <span className="uuv-footer-author">UltraUnityVerse Core</span></p>
         </div>
       </div>

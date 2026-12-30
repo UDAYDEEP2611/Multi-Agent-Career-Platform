@@ -70,3 +70,17 @@ export function CoverLetterIcon(props) {
     </LineIcon>
   );
 }
+
+const FEATURE_ICONS = {
+  "cv-maker": CvMakerIcon,
+  jobpilot: JobPilotIcon,
+  "career-prep": CareerPrepIcon,
+  "cover-letter": CoverLetterIcon
+};
+
+// The icon of a menu item from navItems.js: its feature icon, or its Bootstrap icon
+export function NavItemIcon({ item, className = "" }) {
+  const Feature = item.feature && FEATURE_ICONS[item.feature];
+  if (Feature) return <Feature className={className} />;
+  return <i className={`bi ${item.icon} ${className}`.trim()} aria-hidden="true"></i>;
+}

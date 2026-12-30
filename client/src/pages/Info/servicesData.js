@@ -1,8 +1,15 @@
 // What UltraUnityVerse offers. Shared by the Services page and the footer,
 // so both always list the same things.
+// The two groups the footer lists the services in
+export const SERVICE_GROUPS = [
+  { id: "build", label: "Build & Apply" },
+  { id: "prepare", label: "Prepare & Support" }
+];
+
 export const SERVICES = [
   {
     id: "portfolio",
+    group: "build",
     icon: "bi-person-badge",
     title: "Portfolio Builder",
     short: "One place for your whole career story.",
@@ -20,6 +27,7 @@ export const SERVICES = [
   },
   {
     id: "designs",
+    group: "build",
     icon: "bi-palette",
     title: "Portfolio & Resume Designs",
     short: "Look the part, in light or dark.",
@@ -37,6 +45,7 @@ export const SERVICES = [
   },
   {
     id: "cv-maker",
+    group: "build",
     icon: "bi-file-earmark-person",
     title: "CV Maker",
     short: "A resume tailored to the job, in seconds.",
@@ -54,6 +63,7 @@ export const SERVICES = [
   },
   {
     id: "jobpilot",
+    group: "build",
     icon: "bi-bullseye",
     title: "JobPilot Resume Match",
     short: "See how well you fit a job, and why.",
@@ -71,6 +81,7 @@ export const SERVICES = [
   },
   {
     id: "ats",
+    group: "build",
     icon: "bi-shield-check",
     title: "ATS Resume Check",
     short: "Make sure applicant systems can read you.",
@@ -88,6 +99,7 @@ export const SERVICES = [
   },
   {
     id: "cover-letter",
+    group: "build",
     icon: "bi-envelope-paper",
     title: "Cover Letter Writer",
     short: "A letter for each job, from your real work.",
@@ -105,6 +117,7 @@ export const SERVICES = [
   },
   {
     id: "job-tracker",
+    group: "build",
     icon: "bi-kanban",
     title: "Job Tracker",
     short: "Every application, from saved to offer.",
@@ -122,6 +135,7 @@ export const SERVICES = [
   },
   {
     id: "interview-prep",
+    group: "prepare",
     icon: "bi-chat-square-quote",
     title: "Interview Prep",
     short: "Questions people really ask, and practice.",
@@ -139,6 +153,7 @@ export const SERVICES = [
   },
   {
     id: "study-questions",
+    group: "prepare",
     icon: "bi-journal-bookmark",
     title: "Study Questions",
     short: "About 35 questions with answers to study.",
@@ -156,6 +171,7 @@ export const SERVICES = [
   },
   {
     id: "ask-a-professor",
+    group: "prepare",
     icon: "bi-mortarboard",
     title: "Ask a Professor",
     short: "Thorough answers researched on the web.",
@@ -173,6 +189,7 @@ export const SERVICES = [
   },
   {
     id: "skill-gap-plan",
+    group: "prepare",
     icon: "bi-signpost-split",
     title: "Skill Gap Plan",
     short: "A plan for the skills a job wants.",
@@ -190,6 +207,7 @@ export const SERVICES = [
   },
   {
     id: "assistant",
+    group: "prepare",
     icon: "bi-chat-dots",
     title: "Udovra Assistant",
     short: "Update and question your portfolio in chat.",
@@ -207,6 +225,7 @@ export const SERVICES = [
   },
   {
     id: "security",
+    group: "prepare",
     icon: "bi-lock",
     title: "Account & Privacy",
     short: "Your data stays yours.",

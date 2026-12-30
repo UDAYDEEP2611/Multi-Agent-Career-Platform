@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { getCurrentUser, logoutUser } from "../../api/authApi";
-import { CoverLetterIcon, CareerPrepIcon, CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
+import { CareerPrepIcon, NavItemIcon } from "./FeatureIcons";
+import { CAREER_TOOL_ITEMS, careerPrepPath } from "./navItems";
 import { CAREER_PREP_TABS } from "../CareerPrep/careerPrepText";
 import useTheme from "./useTheme";
 import BrandLogo from "../Common/BrandLogo";
@@ -70,11 +71,9 @@ export default function Navbar() {
   const onPortfolios = location.pathname.startsWith("/dashboard/portfolios") || location.pathname.startsWith("/portfolio/");
   const onResumes = location.pathname.startsWith("/dashboard/resumes") || location.pathname.startsWith("/resume/");
   const servicesActive = onPortfolios || onResumes;
-  // "/dashboard/resume" is CV Maker; "/dashboard/resume-match" is JobPilot
-  const onCvMaker = location.pathname.replace(/\/+$/, "") === "/dashboard/resume";
-  const onJobPilot = location.pathname.startsWith("/dashboard/resume-match");
-  const onTracker = location.pathname.startsWith("/dashboard/applications");
-  const onCoverLetter = location.pathname.startsWith("/dashboard/cover-letter");
+  // "/dashboard/resume" is CV Maker, so it must match exactly ("/dashboard/resume-match" is JobPilot)
+  const here = location.pathname.replace(/\/+$/, "");
+  const isHere = (item) => (item.exact ? here === item.path : here.startsWith(item.path));
   const onCareerPrep = location.pathname.startsWith("/dashboard/career-prep");
   const careerPrepTab = new URLSearchParams(location.search).get("tab") || "interview";
 
@@ -158,27 +157,17 @@ export default function Navbar() {
                       <Dropdown.Toggle
                         as="button"
                         type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onCoverLetter || onJobPilot || onTracker ? " active" : ""}`}
+                        className={`nav-link btn btn-link uuv-services-toggle${CAREER_TOOL_ITEMS.some(isHere) ? " active" : ""}`}
                       >
                         <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
                       </Dropdown.Toggle>
                       <Dropdown.Menu className="shadow-sm uuv-services-menu">
-                        <Dropdown.Item as={Link} to="/dashboard/resume" onClick={closeMenu} active={onCvMaker}>
-                          <CvMakerIcon className="me-2" />CV Maker
-                          <small className="d-block text-secondary">Build a resume for a job from your profile</small>
-                        </Dropdown.Item>
-                        <Dropdown.Item as={Link} to="/dashboard/cover-letter" onClick={closeMenu} active={onCoverLetter}>
-                          <CoverLetterIcon className="me-2" />Cover Letter
-                          <small className="d-block text-secondary">Write a letter for a job from your experience</small>
-                        </Dropdown.Item>
-                        <Dropdown.Item as={Link} to="/dashboard/resume-match" onClick={closeMenu} active={onJobPilot}>
-                          <JobPilotIcon className="me-2" />JobPilot
-                          <small className="d-block text-secondary">Check your resume against a job</small>
-                        </Dropdown.Item>
-                        <Dropdown.Item as={Link} to="/dashboard/applications" onClick={closeMenu} active={onTracker}>
-                          <i className="bi bi-kanban me-2" aria-hidden="true"></i>Job Tracker
-                          <small className="d-block text-secondary">Every application, from saved to offer</small>
-                        </Dropdown.Item>
+                        {CAREER_TOOL_ITEMS.map((item) => (
+                          <Dropdown.Item key={item.path} as={Link} to={item.path} onClick={closeMenu} active={isHere(item)}>
+                            <NavItemIcon item={item} className="me-2" />{item.label}
+                            <small className="d-block text-secondary">{item.about}</small>
+                          </Dropdown.Item>
+                        ))}
                       </Dropdown.Menu>
                     </Dropdown>
                   )}
@@ -198,7 +187,7 @@ export default function Navbar() {
                           <Dropdown.Item
                             key={item.id}
                             as={Link}
-                            to={item.id === "interview" ? "/dashboard/career-prep" : `/dashboard/career-prep?tab=${item.id}`}
+                            to={careerPrepPath(item.id)}
                             onClick={closeMenu}
                             active={onCareerPrep && careerPrepTab === item.id}
                           >

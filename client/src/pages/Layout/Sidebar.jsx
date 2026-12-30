@@ -2,53 +2,15 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { useCurrentUser } from "./currentUserContext";
+import {
+  ACTIVITY_ITEM,
+  ADMIN_ITEMS as adminItems,
+  MORE_SECTION_ITEMS as extraItems,
+  PORTFOLIOS_ITEM as addPortfolioItem,
+  SECTION_ITEMS as menuItems,
+  UDOVRA_ITEMS as agentItems
+} from "./navItems";
 
-const addPortfolioItem = {
-  path: "/dashboard/portfolios",
-  icon: "bi-easel",
-  label: "My Portfolios"
-};
-
-const menuItems = [
-  { path: "/dashboard/profile", icon: "bi-person", label: "Profile" },
-  { path: "/dashboard/summary", icon: "bi-card-text", label: "Summary" },
-  { path: "/dashboard/experience", icon: "bi-briefcase", label: "Experience" },
-  { path: "/dashboard/education", icon: "bi-mortarboard", label: "Education" },
-  { path: "/dashboard/skills", icon: "bi-lightning", label: "Skills" },
-  { path: "/dashboard/certifications", icon: "bi-patch-check", label: "Certifications" },
-  { path: "/dashboard/projects", icon: "bi-folder", label: "Projects" }
-];
-
-// Optional sections, grouped under "More sections"
-const extraItems = [
-  { path: "/dashboard/recommendations", icon: "bi-chat-quote", label: "Recommendations" },
-  { path: "/dashboard/achievements", icon: "bi-trophy", label: "Activity & Achievements" },
-  { path: "/dashboard/volunteering", icon: "bi-people", label: "Volunteering" },
-  { path: "/dashboard/courses", icon: "bi-journal-bookmark", label: "Courses" },
-  { path: "/dashboard/languages", icon: "bi-translate", label: "Languages" },
-  { path: "/dashboard/test-scores", icon: "bi-clipboard-data", label: "Test Scores" },
-  { path: "/dashboard/interests", icon: "bi-heart", label: "Interests" },
-  { path: "/dashboard/publications", icon: "bi-journal-text", label: "Publications" },
-  { path: "/dashboard/patents", icon: "bi-lightbulb", label: "Patents" }
-];
-
-// What Udovra keeps and uses, and which apps can reach it
-const agentItems = [
-  { path: "/dashboard/memory", icon: "bi-memory", label: "Udovra Memory", locked: true },
-  { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs", locked: true },
-  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access", locked: true }
-];
-
-const adminItems = [
-  { path: "/dashboard/admin", icon: "bi-speedometer2", label: "Overview", end: true },
-  { path: "/dashboard/admin/users", icon: "bi-people", label: "Users" },
-  { path: "/dashboard/admin/sessions", icon: "bi-broadcast", label: "Sessions" },
-  { path: "/dashboard/admin/databases", icon: "bi-database", label: "Databases" },
-  { path: "/dashboard/admin/storage", icon: "bi-pie-chart", label: "Storage" },
-  { path: "/dashboard/admin/system", icon: "bi-cpu", label: "System & Cache" },
-  { path: "/dashboard/admin/mcp", icon: "bi-hdd-network", label: "MCP Status" },
-  { path: "/dashboard/admin/audit", icon: "bi-journal-check", label: "Audit Log" }
-];
 
 // Below Bootstrap's lg breakpoint the sidebar becomes one swipeable row
 const COMPACT_QUERY = "(max-width: 991.98px)";
@@ -183,7 +145,7 @@ export default function Sidebar() {
       {links(agentItems, !user?.isGuest)}
 
       <div className="sidebar-heading sidebar-heading-account">ACCOUNT</div>
-      {links([{ path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log", locked: true }], !user?.isGuest)}
+      {links([ACTIVITY_ITEM], !user?.isGuest)}
     </aside>
   );
 }
