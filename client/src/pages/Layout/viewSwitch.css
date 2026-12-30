@@ -50,7 +50,7 @@
 }
 
 /* Small laptops: a tighter top bar, so the whole menu fits on one line */
-@media (min-width: 992px) and (max-width: 1399.98px) {
+@media (min-width: 992px) and (max-width: 1439.98px) {
   .uuv-navbar > .container-fluid {
     padding-inline: 1rem !important;
   }
@@ -74,6 +74,10 @@
 @media (min-width: 992px) and (max-width: 1099.98px) {
   .uuv-navbar .nav-link {
     font-size: 0.9375rem;
+  }
+
+  .uuv-navbar .uuv-brand-text {
+    font-size: 1.1rem;
   }
 
   .uuv-navbar .uuv-view-side > span {
