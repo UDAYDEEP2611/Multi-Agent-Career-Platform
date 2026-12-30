@@ -1,0 +1,14 @@
+{
+  "name": "UltraUnityVerse",
+  "short_name": "UltraUnityVerse",
+  "description": "Your career, unified. Powered by Udovra.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#05051a",
+  "theme_color": "#05051a",
+  "icons": [
+    { "src": "uuv-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "uuv-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
