@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import ProBadge from "../Billing/ProBadge";
+import { hasFeature, isPremiumTemplate, usePlan } from "../Billing/planStore";
 import { Alert, Button, ButtonGroup, Form, Spinner, ToggleButton } from "react-bootstrap";
 
 import { DESIGNS, DESIGN_TAGS, designById } from "./designs";
@@ -56,6 +58,7 @@ function Thumbnail({ design, data, mode }) {
 // The user's own designs, made by the design agent in the chat
 function MyDesigns({ data, mode }) {
   const [designs, setDesigns] = useCustomDesigns();
+  const plan = usePlan();
   const [error, setError] = useState("");
 
   async function remove(design) {
@@ -72,7 +75,7 @@ function MyDesigns({ data, mode }) {
   return (
     <section className="mb-4" aria-label="My designs">
       <div className="d-flex flex-wrap align-items-baseline gap-2 mb-2">
-        <h2 className="h5 fw-bold mb-0">My designs</h2>
+        <h2 className="h5 fw-bold mb-0">My designs{!hasFeature("advancedCustomization", plan) && <ProBadge className="ms-2 align-middle" title="Making and changing your own designs is part of Pro" />}</h2>
         <span className="small text-secondary">
           {designs.length ? "Made with Udovra. Open one and tell Udovra what to change." : "Open Udovra (bottom right) and say, for example, \"Make a dark green Slate called Forest and hide projects\"."}
         </span>
@@ -270,7 +273,7 @@ export default function PortfolioGallery() {
                 <div className="pf-gallery-meta">
                   <span className="pf-gallery-no">{DESIGNS.indexOf(design) + 1}</span>
                   <div className="flex-grow-1 min-w-0">
-                    <h2 className="h6 fw-bold mb-0 text-body">{design.name}</h2>
+                    <h2 className="h6 fw-bold mb-0 text-body">{design.name}{isPremiumTemplate("portfolio", design.id) && <ProBadge className="ms-2 align-middle" title="A Pro design: preview it on any plan; exporting it needs Pro" />}</h2>
                     <p className="small text-secondary mb-0 text-truncate">{design.tagline}</p>
                   </div>
                   <div className="d-none d-sm-flex gap-1">

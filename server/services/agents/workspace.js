@@ -5,6 +5,22 @@ const { callController } = require("../../utils/callController");
 const { specOf, coerceAll } = require("./sectionSpecs");
 const { designById, SECTIONS } = require("./designCatalog");
 const { resumeSettingsView, effectiveResumeSettings, changedResumeSettings } = require("./resumeSettingsRules");
+const { advancedResumeChanges, proCustomizationError } = require("../billing/customization");
+
+// Advanced customization is Pro: checked here, so the pages, the chat agents
+// and MCP all go through the same check (services/billing/customization.js)
+async function canCustomize(userId) {
+  const { subscriptionOf } = require("../billing/accountPlan");
+  const { hasEntitlement } = require("../billing/plans");
+  return hasEntitlement(await subscriptionOf(userId), "advancedCustomization");
+}
+
+// A premium resume design's own settings need Pro
+async function premiumLocked(userId, designId) {
+  const { subscriptionOf } = require("../billing/accountPlan");
+  const { hasEntitlement, isPremiumTemplate } = require("../billing/plans");
+  return isPremiumTemplate("resume", designId) && !hasEntitlement(await subscriptionOf(userId), "premiumTemplates");
+}
 
 // What the agents (through MCP) and the pages (through REST) change on the
 // user's behalf: the buffer zone of prepared entries, and custom designs.
@@ -187,6 +203,8 @@ async function getResumeSettings(userId) {
 
 // See changedResumeSettings for the changes it takes
 async function updateResumeSettings(userId, changes = {}, designId = "") {
+  if (advancedResumeChanges(changes).length && !(await canCustomize(userId))) throw proCustomizationError();
+  if (designId && (await premiumLocked(userId, designId))) throw proCustomizationError("premiumTemplates");
   const ResumeSettings = require("../../models/ResumeSettings");
   const doc = (await ResumeSettings.findOne({ userId })) || new ResumeSettings({ userId });
   return saveResumeSettings(doc, changedResumeSettings(resumeSettingsView(doc.toObject()), changes, designId));
@@ -243,6 +261,7 @@ async function applyDesignPlan(userId, plan) {
     return deleted ? { action: "delete", deleted: designView(deleted) } : { action: "none" };
   }
   if (!["create", "update"].includes(plan.action)) return { action: plan.action };
+  if (!(await canCustomize(userId))) throw proCustomizationError();
 
   let design;
   if (plan.action === "create") {

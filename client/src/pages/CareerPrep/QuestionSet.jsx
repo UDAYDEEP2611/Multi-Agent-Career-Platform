@@ -3,6 +3,10 @@ import { Alert, Badge, Button, Card, Form, Spinner } from "react-bootstrap";
 import { answerInterviewQuestion } from "../../api/careerPrepApi";
 import { AnswerText, PipelineTrace, SourceLinks } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
+import SaveForReview from "../Billing/SaveForReview";
+import ProFeatureCard from "../Billing/ProFeatureCard";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
+import { expiryDate } from "../Billing/storageStore";
 
 // A question set (Interview Prep and Study Questions): its questions, with
 // what a strong answer covers, the model answer to study (study sets), the
@@ -29,13 +33,16 @@ const labelOf = (question) => (question.level ? LEVEL_LABELS[question.level] : K
 const scoreVariant = (score) => (score >= 4 ? "success" : score >= 3 ? "warning" : "danger");
 
 // One question: what a strong answer covers, its sources, and practice
-export function QuestionCard({ question, prepId, useAi, onAnswered, open, onToggle }) {
+export function QuestionCard({ question, prepId, useAi, onAnswered, open, onToggle, onFollowUp }) {
   const [answer, setAnswer] = useState("");
   const [showPoints, setShowPoints] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState(null);
+  // Pro: whether the answer was reviewed in depth, and the follow-up it led to
+  const [adaptive, setAdaptive] = useState(null);
+  const [followUp, setFollowUp] = useState(null);
   const kind = labelOf(question);
   const latest = question.attempts?.[0];
 
@@ -46,8 +53,11 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
     try {
       const { data } = await answerInterviewQuestion(prepId, { questionId: question.id, answer, useAi });
       setFeedback(data.feedback);
-      onAnswered(data.question, data.progress);
+      setAdaptive(Boolean(data.adaptive));
+      setFollowUp(data.followUp || null);
+      onAnswered(data.question, data.progress, data.followUp);
     } catch (requestError) {
+      promptIfProRequired(requestError);
       setError(errorText(requestError, "Your answer couldn't be checked. Please try again."));
     } finally {
       setChecking(false);
@@ -60,6 +70,7 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
         <div className="d-flex flex-wrap gap-1 mb-1">
           <Badge bg={kind.bg} text={kind.bg === "warning" || kind.bg === "info" ? "dark" : undefined}>{kind.label}</Badge>
           {!question.level && !["Your questions", "Behavioral"].includes(question.topic) && <Badge bg="light" text="dark" className="border">{question.topic}</Badge>}
+          {question.followUpOf && <Badge bg="light" text="primary" className="border"><i className="bi bi-arrow-return-right me-1" aria-hidden="true" />Follow-up</Badge>}
           {question.real && <Badge bg="light" text="dark" className="border" title="Asked by real developers, ranked by votes"><i className="bi bi-people me-1" aria-hidden="true" />Real question{question.votes ? ` · ${question.votes.toLocaleString("en-US")} votes` : ""}</Badge>}
           {question.ai && <Badge bg="light" text="primary" className="border"><i className="bi bi-stars me-1" aria-hidden="true" />Udovra</Badge>}
           {question.gap && <Badge bg="light" text="danger" className="border">Not in your portfolio yet</Badge>}
@@ -127,7 +138,28 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
               {feedback.missed?.length > 0 && !showPoints && (
                 <Button size="sm" variant="link" className="p-0" onClick={() => setShowPoints(true)}>See the {feedback.missed.length} point{feedback.missed.length === 1 ? "" : "s"} you didn't cover</Button>
               )}
+              {feedback.detail?.length > 0 && (
+                <div className="cp-breakdown mt-2">
+                  <div className="fw-semibold mb-1">Detailed feedback <span className="uuv-pro-tag ms-1">Pro</span></div>
+                  {feedback.detail.map((row) => (
+                    <div key={row.id} className="cp-breakdown-row">
+                      <div className="d-flex justify-content-between"><span>{row.label}</span><span className="fw-semibold">{row.score}%</span></div>
+                      <div className="cp-breakdown-bar" role="presentation"><span style={{ width: `${Math.max(2, Math.min(100, row.score))}%` }} /></div>
+                      <div className="text-body-secondary">{row.note}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Alert>
+          )}
+          {followUp && (
+            <Alert variant="info" className="small mt-2 mb-0">
+              <i className="bi bi-arrow-return-right me-1" aria-hidden="true" />Udovra added a follow-up question right after this one.{" "}
+              <Button size="sm" variant="link" className="p-0 align-baseline" onClick={() => onFollowUp?.(followUp.id)}>Answer it now</Button>
+            </Alert>
+          )}
+          {feedback && adaptive === false && (
+            <ProFeatureCard feature="adaptiveInterview" compact className="mt-2" />
           )}
         </Card.Body>
       )}
@@ -136,7 +168,7 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
 }
 
 // A saved set: its questions, filters and the pipeline that made it
-export function PrepView({ prep, useAi, onChange, onDelete }) {
+export function PrepView({ prep, useAi, onChange, onDelete, kind: itemKind = "interview" }) {
   const [topic, setTopic] = useState("all");
   const [kind, setKind] = useState("all");
   const [open, setOpen] = useState(prep.questions[0]?.id || null);
@@ -148,7 +180,20 @@ export function PrepView({ prep, useAi, onChange, onDelete }) {
   const kinds = useMemo(() => [...new Set(prep.questions.map((item) => (study ? item.level : item.kind)))], [prep.questions, study]);
   const shown = prep.questions.filter((item) => (topic === "all" || item.topic === topic) && (kind === "all" || sortOf(item) === kind));
 
-  const answered = (question, progress) => onChange({ ...prep, progress, questions: prep.questions.map((item) => (item.id === question.id ? question : item)) });
+  // A Pro follow-up goes right after the question it follows
+  const answered = (question, progress, followUp) => {
+    const questions = prep.questions.flatMap((item) => {
+      if (item.id !== question.id) return [item];
+      return followUp && !prep.questions.some((other) => other.id === followUp.id) ? [question, followUp] : [question];
+    });
+    onChange({ ...prep, progress, questions });
+  };
+  const goTo = (id) => {
+    setTopic("all");
+    setKind("all");
+    setOpen(id);
+    setTimeout(() => document.getElementById(`cp-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   const nextToPractice = () => {
     const next = shown.find((item) => item.kind !== "own" && !item.attempts?.length);
     if (!next) return;
@@ -164,8 +209,10 @@ export function PrepView({ prep, useAi, onChange, onDelete }) {
           <div className="small text-muted">
             {prep.questions.length} questions · practiced {prep.progress.practiced}
             {prep.progress.average !== null ? ` · average ${prep.progress.average}/5` : ""} · {shortDate(prep.createdAt)}
+            {prep.saved ? " · saved for review" : prep.expiresAt ? ` · kept until ${expiryDate(prep.expiresAt)}` : ""}
           </div>
         </div>
+        <SaveForReview kind={itemKind} id={prep._id} saved={prep.saved} expiresAt={prep.expiresAt} onSaved={() => onChange({ ...prep, saved: true, expiresAt: null, savedAt: new Date().toISOString() })} />
         <Button size="sm" variant="primary" onClick={nextToPractice} disabled={!shown.some((item) => item.kind !== "own" && !item.attempts?.length)}>
           <i className="bi bi-play-fill me-1" aria-hidden="true" />Next to practice
         </Button>
@@ -197,6 +244,7 @@ export function PrepView({ prep, useAi, onChange, onDelete }) {
           open={open === question.id}
           onToggle={() => setOpen((current) => (current === question.id ? null : question.id))}
           onAnswered={answered}
+          onFollowUp={goTo}
         />
       ))}
     </div>

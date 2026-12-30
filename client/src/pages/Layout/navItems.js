@@ -62,6 +62,11 @@ export const UDOVRA_ITEMS = [
 ];
 
 export const ACTIVITY_ITEM = { path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log", locked: true };
+
+// The plan: storage and saved items for everyone, analytics on Pro (pro: shows the Pro mark)
+export const STORAGE_ITEM = { path: "/dashboard/storage", icon: "bi-hdd-stack", label: "Storage & Saved Items" };
+export const ANALYTICS_ITEM = { path: "/dashboard/analytics", icon: "bi-graph-up-arrow", label: "Career Analytics", pro: true };
+export const PLAN_ITEMS = [STORAGE_ITEM, ANALYTICS_ITEM, { path: "/pricing", icon: "bi-gem", label: "Plans & Pricing" }];
 export const CHANGE_PASSWORD_ITEM = { path: "/dashboard/change-password", icon: "bi-key", label: "Change Password" };
 
 export const ADMIN_ITEMS = [

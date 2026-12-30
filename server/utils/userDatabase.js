@@ -11,6 +11,7 @@ const mongoose = require("mongoose");
 
 const context = new AsyncLocalStorage();
 const schemas = new Map(); // model name -> schema
+const prepareSteps = new Map(); // model name -> [async (Model) => {}]
 const prepared = new Map(); // database name -> Promise
 
 function userDbName(userId) {
@@ -41,7 +42,11 @@ function prepareUserDatabase(userId) {
   if (!prepared.has(name)) {
     const connection = connectionFor(userId);
     const promise = Promise.all(
-      [...schemas.keys()].map((model) => modelOn(connection, model).init())
+      [...schemas.keys()].map(async (model) => {
+        const Model = modelOn(connection, model);
+        await Model.init();
+        for (const step of prepareSteps.get(model) || []) await step(Model);
+      })
     ).catch((error) => {
       prepared.delete(name);
       throw error;
@@ -51,6 +56,13 @@ function prepareUserDatabase(userId) {
   }
 
   return prepared.get(name);
+}
+
+// Work to do once per database per process after a model's collection is
+// ready, such as moving old records to a new format. Each step must be safe
+// to run again.
+function afterPrepare(name, step) {
+  prepareSteps.set(name, [...(prepareSteps.get(name) || []), step]);
 }
 
 // Runs fn with userModel()s pointing at this user's database
@@ -166,6 +178,7 @@ module.exports = {
   runAsUser,
   currentUserId,
   prepareUserDatabase,
+  afterPrepare,
   userDbName,
   listUserIds,
   userModelCollections,

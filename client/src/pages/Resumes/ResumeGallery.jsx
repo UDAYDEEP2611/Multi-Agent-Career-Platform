@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import ProBadge from "../Billing/ProBadge";
+import { isPremiumTemplate } from "../Billing/planStore";
 import { Alert, Spinner } from "react-bootstrap";
 
 import ResumeDocument from "./ResumeDocument";
@@ -105,7 +107,7 @@ export default function ResumeGallery() {
                     {RESUME_DESIGNS.indexOf(design) + 1}
                   </span>
                   <div className="flex-grow-1 min-w-0">
-                    <h2 className="h6 fw-bold mb-0 text-body">{design.name}</h2>
+                    <h2 className="h6 fw-bold mb-0 text-body">{design.name}{isPremiumTemplate("resume", design.id) && <ProBadge className="ms-2 align-middle" title="A Pro design: preview it on any plan; exporting it needs Pro" />}</h2>
                     <p className="small text-secondary mb-0 text-truncate">{design.tagline}</p>
                   </div>
                 </div>

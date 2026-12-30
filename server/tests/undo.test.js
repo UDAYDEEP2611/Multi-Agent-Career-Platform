@@ -20,6 +20,8 @@ before(async () => {
   await mongoose.connect(mongoServer.getUri());
   const app = require("../app")({ sessionStore: new session.MemoryStore() });
   await request(app).post("/api/auth/register").send({ username: "undo_owner", email: "undo_owner@example.com", password, confirmPassword: password }).expect(201);
+  // These tests cover Pro's own designs and resume styling; tests/plans.test.js covers Free
+  await mongoose.connection.db.collection("users").updateMany({}, { $set: { subscription: { plan: "pro", source: "demo", status: "active", startedAt: new Date() } } });
   agent = request.agent(app);
   await agent.post("/api/auth/login").send({ identifier: "undo_owner", password }).expect(200);
   await agent.post("/api/projects").send({ title: "Blood Bank Management System" }).expect(201);

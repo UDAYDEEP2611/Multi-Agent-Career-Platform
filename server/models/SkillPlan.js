@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
 const encrypted = require("./plugins/encrypted");
+const retention = require("./plugins/retention");
 
 // Career Prep's skill gap plans: the missing skills, each with steps
 // (courses, a project, a certification) that are ticked off as they're done
@@ -29,6 +30,10 @@ const skillPlanSchema = new mongoose.Schema(
 );
 
 skillPlanSchema.index({ userId: 1, createdAt: -1 });
+
+// New ones last the plan's retention time unless saved for review; ones
+// made before plans have no expiresAt and stay (plugins/retention.js)
+skillPlanSchema.plugin(retention);
 
 // Stored encrypted with the user's own key (plugins/encrypted.js)
 skillPlanSchema.plugin(encrypted, { paths: ["title", "target", "skills"] });

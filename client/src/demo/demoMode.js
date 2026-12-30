@@ -115,6 +115,31 @@ const ACCOUNT_PATHS = ["/api/auth/register", "/api/auth/login", "/api/auth/guest
 const loadSections = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoSections") : null);
 const loadUsers = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoUsers") : null);
 const loadBilling = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoBilling") : null);
+// Storage, Saved Items, versions, analytics and Udovra's daily allowance
+const loadKeeping = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoKeeping") : null);
+
+// The server's Udovra-metered routes (POST), and those that make a temporary result
+const METERED = [
+  /^\/api\/resume\/(generate|revise|compare)$/, /^\/api\/cover-letter$/,
+  /^\/api\/career-prep\/(interview|study|ask|plans)$/, /^\/api\/career-prep\/interview\/[a-f0-9]{24}\/answer$/i,
+  /^\/api\/chat\/message$/, /^\/api\/resume-chat\//, /^\/api\/portfolio\/hero-summaries\/generate/
+];
+const TEMPORARY = [/^\/api\/resume\/(generate|revise|compare)$/, /^\/api\/cover-letter$/, /^\/api\/career-prep\/(interview|study|plans)$/];
+// A refusal's details the pages read (why, and which feature or limit)
+const detailsOf = (body = {}) => Object.fromEntries(["code", "entitlement", "storage", "udovra"].filter((key) => body[key] !== undefined).map((key) => [key, body[key]]));
+
+// Udovra's allowance and the temporary-results allowance, as the server's guards check them
+async function demoGuard(store, method, path) {
+  if (method !== "post") return null;
+  const keeping = await loadKeeping();
+  if (!keeping) return null;
+  if (TEMPORARY.some((pattern) => pattern.test(path))) {
+    const full = keeping.temporaryRoom(store);
+    if (full) return full;
+  }
+  if (METERED.some((pattern) => pattern.test(path))) return keeping.takeUdovra(store);
+  return null;
+}
 
 // The forms are kept as JSON by the AI proxy (ai-proxy/src/forms.js)
 const PROXY = (import.meta.env.VITE_AI_PROXY_URL || "").replace(/\/$/, "");
@@ -154,14 +179,14 @@ export async function demoAdapter(config) {
     const reset = await loadPasswordReset();
     const answer = reset && await reset.passwordResetReply(path, parseBody(config.data));
     if (!answer) refuse(403, NEEDS_SERVER);
-    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message, detailsOf(answer.body));
     return reply(answer.status, answer.body);
   }
   if (method === "post" && ACCOUNT_PATHS.includes(path)) {
     const users = await loadUsers();
     const answer = users && await users.accountReply(demoAccount(), path, parseBody(config.data));
     if (!answer) refuse(403, NEEDS_SERVER);
-    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message, detailsOf(answer.body));
     if (answer.signIn) startDemo(answer.signIn);
     return reply(answer.status, answer.body);
   }
@@ -225,12 +250,29 @@ export async function demoAdapter(config) {
     }
   }
 
+  // Saved Items, storage, resume and letter versions, analytics
+  const keeping = await loadKeeping();
+  const kept = keeping?.keepingReply(store, method, path, parseBody(config.data), Object.fromEntries(address.searchParams));
+  if (kept) {
+    saveStore(account);
+    if (kept.status >= 400) refuse(kept.status, kept.body.message, detailsOf(kept.body));
+    if (kept.file) return { data: new Blob([kept.file.text], { type: "application/json" }), status: 200, statusText: "", headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${kept.file.name}"` }, config };
+    return reply(kept.status, kept.body);
+  }
+
+  // Udovra's daily allowance and room for unsaved results
+  const guarded = await demoGuard(store, method, path);
+  if (guarded) {
+    saveStore(account);
+    refuse(guarded.status, guarded.body.message, detailsOf(guarded.body));
+  }
+
   const agents = await agentReply(store, account, method, path, address.search, config.data);
   if (agents) {
     // Career Prep's changes go in the Activity Log, as on the server
     if (path.startsWith("/api/career-prep/") && agents.status < 400) activity?.recordChange(store, method, path, agents.body);
     saveStore(account);
-    if (agents.status >= 400) refuse(agents.status, agents.body.message);
+    if (agents.status >= 400) refuse(agents.status, agents.body.message, detailsOf(agents.body));
     return reply(agents.status, agents.body);
   }
 
@@ -240,7 +282,7 @@ export async function demoAdapter(config) {
     const files = await loadFiles();
     const answer = files && await files.resumeFileReply(store, account, method, resumeFile[1], config.data);
     if (!answer) refuse(403, NEEDS_SERVER);
-    if (answer.status >= 400) refuse(answer.status, answer.body.message);
+    if (answer.status >= 400) refuse(answer.status, answer.body.message, detailsOf(answer.body));
     activity?.recordChange(store, method, path, answer.body);
     saveStore(account);
     // A file comes back as itself, not a copy of JSON
@@ -251,7 +293,7 @@ export async function demoAdapter(config) {
     const sections = await loadSections();
     const answer = sections?.sectionReply(store, method, path, parseBody(config.data));
     if (answer) {
-      if (answer.status >= 400) refuse(answer.status, answer.body.message);
+      if (answer.status >= 400) refuse(answer.status, answer.body.message, detailsOf(answer.body));
       // A deleted card's resume file goes with it
       if (method === "delete" && path.startsWith("/api/applications/")) (await loadFiles())?.forgetFile(account, path.split("/")[3]);
       activity?.recordChange(store, method, path, answer.body);
@@ -263,7 +305,7 @@ export async function demoAdapter(config) {
   const jobPilot = await jobPilotReply(store, account, method, path, config.data);
   if (jobPilot) {
     saveStore(account);
-    if (jobPilot.status !== 200) refuse(jobPilot.status, jobPilot.body.message);
+    if (jobPilot.status !== 200) refuse(jobPilot.status, jobPilot.body.message, detailsOf(jobPilot.body));
     return reply(200, jobPilot.body);
   }
 
@@ -304,5 +346,11 @@ export async function demoFetch(input, init = {}) {
   if (!account) return refusal(401, "Choose a demo account first.");
   const agents = await loadAgents();
   if (!agents) return refusal(403, NEEDS_SERVER);
-  return agents.cvMakerStream(await storeFor(account), account, path, parseBody(init.body), init.signal);
+  const store = await storeFor(account);
+  const guarded = await demoGuard(store, "post", path);
+  if (guarded) {
+    saveStore(account);
+    return new Response(JSON.stringify(guarded.body), { status: guarded.status, headers: { "Content-Type": "application/json" } });
+  }
+  return agents.cvMakerStream(store, account, path, parseBody(init.body), init.signal);
 }

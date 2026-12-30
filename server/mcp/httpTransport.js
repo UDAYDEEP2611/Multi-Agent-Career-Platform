@@ -3,7 +3,19 @@ const rateLimit = require("express-rate-limit");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 const { prepareUserDatabase, runAsUser } = require("../utils/userDatabase");
 const { createPortfolioMcpServer } = require("./portfolioMcpServer");
-const { policyFor } = require("./toolPolicy");
+const { policyFor, TOOLS } = require("./toolPolicy");
+const { subscriptionOf } = require("../services/billing/accountPlan");
+const { limitsFor } = require("../services/billing/plans");
+const { usageOf } = require("../services/billing/storageUsage");
+
+// A write tool adds data: refused once the plan's storage is full, as the
+// app's own requests are (services/billing/storageGuard.js)
+async function storageFullFor(userId, body) {
+  const calls = (Array.isArray(body) ? body : [body]).filter((message) => message?.method === "tools/call");
+  if (!calls.some((message) => TOOLS[message.params?.name]?.scope === "write")) return false;
+  const [subscription, usage] = await Promise.all([subscriptionOf(userId), usageOf(userId)]);
+  return usage.persistentBytes >= limitsFor(subscription).storageBytes;
+}
 const { verifyToken, noteUse, hashOf } = require("./tokens");
 const { liveness, readiness } = require("./health");
 const observability = require("./observability");
@@ -76,6 +88,9 @@ async function handle(req, res) {
   });
   try {
     await prepareUserDatabase(user.id);
+    if (await storageFullFor(user.id, req.body)) {
+      return jsonRpcError(res, 413, -32000, "This account's storage is full. Delete something in UltraUnityVerse, or upgrade to Pro, before adding more.");
+    }
     await server.connect(transport);
     noteUse(token._id);
     await transport.handleRequest(req, res, req.body);

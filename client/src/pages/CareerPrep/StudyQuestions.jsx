@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Alert, Button, Card, Col, Form, ListGroup, Row, Spinner } from "react-bootstrap";
 import { createStudySet, deleteInterviewPrep, getInterviewPrep, getStudySets } from "../../api/careerPrepApi";
 import { PipelineRunning } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
+import { expiryDate } from "../Billing/storageStore";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
 import { PrepView } from "./QuestionSet";
 import { BRAND_OFF, LONG_WAIT, QUICK_WAIT } from "../../branding";
 
@@ -36,6 +39,9 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
   const [error, setError] = useState("");
   const [ai, setAi] = useState(null);
   const abortRef = useRef(null);
+  // ?prep=<id> (from Saved Items) opens that set
+  const [searchParams] = useSearchParams();
+  const linkedPrep = searchParams.get("prep");
 
   useEffect(() => {
     let active = true;
@@ -43,7 +49,8 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
       .then(({ data }) => {
         if (!active) return;
         setSets(data.preps);
-        if (data.preps[0]) getInterviewPrep(data.preps[0]._id).then((reply) => active && setCurrent(reply.data.prep)).catch(() => {});
+        const first = linkedPrep || data.preps[0]?._id;
+        if (first) getInterviewPrep(first).then((reply) => active && setCurrent(reply.data.prep)).catch(() => {});
       })
       .catch((requestError) => active && setError(errorText(requestError, "Your study sets couldn't be loaded.")))
       .finally(() => active && setListLoading(false));
@@ -51,7 +58,7 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
       active = false;
       abortRef.current?.abort();
     };
-  }, []);
+  }, [linkedPrep]);
 
   const build = async (event) => {
     event.preventDefault();
@@ -67,7 +74,7 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
       setAi(data.ai);
       setSets((list) => [{ ...data.prep }, ...list]);
     } catch (requestError) {
-      if (!controller.signal.aborted) setError(errorText(requestError, "The study questions couldn't be built. Please try again."));
+      if (!controller.signal.aborted && !promptIfProRequired(requestError)) setError(errorText(requestError, "The study questions couldn't be built. Please try again."));
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }
@@ -95,7 +102,7 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
 
   const changed = (set) => {
     setCurrent(set);
-    setSets((list) => list.map((item) => (item._id === set._id ? { ...item, progress: set.progress } : item)));
+    setSets((list) => list.map((item) => (item._id === set._id ? { ...item, progress: set.progress, saved: set.saved, expiresAt: set.expiresAt } : item)));
   };
 
   const full = sets.length >= maxSets;
@@ -147,6 +154,7 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
                 <ListGroup.Item key={item._id} action active={current?._id === item._id} onClick={() => open(item._id)}>
                   <div className="fw-semibold text-truncate">{item.title}</div>
                   <div className="small opacity-75">{item.count} questions · {item.progress.practiced} practiced{item.progress.average !== null ? ` · avg ${item.progress.average}/5` : ""} · {shortDate(item.createdAt)}</div>
+                  <div className="small opacity-75">{item.saved ? <><i className="bi bi-bookmark-check me-1" aria-hidden="true" />Saved</> : item.expiresAt ? `Kept until ${expiryDate(item.expiresAt)}` : null}</div>
                 </ListGroup.Item>
               ))}
             </ListGroup>

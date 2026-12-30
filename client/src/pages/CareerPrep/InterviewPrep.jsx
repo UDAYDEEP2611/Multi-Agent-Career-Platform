@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Alert, Button, Card, Col, Form, ListGroup, Row, Spinner } from "react-bootstrap";
 import { createInterviewPrep, deleteInterviewPrep, getInterviewPrep, getInterviewPreps } from "../../api/careerPrepApi";
 import { PipelineRunning } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
+import { expiryDate } from "../Billing/storageStore";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
 import { PrepView } from "./QuestionSet";
 import { BRAND_OFF, LONG_WAIT, QUICK_WAIT } from "../../branding";
 
@@ -27,6 +30,9 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
   const [error, setError] = useState("");
   const [ai, setAi] = useState(null);
   const abortRef = useRef(null);
+  // ?prep=<id> (from Saved Items) opens that set
+  const [searchParams] = useSearchParams();
+  const linkedPrep = searchParams.get("prep");
 
   useEffect(() => {
     let active = true;
@@ -34,7 +40,8 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
       .then(({ data }) => {
         if (!active) return;
         setPreps(data.preps);
-        if (data.preps[0] && !fromApplication) getInterviewPrep(data.preps[0]._id).then((reply) => active && setCurrent(reply.data.prep)).catch(() => {});
+        const first = linkedPrep || (!fromApplication && data.preps[0]?._id);
+        if (first) getInterviewPrep(first).then((reply) => active && setCurrent(reply.data.prep)).catch(() => {});
       })
       .catch((requestError) => active && setError(errorText(requestError, "Your interview sets couldn't be loaded.")))
       .finally(() => active && setListLoading(false));
@@ -42,7 +49,7 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
       active = false;
       abortRef.current?.abort();
     };
-  }, [fromApplication]);
+  }, [fromApplication, linkedPrep]);
 
   const card = applications.find((item) => item._id === applicationId);
   const canBuild = input.trim().length >= 2 || role.trim() || card;
@@ -61,7 +68,7 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
       setAi(data.ai);
       setPreps((list) => [{ ...data.prep }, ...list]);
     } catch (requestError) {
-      if (!controller.signal.aborted) setError(errorText(requestError, "The questions couldn't be built. Please try again."));
+      if (!controller.signal.aborted && !promptIfProRequired(requestError)) setError(errorText(requestError, "The questions couldn't be built. Please try again."));
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }
@@ -89,7 +96,7 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
 
   const changed = (prep) => {
     setCurrent(prep);
-    setPreps((list) => list.map((item) => (item._id === prep._id ? { ...item, progress: prep.progress } : item)));
+    setPreps((list) => list.map((item) => (item._id === prep._id ? { ...item, progress: prep.progress, saved: prep.saved, expiresAt: prep.expiresAt } : item)));
   };
 
   return (
@@ -151,6 +158,7 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
                 <ListGroup.Item key={item._id} action active={current?._id === item._id} onClick={() => open(item._id)}>
                   <div className="fw-semibold text-truncate">{item.title}</div>
                   <div className="small opacity-75">{item.progress.practiced}/{item.progress.total} practiced{item.progress.average !== null ? ` · avg ${item.progress.average}/5` : ""} · {shortDate(item.createdAt)}</div>
+                  <div className="small opacity-75">{item.saved ? <><i className="bi bi-bookmark-check me-1" aria-hidden="true" />Saved</> : item.expiresAt ? `Kept until ${expiryDate(item.expiresAt)}` : null}</div>
                 </ListGroup.Item>
               ))}
             </ListGroup>

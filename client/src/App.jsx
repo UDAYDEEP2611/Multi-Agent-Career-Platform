@@ -13,6 +13,9 @@ import About from "./pages/Info/About";
 import Services from "./pages/Info/Services";
 import Contact from "./pages/Contact/Contact";
 import Pricing from "./pages/Billing/Pricing";
+import StoragePage from "./pages/Billing/StoragePage";
+import AnalyticsPage from "./pages/Billing/AnalyticsPage";
+import UpgradeHost from "./pages/Billing/UpgradeHost";
 import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
@@ -173,6 +176,8 @@ export default function App() {
               <Route path="knowledge" element={<SecureGate title="Knowledge Docs" description="It holds the documents you've uploaded."><Knowledge /></SecureGate>} />
               <Route path="mcp" element={<SecureGate title="MCP Access" description="Its tokens let other apps read or change your portfolio."><McpAccess /></SecureGate>} />
               <Route path="change-password" element={<ChangePassword />} />
+              <Route path="storage" element={<StoragePage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="resume" element={<Resume />} />
               <Route path="resume-match" element={<ResumeMatch />} />
               <Route path="cover-letter" element={<CoverLetter />} />
@@ -197,6 +202,7 @@ export default function App() {
 
         <Footer />
         <PrintMark />
+        <UpgradeHost />
       </div>
     </BrowserRouter>
   );

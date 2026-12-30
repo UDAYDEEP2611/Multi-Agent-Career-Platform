@@ -15,6 +15,10 @@ import { usePortfolioShowcase, useShowLocation, withLocation, yearsOfWork } from
 import { resumeFileName } from "./resumeFileName";
 import usePdfExport from "../Billing/usePdfExport";
 import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import PremiumDesignNotice from "../Billing/PremiumDesignNotice";
+import { exportOrUpgrade, promptIfProRequired } from "../Billing/upgradePrompt";
+import { hasFeature } from "../Billing/planStore";
+import { usePlan } from "../Billing/planStore";
 import ExportError from "../Billing/ExportError";
 import "../Portfolio/portfolios.css";
 import "./resumes.css";
@@ -75,6 +79,7 @@ export default function ResumeView() {
   const allSkills = settings.allSkills;
   const [chatOpen, setChatOpen] = useState(false);
   const pdf = usePdfExport("resume");
+  const plan = usePlan();
   const [editingSummary, setEditingSummary] = useState(false);
   // The part of the resume open in the edit modal ({ target, start }), and
   // its unsaved change, shown on the page while typing
@@ -83,11 +88,17 @@ export default function ResumeView() {
   const [showLocation, setShowLocation] = useShowLocation();
   // The colour is saved with this resume's settings; older picks were kept in this browser
   const [localAccent, setLocalAccent] = useAccent(designId);
-  const accent = settings.accent || localAccent;
+  // Your own colours are Pro (advancedCustomization); the server checks too
+  const canStyle = hasFeature("advancedCustomization", plan);
+  const accent = settings.accent || (canStyle ? localAccent : "");
   const setAccent = (value) => {
-    setLocalAccent("");
-    updateSettings({ designId, accent: value }).catch(() => setLocalAccent(value));
+    updateSettings({ designId, accent: value })
+      .then(() => setLocalAccent(""))
+      .catch((error) => {
+        if (!promptIfProRequired(error)) setLocalAccent(value);
+      });
   };
+  const changeSettings = (change) => updateSettings({ designId, ...change }).catch(promptIfProRequired);
   const deskRef = useRef(null);
   const scale = usePageScale(deskRef);
   const paperRef = useRef(null);
@@ -183,7 +194,8 @@ export default function ResumeView() {
           <i className="bi bi-chevron-right" aria-hidden="true" />
         </Link>
         <span className="pf-switcher-sep" />
-        <div className="rd-swatches" role="radiogroup" aria-label="Colour">
+        <div className="rd-swatches" role="radiogroup" aria-label={canStyle ? "Colour" : "Colour (Pro)"}>
+          {!canStyle && <span className="uuv-pro-tag align-self-center" title="Your own colours are part of Pro">Pro</span>}
           {[design.accent, ...ACCENTS.filter((color) => color !== design.accent)].slice(0, 7).map((color) => (
             <button
               key={color}
@@ -230,7 +242,7 @@ export default function ResumeView() {
           shown={settings.extras || []}
           added={settings.rewrites?.entries}
           disabled={status !== "ready"}
-          onChange={(change) => updateSettings({ designId, ...change }).catch(() => {})}
+          onChange={changeSettings}
         />
         <span
           className={`rd-pages ${tooLong ? "is-long" : ""}`}
@@ -250,10 +262,11 @@ export default function ResumeView() {
           <i className="bi bi-magic" aria-hidden="true" /><span className="d-none d-md-inline">Customize</span>
         </button>
         <WatermarkSwitch variant="toolbar" />
+        <PremiumDesignNotice kind="resume" id={design.id} />
         <button
           type="button"
           className="pf-switcher-btn"
-          onClick={() => pdf.run(resumeFileName(data?.contact?.name, design.name))}
+          onClick={exportOrUpgrade("resume", design.id, plan, () => pdf.run(resumeFileName(data?.contact?.name, design.name), undefined, { kind: "resume", id: design.id }))}
           disabled={status !== "ready" || pdf.busy}
           title="Download as PDF"
         >

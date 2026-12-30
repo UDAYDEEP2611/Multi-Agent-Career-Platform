@@ -13,7 +13,7 @@ const FLOW = [
 const FAQ = [
   ["Does Udovra make things up?", "No. Rewritten text is checked against your portfolio, and a line that adds a number or a name you never wrote is rejected. JobPilot's rewrites only name skills your work already shows."],
   ["Does it work when Udovra's writing is off?", "Yes. Chat, CV Maker, JobPilot and Career Prep keep working on built-in rules. Udovra makes the writing better, not possible."],
-  ["What can I upload to JobPilot?", "A resume as a PDF, DOCX, RTF or TXT file, plus the job description as text. Each result stays in your Log Book for 72 hours."],
+  ["What can I upload to JobPilot?", "A resume as a PDF, DOCX, RTF or TXT file, plus the job description as text. Each result stays in your Log Book for 24 hours on Free or 72 hours on Pro, or for good once you save it for review."],
   ["Can I undo what Udovra changed?", "Yes. Each chat message's changes are recorded together, and one click puts back what they replaced."]
 ];
 

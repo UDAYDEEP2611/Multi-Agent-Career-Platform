@@ -8,7 +8,7 @@ const validUrl = require("../../utils/validUrl");
 // Offer or Rejected. Each card can keep the job description and the resume
 // file sent (uploaded on its own: routes/jobApplicationRoutes.js), name the
 // resume version sent and keep a copy of that job's Resume Check score (the Log Book deletes its entries
-// after 72 hours, so the score is copied, not linked).
+// when unsaved results expire, so the score is copied, not linked).
 
 const STATUSES = ["saved", "applied", "interview", "offer", "rejected"];
 const MAX_APPLICATIONS = 200;

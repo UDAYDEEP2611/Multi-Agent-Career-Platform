@@ -32,3 +32,4 @@ require("./ActivityLog");
 require("./ResumeMatchLog");
 require("./InterviewPrep");
 require("./SkillPlan");
+require("./GeneratedDocument");

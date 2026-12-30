@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
 const encrypted = require("./plugins/encrypted");
+const retention = require("./plugins/retention");
+const { afterPrepare } = require("../utils/userDatabase");
 
 // The JobPilot log book: each uploaded resume, the job it was compared
 // with, and the results. MongoDB deletes each entry 72 hours after it was
@@ -33,7 +35,7 @@ const resumeMatchLogSchema = new mongoose.Schema(
   { timestamps: true, collection: "resume_match_logs" }
 );
 
-resumeMatchLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: LOG_LIFETIME_SECONDS });
+resumeMatchLogSchema.plugin(retention);
 resumeMatchLogSchema.index({ userId: 1, createdAt: -1 });
 
 // Stored encrypted with the user's own key (plugins/encrypted.js)
@@ -54,5 +56,15 @@ resumeMatchLogSchema.plugin(encrypted, {
 });
 
 module.exports = userModel("ResumeMatchLog", resumeMatchLogSchema);
+
+// Databases from before plans: drop the old 72-hour index on createdAt (it
+// would delete saved entries too) and give their entries that same end
+afterPrepare("ResumeMatchLog", async (Model) => {
+  await Model.collection.dropIndex("createdAt_1").catch(() => {});
+  await Model.collection.updateMany(
+    { expiresAt: { $exists: false } },
+    [{ $set: { expiresAt: { $add: ["$createdAt", LOG_LIFETIME_SECONDS * 1000] }, savedAt: null } }]
+  );
+});
 module.exports.LOG_LIFETIME_SECONDS = LOG_LIFETIME_SECONDS;
 module.exports.resumeMatchLogSchema = resumeMatchLogSchema;

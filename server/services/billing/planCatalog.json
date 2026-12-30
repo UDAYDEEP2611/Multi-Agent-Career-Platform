@@ -6,58 +6,321 @@
       "name": "Free",
       "priceMonthly": 0,
       "currency": "USD",
-      "blurb": "Everything you need to build and send your documents.",
+      "blurb": "A complete career toolkit to build, match and practise.",
+      "limits": {
+        "storageMb": 8,
+        "temporaryStorageMb": 4,
+        "temporaryItems": 40,
+        "retentionHours": 24,
+        "udovraDaily": 40
+      },
       "entitlements": {
-        "removeWatermark": false
-      }
+        "removeWatermark": false,
+        "premiumTemplates": false,
+        "advancedCustomization": false,
+        "resumeVersions": false,
+        "advancedMatch": false,
+        "adaptiveInterview": false,
+        "careerAnalytics": false
+      },
+      "highlights": [
+        "8 MB of saved storage",
+        "Unsaved results kept 24 hours",
+        "Resume, CV and portfolio builders with standard designs",
+        "Job match score, ATS check and skill gap plans",
+        "Interview sets with scored practice",
+        "Cover letters and 40 Udovra requests a day",
+        "UltraUnityVerse™ attribution on exports"
+      ]
     },
     {
       "id": "pro",
       "name": "Pro",
       "priceMonthly": 15,
       "currency": "USD",
-      "blurb": "Clean, unbranded documents for every application.",
+      "blurb": "Deeper career intelligence, premium designs and clean exports.",
+      "limits": {
+        "storageMb": 15,
+        "temporaryStorageMb": 8,
+        "temporaryItems": 80,
+        "retentionHours": 72,
+        "udovraDaily": 150
+      },
       "entitlements": {
-        "removeWatermark": true
-      }
+        "removeWatermark": true,
+        "premiumTemplates": true,
+        "advancedCustomization": true,
+        "resumeVersions": true,
+        "advancedMatch": true,
+        "adaptiveInterview": true,
+        "careerAnalytics": true
+      },
+      "highlights": [
+        "Everything in Free, plus:",
+        "15 MB of saved storage",
+        "Unsaved results kept 72 hours",
+        "Watermark-free exports",
+        "All premium resume and portfolio designs",
+        "Your own colours, fonts and layouts",
+        "Resume version history, compare and restore",
+        "Evidence-based job evaluation and bullet rewrites",
+        "Adaptive interview follow-ups and detailed feedback",
+        "Career analytics and skill recommendations",
+        "150 Udovra requests a day"
+      ]
+    }
+  ],
+  "premiumTemplates": {
+    "portfolio": [
+      "aurora",
+      "neon",
+      "studio",
+      "cosmos",
+      "vinyl",
+      "boarding",
+      "museum",
+      "metro",
+      "botanical",
+      "noir",
+      "dossier",
+      "launch",
+      "atelier",
+      "riso",
+      "atlas"
+    ],
+    "resume": [
+      "onyx",
+      "plum",
+      "meridian",
+      "terracotta",
+      "sage",
+      "monogram",
+      "violet",
+      "milestones",
+      "banner",
+      "rose"
+    ]
+  },
+  "sections": [
+    {
+      "id": "storage",
+      "label": "Storage and retention"
+    },
+    {
+      "id": "documents",
+      "label": "Resumes, CVs and cover letters"
+    },
+    {
+      "id": "jobs",
+      "label": "Job intelligence"
+    },
+    {
+      "id": "interview",
+      "label": "Interview Studio"
+    },
+    {
+      "id": "portfolio",
+      "label": "Portfolio Studio"
+    },
+    {
+      "id": "insights",
+      "label": "Career analytics"
+    },
+    {
+      "id": "udovra",
+      "label": "Udovra"
     }
   ],
   "features": [
     {
-      "id": "portfolio",
-      "label": "Portfolio Builder",
+      "id": "storage",
+      "section": "storage",
+      "label": "Saved data storage",
+      "free": "8 MB",
+      "pro": "15 MB"
+    },
+    {
+      "id": "retention",
+      "section": "storage",
+      "label": "Unsaved results kept for",
+      "free": "24 hours",
+      "pro": "72 hours"
+    },
+    {
+      "id": "save-review",
+      "section": "storage",
+      "label": "Save for future review",
       "free": true,
       "pro": true
     },
     {
       "id": "resumes",
-      "label": "Resume Builder",
+      "section": "documents",
+      "label": "Resume and CV builder",
       "free": true,
       "pro": true
     },
     {
-      "id": "cv-maker",
-      "label": "CV Maker",
+      "id": "templates",
+      "section": "documents",
+      "label": "Resume and portfolio templates",
+      "free": "Standard",
+      "pro": "All, including premium",
+      "entitlement": "premiumTemplates"
+    },
+    {
+      "id": "customize",
+      "section": "documents",
+      "label": "Document customization",
+      "free": "Basic",
+      "pro": "Advanced: colours, fonts, layout",
+      "entitlement": "advancedCustomization"
+    },
+    {
+      "id": "versions",
+      "section": "documents",
+      "label": "Resume version history, compare and restore",
+      "free": false,
+      "pro": true,
+      "entitlement": "resumeVersions"
+    },
+    {
+      "id": "cover-letters",
+      "section": "documents",
+      "label": "Cover letter writer",
       "free": true,
       "pro": true
     },
     {
-      "id": "downloads",
-      "label": "Document downloads",
-      "free": true,
-      "pro": true
+      "id": "cover-personal",
+      "section": "documents",
+      "label": "Personalized tone and motivation in cover letters",
+      "free": false,
+      "pro": true,
+      "status": "soon"
     },
     {
       "id": "watermark",
-      "label": "UltraUnityVerse™ watermark",
+      "section": "documents",
+      "label": "UltraUnityVerse™ attribution on exports",
       "free": "Always on",
-      "pro": "Your choice"
+      "pro": "Your choice",
+      "entitlement": "removeWatermark"
     },
     {
-      "id": "clean",
-      "label": "Clean, unbranded exports",
-      "free": false,
+      "id": "match",
+      "section": "jobs",
+      "label": "Job match score and ATS check",
+      "free": true,
       "pro": true
+    },
+    {
+      "id": "gaps",
+      "section": "jobs",
+      "label": "Skill gap analysis and learning plans",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "match-detail",
+      "section": "jobs",
+      "label": "Evidence-based evaluation of every requirement",
+      "free": false,
+      "pro": true,
+      "entitlement": "advancedMatch"
+    },
+    {
+      "id": "rewrites",
+      "section": "jobs",
+      "label": "Job-specific bullet rewrites and all recommendations",
+      "free": "Top 3",
+      "pro": true,
+      "entitlement": "advancedMatch"
+    },
+    {
+      "id": "interview",
+      "section": "interview",
+      "label": "Interview question sets and practice",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "feedback",
+      "section": "interview",
+      "label": "Answer feedback",
+      "free": "Score and tips",
+      "pro": "Detailed breakdown",
+      "entitlement": "adaptiveInterview"
+    },
+    {
+      "id": "follow-ups",
+      "section": "interview",
+      "label": "Adaptive follow-up questions",
+      "free": false,
+      "pro": true,
+      "entitlement": "adaptiveInterview"
+    },
+    {
+      "id": "interview-history",
+      "section": "interview",
+      "label": "Performance history and progress",
+      "free": false,
+      "pro": true,
+      "entitlement": "careerAnalytics"
+    },
+    {
+      "id": "portfolio",
+      "section": "portfolio",
+      "label": "Portfolio builder and designs",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "premium-designs",
+      "section": "portfolio",
+      "label": "Premium portfolio designs",
+      "free": false,
+      "pro": true,
+      "entitlement": "premiumTemplates"
+    },
+    {
+      "id": "design-studio",
+      "section": "portfolio",
+      "label": "Your own designs: colours, typography and layout",
+      "free": false,
+      "pro": true,
+      "entitlement": "advancedCustomization"
+    },
+    {
+      "id": "analytics",
+      "section": "insights",
+      "label": "Application, match and interview trends",
+      "free": false,
+      "pro": true,
+      "entitlement": "careerAnalytics"
+    },
+    {
+      "id": "recommendations",
+      "section": "insights",
+      "label": "Skill recommendations and career insights",
+      "free": false,
+      "pro": true,
+      "entitlement": "careerAnalytics"
+    },
+    {
+      "id": "udovra",
+      "section": "udovra",
+      "label": "Udovra requests per day",
+      "free": "40",
+      "pro": "150"
+    },
+    {
+      "id": "udovra-review",
+      "section": "udovra",
+      "label": "Detailed professional evaluations from Udovra",
+      "free": false,
+      "pro": true,
+      "status": "soon"
     }
   ]
 }

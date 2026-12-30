@@ -36,6 +36,10 @@ before(async () => {
   await request(app).post("/api/auth/register").send({
     username: "resume_owner", email: "resume_owner@example.com", password, confirmPassword: password
   }).expect(201);
+  // These tests cover Pro's full features (detailed match results, own
+  // designs); tests/plans.test.js covers what Free gets
+  await mongoose.connection.db.collection("users").updateMany({}, { $set: { subscription: { plan: "pro", source: "demo", status: "active", startedAt: new Date() } } });
+
   agent = request.agent(app);
   await agent.post("/api/auth/login").send({ identifier: "resume_owner", password }).expect(200);
 
@@ -1154,10 +1158,12 @@ test("the ATS check flags what trips up applicant tracking systems in an uploade
   assert.deepEqual(recs.map((item) => item.priority), [...recs.map((item) => item.priority)].sort((a, b) => a - b));
 });
 
-test("each comparison is saved to the log book, opens on its own, previews its file and expires after 72 hours", async () => {
+test("each comparison is saved to the log book, opens on its own, previews its file and expires after Pro's 72 hours", async () => {
   const { resumeMatchLogSchema } = require("../models/ResumeMatchLog");
-  const ttl = resumeMatchLogSchema.indexes().find(([fields]) => fields.createdAt === 1);
-  assert.equal(ttl[1].expireAfterSeconds, 72 * 60 * 60);
+  // MongoDB removes each entry at its expiresAt (none once saved for review)
+  const ttl = resumeMatchLogSchema.indexes().find(([fields]) => fields.expiresAt === 1);
+  assert.equal(ttl[1].expireAfterSeconds, 0);
+  assert.equal(resumeMatchLogSchema.indexes().some(([fields]) => fields.createdAt === 1 && Object.keys(fields).length === 1), false, "the old 72-hour index is gone");
 
   const job = "AI Engineer\nWe need an AI engineer with Python, LangGraph and Kubernetes experience to build agents. Snowflake is a plus.";
   const file = Buffer.from(SAMPLE_RESUME_TEXT);
@@ -1172,7 +1178,8 @@ test("each comparison is saved to the log book, opens on its own, previews its f
   assert.equal(entry.jobTitle, "AI Engineer");
   assert.equal(entry.candidateName, "Jane Doe");
   assert.equal(list.lifetimeHours, 72);
-  assert.equal(new Date(entry.expiresAt) - new Date(entry.createdAt), 72 * 60 * 60 * 1000);
+  assert.ok(Math.abs(new Date(entry.expiresAt) - new Date(entry.createdAt) - 72 * 60 * 60 * 1000) < 2000, "Pro keeps it 72 hours");
+  assert.equal(entry.saved, false);
   assert.equal(entry.file, undefined, "the list never carries files");
 
   const { body: detail } = await agent.get(`/api/resume/match-logs/${logId}`).expect(200);

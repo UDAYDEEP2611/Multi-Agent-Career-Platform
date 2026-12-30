@@ -3,26 +3,31 @@ import { Alert, Button, Modal, Spinner } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { BRAND, PLATFORM } from "../../branding";
 import { STATIC_SITE } from "../../staticSite";
-import { currentPlanId, switchToFree, usePlan } from "./planStore";
+import { currentPlanId, isPro, switchToFree, usePlan } from "./planStore";
+import { formatBytes, useStorage } from "./storageStore";
 import UpgradeModal from "./UpgradeModal";
+import ProBadge from "./ProBadge";
 import "./billing.css";
 
 const FAQ = [
   ["Is this a real charge?", "No. Pricing is a demonstration for now: upgrading asks for no payment details and charges nothing. When real billing arrives, demo upgrades end and you choose again."],
-  ["What does the watermark look like?", `A tiny, faint "${PLATFORM}™" in the bottom-right corner of each page, in the margin. It's drawn as a shape, not text, so ATS systems and copy-paste never see it.`],
-  ["What happens if I go back to Free?", "Your documents stay as they are. New exports carry the watermark again, straight away."],
-  ["Is anything else limited on Free?", `No. Every builder, design and ${BRAND} feature is in both plans. Pro is only about clean, unbranded exports.`]
+  ["What counts towards my storage?", "Everything you save: your portfolio, applications, saved resumes and letters, saved reports and interview sessions, Udovra chats and documents, and uploaded files. It's measured by what each record really takes in the database, not reserved in advance."],
+  ["What are unsaved results?", "Job checks, interview sets, skill plans and the resumes and letters you build are kept for 24 hours on Free and 72 hours on Pro, then deleted automatically. Save for future review keeps any of them, using your saved storage. Your portfolio itself never expires."],
+  ["What happens if I go back to Free?", "Nothing is deleted. Storage drops to 8 MB: if you're over it, you can still view, export and delete everything, but adding new data waits until you're under. New exports carry the watermark again, and Pro features lock."],
+  ["What does the watermark look like?", `A tiny, faint "${PLATFORM}™" in the bottom-right corner of each page. It's drawn as a shape, not text, so ATS systems and copy-paste never see it.`],
+  [`Is ${BRAND} unlimited on Pro?`, `No. Each ${BRAND} request can mean several model calls, so every plan has a daily allowance: 40 requests on Free and 150 on Pro. Nothing runs at a higher priority on Pro.`]
 ];
 
 const price = (amount) => (amount === 0 ? "$0" : `$${amount}`);
 
-function FeatureValue({ value }) {
+function FeatureValue({ value, soon }) {
+  if (soon && value !== false) return <ProBadge soon />;
   if (value === true) return <i className="bi bi-check-circle-fill uuv-plan-yes" aria-label="Included" />;
   if (value === false) return <i className="bi bi-dash-circle uuv-plan-no" aria-label="Not included" />;
   return <span className="uuv-plan-note">{value}</span>;
 }
 
-function PlanCard({ plan, features, current, action }) {
+function PlanCard({ plan, current, action }) {
   const pro = plan.id === "pro";
   return (
     <article className={`uuv-plan-card${pro ? " is-pro" : ""}${current ? " is-current" : ""}`} aria-labelledby={`plan-${plan.id}`}>
@@ -34,16 +39,19 @@ function PlanCard({ plan, features, current, action }) {
             {current && <span className="badge text-bg-success ms-auto">Current Plan</span>}
           </div>
           <p className="text-body-secondary small mb-3">{plan.blurb}</p>
-          <p className="uuv-plan-price mb-0">
+          <p className="uuv-plan-price mb-2">
             <strong>{price(plan.priceMonthly)}</strong><span>/month</span>
           </p>
+          <div className="uuv-plan-limits">
+            <span><i className="bi bi-hdd-stack" aria-hidden="true" />{plan.limits.storageMb} MB storage</span>
+            <span><i className="bi bi-hourglass-split" aria-hidden="true" />{plan.limits.retentionHours} h retention</span>
+          </div>
         </header>
 
-        <ul className="uuv-plan-features list-unstyled">
-          {features.map((feature) => (
-            <li key={feature.id}>
-              <span>{feature.label}</span>
-              <FeatureValue value={feature[plan.id]} />
+        <ul className="uuv-plan-highlights list-unstyled">
+          {(plan.highlights || []).map((line, index) => (
+            <li key={line} className={pro && index === 0 ? "is-lead" : ""}>
+              {!(pro && index === 0) && <i className="bi bi-check2" aria-hidden="true" />}{line}
             </li>
           ))}
         </ul>
@@ -51,6 +59,82 @@ function PlanCard({ plan, features, current, action }) {
         <div className="mt-auto">{action}</div>
       </div>
     </article>
+  );
+}
+
+function Comparison({ sections, features, currentId }) {
+  return (
+    <section className="uuv-compare mt-5" aria-labelledby="compare-title">
+      <h2 id="compare-title" className="h4 fw-bold text-center mb-1">Compare plans</h2>
+      <p className="text-center small text-body-secondary mb-4">Features marked Coming soon aren't available yet.</p>
+      <div className="table-responsive">
+        <table className="table uuv-compare-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col"><span className="visually-hidden">Feature</span></th>
+              <th scope="col" className={currentId === "free" ? "is-current" : ""}>Free{currentId === "free" && <span className="d-block small fw-normal">Your plan</span>}</th>
+              <th scope="col" className={`is-pro${currentId === "pro" ? " is-current" : ""}`}>Pro{currentId === "pro" && <span className="d-block small fw-normal">Your plan</span>}</th>
+            </tr>
+          </thead>
+          {sections.map((section) => (
+            <tbody key={section.id}>
+              <tr className="uuv-compare-section"><th scope="rowgroup" colSpan={3}>{section.label}</th></tr>
+              {features.filter((row) => row.section === section.id).map((row) => (
+                <tr key={row.id}>
+                  <th scope="row" className="fw-normal">{row.label}</th>
+                  <td><FeatureValue value={row.free} soon={row.status === "soon"} /></td>
+                  <td className="is-pro"><FeatureValue value={row.pro} soon={row.status === "soon"} /></td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// Manage Subscription: the signed-in person's plan, what it's using and the
+// ways to change it
+function ManagePanel({ plan, onUpgrade, onDowngrade, live }) {
+  const { storage, udovra } = useStorage();
+  const pro = isPro(plan);
+  const sub = plan.subscription;
+  return (
+    <section id="manage" className="uuv-manage col-lg-10 mx-auto mb-5" aria-labelledby="manage-title">
+      <div className="d-flex flex-wrap align-items-center gap-3">
+        <span className="uuv-plan-banner-icon" aria-hidden="true"><i className={`bi ${pro ? "bi-gem" : "bi-stars"}`} /></span>
+        <div className="me-auto">
+          <h2 id="manage-title" className="h5 fw-bold mb-0">Your subscription: {sub.name}{sub.isDemo && <span className="badge text-bg-light border ms-2 fw-normal">Demo</span>}</h2>
+          <p className="small text-body-secondary mb-0">
+            {pro
+              ? `Active${sub.since ? ` since ${new Date(sub.since).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : ""}.${sub.isDemo ? " Upgraded through the demo: nothing is billed." : ""}`
+              : "Free forever. Upgrade any time for more storage, retention and Pro features."}
+          </p>
+        </div>
+        {pro
+          ? <Button variant="outline-secondary" size="sm" onClick={onDowngrade} disabled={live}>Switch to Free</Button>
+          : <Button size="sm" className="uuv-pro-btn" onClick={onUpgrade} disabled={live}>Upgrade to Pro</Button>}
+      </div>
+      <div className="uuv-manage-stats">
+        <div>
+          <span className="small text-body-secondary">Storage</span>
+          <strong>{storage ? `${formatBytes(storage.usedBytes)} of ${formatBytes(storage.limitBytes)}` : "–"}</strong>
+        </div>
+        <div>
+          <span className="small text-body-secondary">Unsaved results</span>
+          <strong>{storage ? `${storage.temporary.items}, kept ${storage.temporary.retentionHours} h` : "–"}</strong>
+        </div>
+        <div>
+          <span className="small text-body-secondary">{BRAND} today</span>
+          <strong>{udovra ? `${udovra.used} of ${udovra.limit}` : "–"}</strong>
+        </div>
+        <div className="d-flex align-items-end">
+          <Link to="/dashboard/storage" className="btn btn-sm btn-outline-primary">Storage &amp; saved items</Link>
+        </div>
+      </div>
+      {live && <p className="small text-body-secondary mt-2 mb-0">Plans are changed through checkout; the demo buttons are off.</p>}
+    </section>
   );
 }
 
@@ -65,7 +149,7 @@ export default function Pricing() {
     window.scrollTo(0, 0);
   }, []);
 
-  const signedIn = plan.status === "ready";
+  const signedIn = plan.status === "ready" && Boolean(plan.subscription);
   const currentId = signedIn ? currentPlanId(plan) : null;
   const live = plan.billingMode === "live";
   const signUpPath = STATIC_SITE ? "/login" : "/signup";
@@ -73,8 +157,14 @@ export default function Pricing() {
   const confirmFree = async () => {
     setBusy(true);
     try {
-      await switchToFree();
-      setNotice({ variant: "secondary", text: "You're on the Free plan. New exports carry the watermark again." });
+      const next = await switchToFree();
+      const storage = next.lastChange?.storage;
+      setNotice({
+        variant: storage?.overQuota ? "warning" : "secondary",
+        text: storage?.overQuota
+          ? `You're on the Free plan. You're using ${formatBytes(storage.usedBytes)} of 8 MB: nothing was deleted, and you can view, export and delete as usual, but adding new data waits until you're under the limit.`
+          : "You're on the Free plan. Nothing was deleted. New exports carry the watermark again, and new results are kept for 24 hours."
+      });
       setDowngrading(false);
     } catch (err) {
       setNotice({ variant: "danger", text: err.response?.data?.message || "We couldn't change your plan. Please try again." });
@@ -92,13 +182,13 @@ export default function Pricing() {
         ? <Link to={signUpPath} className="btn uuv-pro-btn w-100">Upgrade to Pro</Link>
         : <Link to={signUpPath} className="btn btn-outline-primary w-100">Get started free</Link>;
     }
-    if (card.id === currentId) return <Button variant="outline-success" className="w-100" disabled><i className="bi bi-check2 me-1" />Current Plan</Button>;
+    if (card.id === currentId) {
+      return card.id === "pro"
+        ? <a href="#manage" className="btn btn-outline-success w-100"><i className="bi bi-check2 me-1" />Current Plan · Manage</a>
+        : <Button variant="outline-success" className="w-100" disabled><i className="bi bi-check2 me-1" />Current Plan</Button>;
+    }
     if (card.id === "pro") {
-      return (
-        <Button className="uuv-pro-btn w-100" onClick={() => setUpgrading(true)} disabled={live}>
-          Upgrade to Pro
-        </Button>
-      );
+      return <Button className="uuv-pro-btn w-100" onClick={() => setUpgrading(true)} disabled={live}>Upgrade to Pro</Button>;
     }
     return <Button variant="outline-secondary" className="w-100" onClick={() => setDowngrading(true)} disabled={live}>Switch to Free</Button>;
   };
@@ -109,10 +199,10 @@ export default function Pricing() {
         <div className="container">
           <p className="uuv-slogan mb-2">Pricing</p>
           <h1 className="display-5 fw-bold mb-3">
-            Simple plans, <span className="uuv-gradient-text">clean documents</span>
+            A complete toolkit free, <span className="uuv-gradient-text">deeper insight with Pro</span>
           </h1>
           <p className="lead text-secondary col-lg-8 mx-auto mb-3">
-            Every tool is free. Go Pro when you want your resumes, CVs and letters without {PLATFORM} branding.
+            Build, match and practise on Free. Go Pro for more storage, longer retention, premium designs, version history, detailed job and interview feedback, career analytics and clean exports.
           </p>
           <p className="uuv-demo-pill mx-auto mb-0">
             <i className="bi bi-info-circle me-1" aria-hidden="true" />
@@ -123,15 +213,15 @@ export default function Pricing() {
 
       <section className="container py-5">
         {notice && <Alert variant={notice.variant} dismissible onClose={() => setNotice(null)} className="col-lg-8 mx-auto">{notice.text}</Alert>}
-        {signedIn && plan.subscription?.isDemo && (
-          <p className="text-center small text-body-secondary">You're on Pro through the demo upgrade.</p>
-        )}
+        {signedIn && <ManagePanel plan={plan} live={live} onUpgrade={() => setUpgrading(true)} onDowngrade={() => setDowngrading(true)} />}
 
         <div className="uuv-plan-grid">
           {plan.plans.map((card) => (
-            <PlanCard key={card.id} plan={card} features={plan.features} current={card.id === currentId} action={actionFor(card)} />
+            <PlanCard key={card.id} plan={card} current={card.id === currentId} action={actionFor(card)} />
           ))}
         </div>
+
+        <Comparison sections={plan.sections} features={plan.features} currentId={currentId} />
 
         <div className="uuv-plan-faq col-lg-8 mx-auto mt-5">
           <h2 className="h4 fw-bold text-center mb-4">Questions</h2>
@@ -146,13 +236,21 @@ export default function Pricing() {
 
       <UpgradeModal
         show={upgrading}
+        feature="storage"
         onHide={() => setUpgrading(false)}
-        onUpgraded={() => setNotice({ variant: "success", text: "Welcome to Pro. Your exports can now leave out the watermark." })}
+        onUpgraded={() => setNotice({ variant: "success", text: "Welcome to Pro. You now have 15 MB of storage, 72-hour retention and every Pro feature." })}
       />
 
       <Modal show={downgrading} onHide={() => setDowngrading(false)} centered>
         <Modal.Header closeButton><Modal.Title as="h2" className="h5">Switch to Free?</Modal.Title></Modal.Header>
-        <Modal.Body>New exports will carry the {PLATFORM}™ watermark again. Your documents and data stay as they are.</Modal.Body>
+        <Modal.Body>
+          <p>Nothing is deleted. On Free:</p>
+          <ul className="mb-0">
+            <li>Storage is 8 MB. If you're over it, you can still view, export and delete; adding new data waits until you're under.</li>
+            <li>New results are kept for 24 hours. Results you already have keep their time.</li>
+            <li>Pro features lock, and new exports carry the {PLATFORM}™ watermark.</li>
+          </ul>
+        </Modal.Body>
         <Modal.Footer>
           <Button variant="outline-secondary" onClick={() => setDowngrading(false)} disabled={busy}>Stay on Pro</Button>
           <Button variant="secondary" onClick={confirmFree} disabled={busy}>{busy ? "Switching…" : "Switch to Free"}</Button>

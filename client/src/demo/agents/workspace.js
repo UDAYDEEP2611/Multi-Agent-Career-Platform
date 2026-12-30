@@ -6,10 +6,18 @@ import { findSimilar } from "../../../../server/utils/skillSimilarity";
 import { newId, writeEntry, writeRecord } from "../demoStore";
 import { currentStore } from "./current";
 import { setEntryVisibility } from "./shims/entryVisibility";
+import { hasEntitlement, isPremiumTemplate } from "../../../../server/services/billing/plans";
+import { advancedResumeChanges, proCustomizationError } from "../../../../server/services/billing/customization";
 
 // The server's workspace.js (the buffer zone, resume settings and custom
 // designs), kept in the demo data instead of MongoDB. The same functions and
 // replies, so the agents and MCP tools run unchanged.
+
+// The plan, as on the server: own colours, layout and designs are Pro, and
+// so are a premium resume design's own settings
+const subscription = () => currentStore().subscription;
+const canCustomize = () => hasEntitlement(subscription(), "advancedCustomization", "demo");
+const premiumLocked = (designId) => isPremiumTemplate("resume", designId) && !hasEntitlement(subscription(), "premiumTemplates", "demo");
 
 const MAX_DRAFTS = 100;
 const MAX_DESIGNS = 30;
@@ -170,6 +178,8 @@ export async function getResumeSettings() {
 }
 
 export async function updateResumeSettings(userId, changes = {}, designId = "") {
+  if (advancedResumeChanges(changes).length && !canCustomize()) throw proCustomizationError();
+  if (designId && premiumLocked(designId)) throw proCustomizationError("premiumTemplates");
   const reply = settingsReply();
   reply.settings = resumeSettingsView(changedResumeSettings(resumeSettingsView(reply.settings), changes, designId));
   return reply.settings;
@@ -220,6 +230,7 @@ export async function applyDesignPlan(userId, plan) {
     return { action: "delete", deleted: designView(deleted) };
   }
   if (!["create", "update"].includes(plan.action)) return { action: plan.action };
+  if (!canCustomize()) throw proCustomizationError();
 
   let design;
   if (plan.action === "create") {

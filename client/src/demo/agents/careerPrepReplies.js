@@ -6,6 +6,7 @@ import { askProfessor, parseAskRequest } from "../../../../server/services/caree
 import { buildSkillPlan, gapsFromCheck, gapsFromJob, parsePlanRequest, setStepDone } from "../../../../server/services/careerPrep/gapPlan";
 import { answerQuestion, checkChoices, planSummary, planView, prepSummary, prepView } from "../../../../server/services/careerPrep/careerPrep";
 import { gather, newId } from "../demoStore";
+import { entitled, expiryFor, sweep } from "../demoKeeping";
 import { openAccount } from "./current";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 import { refreshRelay } from "./shims/researchRelay";
@@ -52,6 +53,10 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
   const parts = path.split("/").slice(3);
   const [area, id, more, stepId] = parts;
   const now = () => new Date().toISOString();
+  // Expired sets and plans go first, as the server's TTL index removes them;
+  // new ones are kept for the plan's retention unless saved for review
+  sweep(store);
+  const kept = () => ({ expiresAt: expiryFor(store), savedAt: null });
 
   if (method === "get" && area === "status") {
     return ok({ ai: await ollamaStatus(), sources: sourceStatus(), max: { preps: MAX_PREPS, plans: MAX_PLANS } });
@@ -71,7 +76,7 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
       const ai = await aiFor(request.useAi);
       const result = await buildInterviewPrep({ request, source: gather(store, "resume"), llm: ai.available ? createOllamaLlm() : null });
       if (result.error) return fail(422, result.error);
-      const prep = { _id: newId(), title: result.title, role: request.role, input: request.input, applicationId: card?._id || "", topics: result.topics, questions: result.questions, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now() };
+      const prep = { _id: newId(), title: result.title, role: request.role, input: request.input, applicationId: card?._id || "", topics: result.topics, questions: result.questions, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now(), ...kept() };
       preps.push(prep);
       return ok({ prep: prepView(prep), ai }, 201);
     }
@@ -87,11 +92,13 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
       const parsed = parseAnswer(body);
       if (parsed.error) return fail(400, parsed.error);
       const ai = await aiFor(body.useAi !== false);
-      const result = await answerQuestion(prep.questions, String(body.questionId || ""), parsed.answer, ai.available ? createOllamaLlm() : null);
+      // Pro: a breakdown of the answer, and a follow-up on what it missed
+      const adaptive = entitled(store, "adaptiveInterview");
+      const result = await answerQuestion(prep.questions, String(body.questionId || ""), parsed.answer, ai.available ? createOllamaLlm() : null, undefined, { adaptive });
       if (result.error) return fail(result.status, result.error);
       prep.questions = result.questions;
       prep.updatedAt = now();
-      return ok({ question: result.question, feedback: result.feedback, progress: prepSummary(prep).progress, ai });
+      return ok({ question: result.question, feedback: result.feedback, followUp: result.followUp, progress: prepSummary(prep).progress, adaptive, ai });
     }
     return null;
   }
@@ -104,7 +111,7 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
     const ai = await aiFor(request.useAi);
     const result = await buildStudySet({ request, llm: ai.available ? createOllamaLlm() : null });
     if (!result.questions.length) return fail(422, `Nothing was found to study for "${request.subject}". Try another name for it.`);
-    const prep = { _id: newId(), mode: "study", title: result.title, role: "", input: request.subject, applicationId: "", topics: result.topics, questions: result.questions, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now() };
+    const prep = { _id: newId(), mode: "study", title: result.title, role: "", input: request.subject, applicationId: "", topics: result.topics, questions: result.questions, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now(), ...kept() };
     preps.push(prep);
     return ok({ prep: prepView(prep), ai }, 201);
   }
@@ -139,7 +146,7 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
       let gaps = request.skills || [];
       if (request.from === "check") {
         const log = (store.jobLogs || []).find((entry) => entry.id === request.logId);
-        if (!log) return fail(404, "That Resume Check isn't in your Log Book any more (entries last 72 hours)");
+        if (!log) return fail(404, "That Resume Check isn't in your Log Book any more (unsaved entries are kept 24 hours on Free and 72 on Pro)");
         gaps = gapsFromCheck(log.result, log.confirmations);
         request.target ||= [log.jobTitle, log.company && `at ${log.company}`].filter(Boolean).join(" ");
       } else if (request.from === "job") {
@@ -147,7 +154,7 @@ export async function careerPrepReply(store, account, method, path, body = {}, q
       }
       const result = await buildSkillPlan({ request, source, gaps, llm });
       if (result.error) return fail(422, result.error);
-      const plan = { _id: newId(), title: result.title, target: result.target, from: request.from, applicationId: card?._id || "", hoursPerWeek: result.hoursPerWeek, weeks: result.weeks, hoursRequired: result.hoursRequired, skills: result.skills, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now() };
+      const plan = { _id: newId(), title: result.title, target: result.target, from: request.from, applicationId: card?._id || "", hoursPerWeek: result.hoursPerWeek, weeks: result.weeks, hoursRequired: result.hoursRequired, skills: result.skills, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now(), ...kept() };
       plans.push(plan);
       return ok({ plan: planView(plan), ai }, 201);
     }

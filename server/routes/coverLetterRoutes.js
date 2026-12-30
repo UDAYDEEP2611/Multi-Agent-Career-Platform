@@ -3,6 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 const router = express.Router();
 
 const requireAuth = require("../middleware/authMiddleware");
+const { meterUdovra } = require("../services/billing/udovraUsage");
 const { writeLetter } = require("../controllers/coverLetterController");
 
 // Each letter is a match plus up to 2 model calls
@@ -15,6 +16,6 @@ const letterLimiter = rateLimit({
   message: { success: false, message: "You've written several letters already. Try again in 15 minutes." }
 });
 
-router.post("/", requireAuth, letterLimiter, writeLetter);
+router.post("/", requireAuth, letterLimiter, meterUdovra, writeLetter);
 
 module.exports = router;

@@ -3,6 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 const router = express.Router();
 
 const requireAuth = require("../middleware/authMiddleware");
+const { meterUdovra } = require("../services/billing/udovraUsage");
 const {
   getSources, generateResume, reviseResume, recalculateMatch, fitSummary, compareResume,
   listMatchLogs, getMatchLog, getMatchLogFile, deleteMatchLog, confirmMatchLog, jobInfo, jobFromUrl
@@ -52,14 +53,14 @@ const jobLinkLimiter = rateLimit({
 router.use(requireAuth);
 
 router.get("/sources", getSources);
-router.post("/generate", generateLimiter, generateResume);
-router.post("/revise", generateLimiter, reviseResume);
+router.post("/generate", generateLimiter, meterUdovra, generateResume);
+router.post("/revise", generateLimiter, meterUdovra, reviseResume);
 router.post("/match", recalculateMatch);
 router.post("/summary-fit", fitLimiter, fitSummary);
-router.post("/compare", compareLimiter, uploadResumeFile, compareResume);
+router.post("/compare", compareLimiter, meterUdovra, uploadResumeFile, compareResume);
 router.post("/job-info", fitLimiter, jobInfo);
 router.post("/job-from-url", jobLinkLimiter, jobFromUrl);
-// The JobPilot log book (entries last 72 hours)
+// The JobPilot log book (unsaved entries: the plan's retention, 24 or 72 hours)
 router.get("/match-logs", listMatchLogs);
 router.get("/match-logs/:id", getMatchLog);
 router.get("/match-logs/:id/file", getMatchLogFile);

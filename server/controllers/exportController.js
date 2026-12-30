@@ -1,5 +1,19 @@
 const User = require("../models/User");
-const { mustWatermark } = require("../services/billing/plans");
+const { mustWatermark, hasEntitlement, isPremiumTemplate } = require("../services/billing/plans");
+const { proRequired } = require("../services/billing/accountPlan");
+
+// The designs a page says it shows: the template sent, plus every
+// data-uuv-design="portfolio:aurora" marker in its HTML (the designs render
+// one on their root), so leaving the field out doesn't skip the check
+const DESIGN_MARKER = /data-uuv-design\s*=\s*["']?(portfolio|resume):([a-z0-9-]{1,40})/gi;
+function designsIn(body) {
+  const found = [];
+  const template = body?.template;
+  if (template && typeof template === "object" && typeof template.kind === "string" && typeof template.id === "string") found.push([template.kind, template.id]);
+  if (typeof body?.html === "string") for (const match of body.html.matchAll(DESIGN_MARKER)) found.push([match[1].toLowerCase(), match[2].toLowerCase()]);
+  return found;
+}
+const usesPremiumDesign = (body) => designsIn(body).some(([kind, id]) => isPremiumTemplate(kind, id));
 const { renderPdf, ExportBusyError, MAX_PAGES } = require("../services/exports/pdfRenderer");
 const { finishPdf } = require("../services/exports/pdfWatermark");
 
@@ -45,6 +59,8 @@ const exportPdf = async (req, res) => {
 
   try {
     const user = await User.findById(req.session.userId).select("subscription").lean();
+    // Premium designs export on Pro only
+    if (usesPremiumDesign(req.body) && !hasEntitlement(user?.subscription, "premiumTemplates")) return proRequired(res, "premiumTemplates");
     const watermark = mustWatermark(user?.subscription, request.removeWatermark);
 
     const { pdf, chromeVersion } = await renderPdf(request.page);
@@ -72,4 +88,4 @@ const exportPdf = async (req, res) => {
   }
 };
 
-module.exports = { exportPdf, readExport, KINDS };
+module.exports = { exportPdf, readExport, designsIn, usesPremiumDesign, KINDS };

@@ -21,7 +21,8 @@ function expiresIn(date) {
   return minutes >= 60 ? `in ${Math.round(minutes / 60)} h` : `in ${minutes} min`;
 }
 
-// The JobPilot Log Book: every comparison from the last 72 hours
+// The JobPilot Log Book: recent comparisons (kept for the plan's retention
+// time) and the ones saved for review
 export default function ResumeMatchLogs() {
   const [logs, setLogs] = useState(null);
   const [lifetime, setLifetime] = useState(72);
@@ -66,7 +67,7 @@ export default function ResumeMatchLogs() {
         <div>
           <h2 className="mb-1"><JobPilotIcon className="me-2" />JobPilot Log Book</h2>
           <p className="text-muted mb-0">
-            Every resume you compared, with its job, results and recommendations. Entries are deleted automatically {lifetime} hours after upload.
+            Every resume you compared, with its job, results and recommendations. Entries are deleted automatically {lifetime} hours after upload unless you save them for future review.
           </p>
         </div>
         <Button as={Link} to="/dashboard/resume-match" variant="primary">
@@ -82,7 +83,7 @@ export default function ResumeMatchLogs() {
           {logs?.length === 0 && (
             <div className="text-center text-muted py-4">
               <i className="bi bi-journal fs-3 d-block mb-2" aria-hidden="true" />
-              No comparisons in the last {lifetime} hours. <Link to="/dashboard/resume-match">Compare a resume</Link>.
+              No saved comparisons, and none in the last {lifetime} hours. <Link to="/dashboard/resume-match">Compare a resume</Link>.
             </div>
           )}
           {logs?.length > 0 && (
@@ -115,7 +116,11 @@ export default function ResumeMatchLogs() {
                     <td className="text-center"><Badge bg={scoreColor(log.overall)}>{log.overall}</Badge></td>
                     <td className="text-center"><Badge bg={scoreColor(log.atsScore)}>{log.atsScore}</Badge></td>
                     <td className="text-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
-                    <td className="text-nowrap text-muted">{expiresIn(log.expiresAt)}</td>
+                    <td className="text-nowrap text-muted">
+                      {log.saved
+                        ? <Badge bg="success-subtle" text="success-emphasis" className="fw-normal"><i className="bi bi-bookmark-check me-1" aria-hidden="true" />Saved</Badge>
+                        : expiresIn(log.expiresAt)}
+                    </td>
                     <td className="text-end text-nowrap">
                       <Button size="sm" variant="outline-primary" className="me-1" onClick={() => show(log, "quick")} title="Quick look">
                         <i className="bi bi-eye" /><span className="visually-hidden">Quick look</span>

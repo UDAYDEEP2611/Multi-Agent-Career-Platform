@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Alert, Badge, Button, Card, Col, ListGroup, ProgressBar, Row, Tab, Table, Tabs } from "react-bootstrap";
 import { missingItems, scoreColor } from "./matchHelpers";
 import { confirmMatchLog } from "../../api/resumeApi";
+import ProFeatureCard from "../Billing/ProFeatureCard";
 
 // The Job Match Assessment: semantic fit by category, findings, eligibility
 // and how the score was calculated; the ATS check with keyword coverage; and
@@ -610,7 +611,7 @@ function Rewrites({ rewrites }) {
   );
 }
 
-function Recommendations({ recommendations, missing }) {
+function Recommendations({ recommendations, missing, hidden = 0 }) {
   const [priority, setPriority] = useState(0);
   const present = [...new Set(recommendations.map((item) => item.priority))];
   const shown = priority ? recommendations.filter((item) => item.priority === priority) : recommendations;
@@ -660,6 +661,9 @@ function Recommendations({ recommendations, missing }) {
               </ListGroup>
             </div>
           </>
+        )}
+        {hidden > 0 && (
+          <ProFeatureCard feature="advancedMatch" title={`${hidden} more recommendation${hidden === 1 ? "" : "s"}`} body="Free shows the top 3. Pro shows every recommendation for this job, in priority order." compact className="mt-3" />
         )}
       </Card.Body>
     </Card>
@@ -892,12 +896,27 @@ export default function MatchResults({ result, logId = null, onUpdate = () => {}
             </Alert>
           )}
           <ConfirmExperience match={match} logId={logId} onUpdate={onUpdate} />
-          <h5 className="mb-2">Detailed evaluation</h5>
-          {Object.values(match.categories).map((category) => <Category key={category.key} category={category} />)}
-          <Findings match={match} ats={ats} />
-          <Eligibility eligibility={match.eligibility} />
-          <Profile profile={match.profile} />
-          <Calculation match={match} />
+          {result.limited ? (
+            // Free: the scores above; Pro: the evidence behind each one (checked on the server)
+            <>
+              <Eligibility eligibility={match.eligibility} />
+              <ProFeatureCard
+                feature="advancedMatch"
+                title="Detailed evaluation"
+                body="See the evidence for every requirement: what matched directly, what's equivalent, what's partial or missing, the profile check and how the score was worked out."
+                className="mb-4"
+              />
+            </>
+          ) : (
+            <>
+              <h5 className="mb-2">Detailed evaluation</h5>
+              {Object.values(match.categories).map((category) => <Category key={category.key} category={category} />)}
+              <Findings match={match} ats={ats} />
+              <Eligibility eligibility={match.eligibility} />
+              <Profile profile={match.profile} />
+              <Calculation match={match} />
+            </>
+          )}
         </Tab>
         <Tab eventKey="ats" title={<>ATS check <Badge bg={scoreColor(ats.score)} className="ms-1">{ats.score}</Badge></>}>
           <AtsCheck ats={ats} />
@@ -905,8 +924,20 @@ export default function MatchResults({ result, logId = null, onUpdate = () => {}
         </Tab>
       </Tabs>
 
-      <Rewrites rewrites={result.rewrites} />
-      <Recommendations recommendations={result.recommendations} missing={missingItems(result)} />
+      {result.limited ? (
+        result.limited.rewrites > 0 && (
+          <ProFeatureCard
+            feature="advancedMatch"
+            title={`${result.limited.rewrites} bullet rewrite${result.limited.rewrites === 1 ? "" : "s"} for this job`}
+            body="Pro rewrites your weakest bullets for this job's wording and shows the score they'd give."
+            compact
+            className="mb-4"
+          />
+        )
+      ) : (
+        <Rewrites rewrites={result.rewrites} />
+      )}
+      <Recommendations recommendations={result.recommendations} missing={missingItems(result)} hidden={result.limited?.recommendations || 0} />
     </>
   );
 }

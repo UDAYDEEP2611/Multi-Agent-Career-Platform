@@ -42,7 +42,7 @@ async function checkFor(userId, matchLogId) {
   if (matchLogId === null || matchLogId === "") return { check: null };
   if (!mongoose.isValidObjectId(matchLogId)) return { error: "That Resume Check isn't in your Log Book" };
   const log = await ResumeMatchLog.findOne({ _id: matchLogId, userId }).select("overall atsScore jobTitle company createdAt").lean();
-  if (!log) return { error: "That Resume Check isn't in your Log Book any more (entries last 72 hours)" };
+  if (!log) return { error: "That Resume Check isn't in your Log Book any more (unsaved entries are kept 24 hours on Free and 72 on Pro)" };
   return { check: checkFrom(log) };
 }
 

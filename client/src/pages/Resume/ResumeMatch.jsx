@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import { compareResume, getJobInfo } from "../../api/resumeApi";
 import MatchResults from "./MatchResults";
+import SaveForReview from "../Billing/SaveForReview";
 import MatchQuickLook from "./MatchQuickLook";
 import ResumeFilePreview from "./ResumeFilePreview";
 import "./resume.css";
@@ -189,8 +190,11 @@ export default function ResumeMatch() {
           <Alert variant="success" className="d-flex flex-wrap align-items-center gap-2 py-2">
             <span className="me-auto small">
               <i className="bi bi-check-circle me-1" aria-hidden="true" />
-              Compared{result.logId ? " and saved to your Log Book for 72 hours" : ""}.
+              Compared{result.logId ? " and added to your Log Book" : ""}.
             </span>
+            {result.logId && (
+              <SaveForReview kind="match-report" id={result.logId} saved={result.saved} expiresAt={result.expiresAt} onSaved={() => setResult((current) => ({ ...current, saved: true, expiresAt: null }))} />
+            )}
             <Button size="sm" variant="outline-secondary" onClick={() => setPreview(true)}>
               <i className="bi bi-file-earmark-text me-1" />Preview
             </Button>

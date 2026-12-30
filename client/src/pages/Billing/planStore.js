@@ -20,6 +20,7 @@ const readPreference = () => {
 let state = {
   status: "idle", // idle, loading, ready, signed-out
   plans: catalog.plans,
+  sections: catalog.sections,
   features: catalog.features,
   billingMode: "demo",
   subscription: null,
@@ -34,13 +35,24 @@ const update = (changes) => {
   listeners.forEach((listener) => listener());
 };
 
-const fromReply = ({ plans, features, billingMode, subscription }) => ({
+const fromReply = ({ plans, sections, features, billingMode, subscription, change }) => ({
   status: "ready",
   plans: plans || state.plans,
+  sections: sections || state.sections,
   features: features || state.features,
   billingMode: billingMode || state.billingMode,
-  subscription
+  subscription,
+  // What the last plan change did: { extended, storage }
+  lastChange: change || null
 });
+
+// Others that keep plan-dependent data (the storage summary) listen here
+const changeListeners = new Set();
+export const onPlanChange = (listener) => {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+};
+const planChanged = () => changeListeners.forEach((listener) => listener(state));
 
 export function loadPlan({ force = false } = {}) {
   if (loading && !force) return loading;
@@ -61,12 +73,14 @@ export const refreshPlan = () => loadPlan({ force: true });
 export async function upgradeToPro() {
   const { data } = await activateDemoPro();
   update(fromReply(data));
+  planChanged();
   return state;
 }
 
 export async function switchToFree() {
   const { data } = await returnToFreePlan();
   update(fromReply(data));
+  planChanged();
   return state;
 }
 
@@ -83,6 +97,24 @@ export const canRemoveWatermark = (current = state) => Boolean(current.subscript
 // Whether the next export asks for no mark (the server has the final say)
 export const wantsCleanExport = (current = state) => canRemoveWatermark(current) && current.removeWatermark;
 export const currentPlanId = (current = state) => current.subscription?.plan || DEFAULT_PLAN;
+export const isPro = (current = state) => currentPlanId(current) !== DEFAULT_PLAN;
+
+// Whether the plan includes a feature (entitlement name from planCatalog.json).
+// Only for what the page shows: the server checks every request itself.
+export const hasFeature = (name, current = state) => current.subscription?.entitlements?.[name] === true;
+
+const premium = {
+  portfolio: new Set(catalog.premiumTemplates.portfolio),
+  resume: new Set(catalog.premiumTemplates.resume)
+};
+// Whether a design is premium: kind "portfolio" or "resume"
+export const isPremiumTemplate = (kind, id) => Boolean(premium[kind]?.has(String(id || "")));
+// Whether this person can use it: standard designs always, premium on Pro
+export const canUseTemplate = (kind, id, current = state) => !isPremiumTemplate(kind, id) || hasFeature("premiumTemplates", current);
+
+// A plan's catalogue entry and limits, signed in or not
+export const planById = (id) => catalog.plans.find((plan) => plan.id === id) || catalog.plans[0];
+export const PRO_PRICE = planById("pro").priceMonthly;
 
 const subscribe = (listener) => {
   listeners.add(listener);

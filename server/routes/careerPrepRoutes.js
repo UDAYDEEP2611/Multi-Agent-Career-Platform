@@ -3,6 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 const router = express.Router();
 
 const requireAuth = require("../middleware/authMiddleware");
+const { meterUdovra } = require("../services/billing/udovraUsage");
 const prep = require("../controllers/careerPrepController");
 
 const perUser = (limit, message) => rateLimit({
@@ -24,17 +25,17 @@ router.use(requireAuth);
 router.get("/status", prep.status);
 
 router.get("/interview", prep.listPreps);
-router.post("/interview", buildLimiter, prep.createPrep);
+router.post("/interview", buildLimiter, meterUdovra, prep.createPrep);
 router.get("/interview/:prepId", prep.getPrep);
-router.post("/interview/:prepId/answer", answerLimiter, prep.answer);
+router.post("/interview/:prepId/answer", answerLimiter, meterUdovra, prep.answer);
 router.delete("/interview/:prepId", prep.deletePrep);
 
-router.post("/study", buildLimiter, prep.createStudy);
-router.post("/ask", answerLimiter, prep.ask);
+router.post("/study", buildLimiter, meterUdovra, prep.createStudy);
+router.post("/ask", answerLimiter, meterUdovra, prep.ask);
 
 router.get("/gaps", prep.gapSources);
 router.get("/plans", prep.listPlans);
-router.post("/plans", buildLimiter, prep.createPlan);
+router.post("/plans", buildLimiter, meterUdovra, prep.createPlan);
 router.get("/plans/:planId", prep.getPlan);
 router.patch("/plans/:planId/steps/:stepId", prep.updateStep);
 router.delete("/plans/:planId", prep.deletePlan);

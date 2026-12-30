@@ -1,4 +1,4 @@
-const { practiceProgress, reviewAnswer, withAttempt } = require("./practice");
+const { practiceProgress, reviewAnswer, withAttempt, answerBreakdown, followUpFor } = require("./practice");
 const { planProgress, gapsFromCheck } = require("./gapPlan");
 
 // What the Career Prep API sends back, the same from the server
@@ -7,6 +7,10 @@ const { planProgress, gapsFromCheck } = require("./gapPlan");
 
 const idOf = (doc) => String(doc._id || doc.id);
 const when = (value) => (value ? new Date(value).toISOString() : null);
+
+// How long it's kept: temporary ones have expiresAt until saved for review
+// (models/plugins/retention.js); sets from before plans have neither
+const keeping = (doc) => ({ expiresAt: when(doc.expiresAt), savedAt: when(doc.savedAt), saved: !doc.expiresAt });
 
 // An interview set in the list
 const prepSummary = (doc) => ({
@@ -19,7 +23,8 @@ const prepSummary = (doc) => ({
   applicationId: doc.applicationId || "",
   progress: practiceProgress(doc.questions),
   aiUsed: Boolean(doc.aiUsed),
-  createdAt: when(doc.createdAt)
+  createdAt: when(doc.createdAt),
+  ...keeping(doc)
 });
 
 // The whole interview set
@@ -44,7 +49,8 @@ const planSummary = (doc) => ({
   hoursPerWeek: doc.hoursPerWeek,
   progress: planProgress(doc.skills),
   aiUsed: Boolean(doc.aiUsed),
-  createdAt: when(doc.createdAt)
+  createdAt: when(doc.createdAt),
+  ...keeping(doc)
 });
 
 // The whole plan
@@ -68,13 +74,25 @@ const checkChoices = (logs) => logs
   }));
 
 // Reviews an answer to one of the set's questions:
-// { questions, question, feedback } or { error, status }
-async function answerQuestion(questions, questionId, answer, llm, signal) {
+// { questions, question, feedback, followUp } or { error, status }
+// adaptive (Pro): the feedback adds a breakdown, and a follow-up question
+// on what the answer left out goes in right after the question
+async function answerQuestion(questions, questionId, answer, llm, signal, { adaptive = false } = {}) {
   const question = (questions || []).find((item) => item.id === questionId);
   if (!question) return { error: "That question isn't in this set.", status: 404 };
-  const feedback = await reviewAnswer({ question, answer, llm, signal });
+  const review = await reviewAnswer({ question, answer, llm, signal });
+  const feedback = adaptive ? { ...review, detail: answerBreakdown(question, answer) } : review;
   const updated = withAttempt(question, answer, feedback);
-  return { questions: questions.map((item) => (item.id === questionId ? updated : item)), question: updated, feedback };
+  let list = questions.map((item) => (item.id === questionId ? updated : item));
+  let followUp = null;
+  if (adaptive) {
+    followUp = followUpFor(question, review, list);
+    if (followUp) {
+      const at = list.findIndex((item) => item.id === questionId);
+      list = [...list.slice(0, at + 1), followUp, ...list.slice(at + 1)];
+    }
+  }
+  return { questions: list, question: updated, feedback, followUp };
 }
 
 module.exports = { prepSummary, prepView, planSummary, planView, checkChoices, answerQuestion };

@@ -1,7 +1,8 @@
 import { generateCv, parseOptions, parseRevision, pickSource, rescoreMatch, reviseCv } from "../../../../server/services/resume/cvMaker";
 import { refitSummary } from "../../../../server/services/resume/summaryFit";
 import { parseLetterRequest, writeCoverLetter } from "../../../../server/services/resume/coverLetter";
-import { gather } from "../demoStore";
+import { gather, saveStore } from "../demoStore";
+import { recordGenerated } from "../demoKeeping";
 import { openAccount } from "./current";
 import { createOllamaLlm, ollamaStatus } from "./shims/ollama";
 
@@ -41,7 +42,9 @@ export async function cvMakerReply(store, account, method, path, body) {
     const ai = request.useAi ? await aiStatus() : { available: false, model: "", message: "The AI is off for this letter." };
     if (!ai.available && request.useAi) ai.message = "The AI isn't available right now, so the letter is written from your portfolio by rules.";
     const result = await writeCoverLetter({ source: gather(store, "resume"), request, llm: ai.available ? createOllamaLlm() : null });
-    return { status: 200, body: { success: true, ...result, ai } };
+    // Kept as a temporary document, as on the server
+    const document = recordGenerated(store, account, "cover-letter", result, { title: result.job?.jobTitle || request.jobTitle, company: result.job?.company || request.company, applicationId: body?.applicationId });
+    return { status: 200, body: { success: true, ...result, ai, document } };
   }
   if (method === "post" && path === "/api/resume/match") {
     const { match, error } = await rescoreMatch(body);
@@ -68,7 +71,15 @@ export async function cvMakerStream(store, account, path, body, signal) {
 
   return new Response(new ReadableStream({
     async start(controller) {
-      const send = (event, data) => controller.enqueue(encoder.encode(sse(event, data)));
+      const write = (event, data) => controller.enqueue(encoder.encode(sse(event, data)));
+      // The built resume is kept as a temporary document, as on the server
+      const send = (event, data) => {
+        write(event, data);
+        if (event !== "result") return;
+        const document = recordGenerated(store, account, "resume", data, { title: body.targetTitle, company: body.company, applicationId: body.applicationId });
+        saveStore(account);
+        write("document", document);
+      };
       try {
         if (revising) await reviseCv({ source, options, revision, llm, signal, send });
         else await generateCv({ source, options, llm, signal, send });

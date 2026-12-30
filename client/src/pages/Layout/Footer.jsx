@@ -7,6 +7,8 @@ import { SERVICE_GROUPS, SERVICES } from "../Info/servicesData";
 import { NavItemIcon } from "./FeatureIcons";
 import {
   ACTIVITY_ITEM,
+  STORAGE_ITEM,
+  ANALYTICS_ITEM,
   ADMIN_ITEMS,
   CAREER_PREP_ITEMS,
   CAREER_TOOL_ITEMS,
@@ -85,6 +87,7 @@ function FooterLink({ item, showLock }) {
       <Link to={item.path} className="uuv-footer-link">
         <span className="uuv-footer-link-icon"><NavItemIcon item={item} /></span>
         <span className="uuv-footer-link-text">{item.label}</span>
+        {item.pro && <span className="uuv-pro-tag ms-1" title="Part of the Pro plan">Pro</span>}
         {item.locked && showLock && (
           <i className="bi bi-lock-fill uuv-footer-lock" title="Opens with your password and PIN" aria-label="(asks for your password and PIN)"></i>
         )}
@@ -346,7 +349,7 @@ export default function Footer() {
                 <SubHeading>{BRAND}</SubHeading>
                 <LinkList items={UDOVRA_ITEMS} showLock={!isGuest} />
                 <SubHeading>Account</SubHeading>
-                <LinkList items={isGuest ? [ACTIVITY_ITEM] : [ACTIVITY_ITEM, CHANGE_PASSWORD_ITEM]} showLock={!isGuest} />
+                <LinkList items={isGuest ? [STORAGE_ITEM, ANALYTICS_ITEM, ACTIVITY_ITEM] : [STORAGE_ITEM, ANALYTICS_ITEM, ACTIVITY_ITEM, CHANGE_PASSWORD_ITEM]} showLock={!isGuest} />
                 <SubHeading>Company</SubHeading>
               </>
             )}

@@ -4,6 +4,7 @@ import { Dropdown } from "react-bootstrap";
 import { useCurrentUser } from "./currentUserContext";
 import {
   ACTIVITY_ITEM,
+  PLAN_ITEMS,
   ADMIN_ITEMS as adminItems,
   MORE_SECTION_ITEMS as extraItems,
   PORTFOLIOS_ITEM as addPortfolioItem,
@@ -54,6 +55,7 @@ const links = (items, showLocks = true) => (
         <span>{item.label}</span>
         {/* Opened with the password and PIN (pages/Security) */}
         {item.locked && showLocks && <i className="bi bi-lock-fill ms-auto small opacity-50" title="Opens with your password and PIN" aria-label="Locked: opens with your password and PIN"></i>}
+        {item.pro && <span className="uuv-pro-tag ms-auto" title="Part of the Pro plan">Pro</span>}
       </NavLink>
     ))}
   </nav>
@@ -143,6 +145,9 @@ export default function Sidebar() {
 
       <div className="sidebar-heading sidebar-heading-account">UDOVRA</div>
       {links(agentItems, !user?.isGuest)}
+
+      <div className="sidebar-heading sidebar-heading-account">PLAN &amp; STORAGE</div>
+      {links(PLAN_ITEMS)}
 
       <div className="sidebar-heading sidebar-heading-account">ACCOUNT</div>
       {links([ACTIVITY_ITEM], !user?.isGuest)}

@@ -299,7 +299,7 @@ export default function ApplicationModal({ show, application, prefill, logs, onH
                   {logs.map((log) => <option key={log.id} value={log.id}>{logLabel(log)}</option>)}
                 </Form.Select>
                 <Form.Text>
-                  From JobPilot's Log Book. The score is copied to this card, so it stays after the Log Book clears (72 hours).
+                  From JobPilot's Log Book. The score is copied to this card, so it stays after the Log Book entry expires (24 hours on Free, 72 on Pro, unless saved).
                 </Form.Text>
                 {kept && form.matchLogId === kept.logId && (
                   <div className="d-flex gap-2 mt-2">

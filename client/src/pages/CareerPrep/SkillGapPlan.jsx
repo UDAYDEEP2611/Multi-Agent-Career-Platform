@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Alert, Badge, Button, Card, Col, Form, ListGroup, ProgressBar, Row, Spinner } from "react-bootstrap";
 import { createSkillPlan, deleteSkillPlan, getSkillPlan, getSkillPlans, setPlanStep } from "../../api/careerPrepApi";
 import { createUserSkill } from "../../api/userSkillApi";
 import { PipelineRunning, PipelineTrace } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
 import { LONG_WAIT, QUICK_WAIT } from "../../branding";
+import SaveForReview from "../Billing/SaveForReview";
+import { expiryDate } from "../Billing/storageStore";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
 
 const JOB_DESCRIPTION_MIN = 50;
 const STEP_ICONS = { learn: "bi-book", build: "bi-hammer", certify: "bi-patch-check", show: "bi-person-badge" };
@@ -97,8 +100,10 @@ function PlanView({ plan, onChange, onDelete }) {
           <h4 className="mb-1">{plan.title}</h4>
           <div className="small text-muted">
             About {plan.weeks} week{plan.weeks === 1 ? "" : "s"} at {plan.hoursPerWeek} hours a week · {plan.skills.length} skill{plan.skills.length === 1 ? "" : "s"} · {shortDate(plan.createdAt)}
+            {plan.saved ? " · saved for review" : plan.expiresAt ? ` · kept until ${expiryDate(plan.expiresAt)}` : ""}
           </div>
         </div>
+        <SaveForReview kind="skill-plan" id={plan._id} saved={plan.saved} expiresAt={plan.expiresAt} onSaved={() => onChange({ ...plan, saved: true, expiresAt: null, savedAt: new Date().toISOString() })} />
         <Button size="sm" variant="outline-danger" onClick={onDelete}><i className="bi bi-trash me-1" aria-hidden="true" />Delete</Button>
       </div>
 
@@ -164,6 +169,9 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
   const [loading, setLoading] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState("");
+  // ?plan=<id> (from Saved Items) opens that plan
+  const [searchParams] = useSearchParams();
+  const linkedPlan = searchParams.get("plan");
   const abortRef = useRef(null);
 
   useEffect(() => {
@@ -172,7 +180,8 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
       .then(({ data }) => {
         if (!active) return;
         setPlans(data.plans);
-        if (data.plans[0] && !fromCheck && !fromApplication) getSkillPlan(data.plans[0]._id).then((reply) => active && setCurrent(reply.data.plan)).catch(() => {});
+        const first = linkedPlan || (!fromCheck && !fromApplication && data.plans[0]?._id);
+        if (first) getSkillPlan(first).then((reply) => active && setCurrent(reply.data.plan)).catch(() => {});
       })
       .catch((requestError) => active && setError(errorText(requestError, "Your skill plans couldn't be loaded.")))
       .finally(() => active && setListLoading(false));
@@ -180,7 +189,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
       active = false;
       abortRef.current?.abort();
     };
-  }, [fromCheck, fromApplication]);
+  }, [fromCheck, fromApplication, linkedPlan]);
 
   const check = checks.find((item) => item.id === logId);
   const card = applications.find((item) => item._id === applicationId);
@@ -202,7 +211,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
       setCurrent(data.plan);
       setPlans((list) => [data.plan, ...list]);
     } catch (requestError) {
-      if (!controller.signal.aborted) setError(errorText(requestError, "The plan couldn't be made. Please try again."));
+      if (!controller.signal.aborted && !promptIfProRequired(requestError)) setError(errorText(requestError, "The plan couldn't be made. Please try again."));
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }
@@ -230,7 +239,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
 
   const changed = (plan) => {
     setCurrent(plan);
-    setPlans((list) => list.map((item) => (item._id === plan._id ? { ...item, progress: plan.progress } : item)));
+    setPlans((list) => list.map((item) => (item._id === plan._id ? { ...item, progress: plan.progress, saved: plan.saved, expiresAt: plan.expiresAt } : item)));
   };
 
   return (
@@ -264,7 +273,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
                 </Form.Group>
               ) : (
                 <Alert variant="light" className="small border">
-                  No Resume Check in your Log Book has missing skills (entries last 72 hours). <Link to="/dashboard/resume-match">Check your resume against a job</Link>, or choose another option.
+                  No Resume Check in your Log Book has missing skills (unsaved entries are kept 24 hours on Free, 72 on Pro). <Link to="/dashboard/resume-match">Check your resume against a job</Link>, or choose another option.
                 </Alert>
               ))}
 
@@ -337,6 +346,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
                   <div className="fw-semibold text-truncate">{item.title}</div>
                   <ProgressBar now={item.progress.percent} className="my-1" style={{ height: 4 }} variant={item.progress.percent === 100 ? "success" : "info"} aria-label={`${item.progress.percent}% done`} />
                   <div className="small opacity-75">{item.progress.percent}% · about {item.weeks} weeks · {shortDate(item.createdAt)}</div>
+                  <div className="small opacity-75">{item.saved ? <><i className="bi bi-bookmark-check me-1" aria-hidden="true" />Saved</> : item.expiresAt ? `Kept until ${expiryDate(item.expiresAt)}` : null}</div>
                 </ListGroup.Item>
               ))}
             </ListGroup>

@@ -32,7 +32,7 @@ async function streamEvents(path, body, onEvent, signal) {
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw { message: data.message || "Unable to build the resume." };
+    throw { message: data.message || "Unable to build the resume.", response: { status: response.status, data } };
   }
 
   const reader = response.body.getReader();

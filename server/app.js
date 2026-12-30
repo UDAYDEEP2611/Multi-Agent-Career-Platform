@@ -56,6 +56,9 @@ const knowledgeRoutes = require("./routes/knowledgeRoutes");
 const mcpRoutes = require("./routes/mcpRoutes");
 const billingRoutes = require("./routes/billingRoutes");
 const exportRoutes = require("./routes/exportRoutes");
+const savedRoutes = require("./routes/savedRoutes");
+const documentRoutes = require("./routes/documentRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const { mountMcp } = require("./mcp/httpTransport");
 
 // Builds the Express app without connecting to MongoDB or listening.
@@ -169,6 +172,9 @@ function createApp(options = {}) {
   app.use("/api/auth", authRoutes);
   app.use("/api/billing", billingRoutes);
   app.use("/api/exports", exportRoutes);
+  app.use("/api/saved", savedRoutes);
+  app.use("/api/documents", documentRoutes);
+  app.use("/api/analytics", analyticsRoutes);
   app.use("/api/summary", summaryRoutes);
   app.use("/api/profile", profileRoutes);
   app.use("/api/experiences", experienceRoutes);

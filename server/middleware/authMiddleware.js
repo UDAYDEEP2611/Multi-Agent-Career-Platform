@@ -1,6 +1,7 @@
 const requireSignedIn = require("./requireSignedIn");
 const { prepareUserDatabase, runAsUser } = require("../utils/userDatabase");
 const { trackChanges } = require("../utils/activityLog");
+const { storageGuard } = require("../services/billing/storageGuard");
 require("../models/userModels");
 
 // Portfolio routes: signed-in regular users only. The rest of the request
@@ -29,7 +30,8 @@ const requireAuth = (req, res, next) =>
     // Records successful creates, updates and deletes in the user's log
     trackChanges(req, res);
 
-    return runAsUser(req.session.userId, next);
+    // Requests that add data are checked against the plan's storage first
+    return storageGuard(req, res, () => runAsUser(req.session.userId, next));
   });
 
 module.exports = requireAuth;

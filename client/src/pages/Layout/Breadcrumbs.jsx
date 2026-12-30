@@ -33,6 +33,8 @@ const LABELS = {
   "cover-letter": "Cover Letter",
   "career-prep": "Career Prep",
   logs: "Log Book",
+  storage: "Storage & Saved Items",
+  analytics: "Career Analytics",
   admin: "Admin Console"
 };
 

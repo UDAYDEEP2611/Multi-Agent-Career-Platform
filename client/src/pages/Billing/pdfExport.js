@@ -2,6 +2,7 @@ import { exportPdf } from "../../api/exportApi";
 import { STATIC_SITE } from "../../staticSite";
 import { printAs } from "../Resumes/resumeFileName";
 import { wantsCleanExport } from "./planStore";
+import { openUpgrade } from "./upgradePrompt";
 
 // Exports the document on screen as a PDF. The server makes the file with the
 // app's own print styles, so it matches what the page shows, and adds the
@@ -120,22 +121,22 @@ function download(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-// A Blob error body back to its message
-async function messageOf(error) {
+// A Blob error body back to its JSON
+async function bodyOf(error) {
   const data = error?.response?.data;
   if (data instanceof Blob) {
     try {
-      return JSON.parse(await data.text()).message;
+      return JSON.parse(await data.text());
     } catch {
       return null;
     }
   }
-  return data?.message || null;
+  return data || null;
 }
 
 // kind: "resume", "cv", "cover-letter" or "portfolio".
 // Resolves to { watermark: true|false } or { printed: true } in the demo.
-export async function exportDocument({ kind, fileName }) {
+export async function exportDocument({ kind, fileName, template }) {
   if (STATIC_SITE) {
     printAs(fileName);
     return { printed: true };
@@ -147,6 +148,7 @@ export async function exportDocument({ kind, fileName }) {
       kind,
       fileName,
       removeWatermark: wantsCleanExport(),
+      ...(template ? { template } : {}),
       html,
       css,
       htmlAttributes: attributesOf(document.documentElement),
@@ -155,6 +157,9 @@ export async function exportDocument({ kind, fileName }) {
     download(response.data, fileName);
     return { watermark: response.headers["x-watermark"] !== "off" };
   } catch (error) {
-    throw new Error((await messageOf(error)) || "We couldn't make the PDF. Please try again.", { cause: error });
+    const body = await bodyOf(error);
+    // A Pro design (or a removed watermark) on Free: the server said no
+    if (error?.response?.status === 403 && body?.code === "PRO_REQUIRED") openUpgrade(body.entitlement || "premiumTemplates");
+    throw new Error(body?.message || "We couldn't make the PDF. Please try again.", { cause: error });
   }
 }

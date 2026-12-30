@@ -117,6 +117,80 @@ async function reviewAnswer({ question, answer, llm = null, signal }) {
   return { score: rules.score, strengths: rules.strengths, improve: rules.improve, missed: rules.missed, aiUsed: false };
 }
 
+// Pro's detailed feedback: how the answer did on each part a good answer
+// needs, 0-100 with a note -> [{ id, label, score, note }]
+function answerBreakdown(question, answer) {
+  const rules = ruleFeedback(question, answer);
+  const words = clean(answer).split(" ").length;
+  const points = question.answerPoints || [];
+  const tools = dictionaryKeywords(answer);
+  const numbers = (answer.match(/\d+(?:[.,]\d+)?\s?(?:%|x\b|ms\b|s\b|k\b)?/g) || []).length;
+  const story = ["project", "behavioral"].includes(question.kind);
+  const parts = Object.entries(STORY).filter(([, pattern]) => pattern.test(answer)).map(([part]) => part);
+  const share = points.length ? rules.covered.length / points.length : null;
+  const rows = [];
+
+  if (share !== null) {
+    rows.push({ id: "coverage", label: "Key points covered", score: Math.round(share * 100), note: `${rules.covered.length} of ${points.length} points a strong answer makes.` });
+  }
+  const specifics = Math.min(100, tools.length * 25 + Math.min(numbers, 2) * 25);
+  rows.push({ id: "specifics", label: "Specifics", score: specifics, note: tools.length || numbers ? `${tools.length} named tool${tools.length === 1 ? "" : "s"} or technique${tools.length === 1 ? "" : "s"}, ${numbers} number${numbers === 1 ? "" : "s"}.` : "No named tools, techniques or numbers yet." });
+  if (story) {
+    const missing = ["situation", "action", "result"].filter((part) => !parts.includes(part));
+    rows.push({ id: "structure", label: "Story structure", score: Math.round((parts.length / 3) * 100), note: missing.length ? `Missing: ${missing.join(", ")}.` : "Situation, action and result are all there." });
+  }
+  const length = words < 15 ? 20 : words < 30 ? 55 : words <= 250 ? 100 : words <= 350 ? 75 : 45;
+  rows.push({ id: "length", label: "Length for a spoken answer", score: length, note: `${words} words; about ${Math.max(1, Math.round(words / 130))} minute${words >= 195 ? "s" : ""} spoken.` });
+  return rows;
+}
+
+const shortPoint = (point) => {
+  const text = clean(point).replace(/[.;:]+$/, "");
+  const words = text.split(" ");
+  return words.length > 14 ? `${words.slice(0, 14).join(" ")}...` : text;
+};
+
+// Pro's adaptive follow-up: the next question an interviewer would ask after
+// this answer, aimed at what it left out. One per question, and none for a
+// follow-up itself. -> a question, or null
+function followUpFor(question, feedback, questions = []) {
+  if (question.followUpOf || questions.some((item) => item.followUpOf === question.id)) return null;
+  if (questions.length >= 60) return null;
+  const story = ["project", "behavioral"].includes(question.kind);
+  const answer = question.attempts?.[0]?.answer || "";
+  let text;
+  let points;
+
+  if (feedback.missed?.length && feedback.score <= 3) {
+    text = `Follow-up: your answer didn't cover this part yet. Tell me more about it: "${shortPoint(feedback.missed[0])}".`;
+    points = feedback.missed.slice(0, 3);
+  } else if (story && !STORY.result.test(answer)) {
+    text = "Follow-up: what was the result, and how did you measure that it worked?";
+    points = ["A concrete outcome, with a number if possible (time saved, % faster, users).", "How the result was measured or noticed.", "What you'd keep or change next time."];
+  } else if (story && !STORY.action.test(answer)) {
+    text = "Follow-up: what did you do yourself, step by step, as opposed to the team?";
+    points = ["Your own decisions and actions, in order.", "Why you chose that approach.", "What you'd do differently."];
+  } else if (feedback.score >= 4) {
+    text = `Follow-up: what trade-offs did you weigh${question.topic && !["Behavioral", "Your questions"].includes(question.topic) ? ` with ${question.topic}` : ""}, and what would you do differently at ten times the scale?`;
+    points = ["The options considered and why one was chosen.", "The costs or risks of the choice.", "What changes at a larger scale (data, users, team)."];
+  } else {
+    text = "Follow-up: can you give a specific example from your own work, with the tools you used?";
+    points = (question.answerPoints || []).slice(0, 3);
+  }
+
+  return {
+    id: `${question.id}-follow`,
+    topic: question.topic,
+    kind: question.kind,
+    ...(question.level ? { level: question.level } : {}),
+    question: text,
+    answerPoints: points,
+    sources: question.sources || [],
+    followUpOf: question.id,
+    attempts: []
+  };
+}
+
 // The question with this attempt added (the newest 3 are kept)
 function withAttempt(question, answer, feedback, at = new Date()) {
   const attempt = { answer, score: feedback.score, strengths: feedback.strengths, improve: feedback.improve, aiUsed: feedback.aiUsed, at: new Date(at).toISOString() };
@@ -133,4 +207,4 @@ function practiceProgress(questions = []) {
   };
 }
 
-module.exports = { parseAnswer, reviewAnswer, ruleFeedback, withAttempt, practiceProgress, LIMITS, prompts: { FEEDBACK_PROMPT } };
+module.exports = { parseAnswer, reviewAnswer, ruleFeedback, answerBreakdown, followUpFor, withAttempt, practiceProgress, LIMITS, prompts: { FEEDBACK_PROMPT } };

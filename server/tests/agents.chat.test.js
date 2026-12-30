@@ -23,6 +23,8 @@ before(async () => {
   await request(app).post("/api/auth/register").send({
     username: "chat_owner", email: "chat_owner@example.com", password, confirmPassword: password
   }).expect(201);
+  // These tests cover Pro's own designs and resume styling; tests/plans.test.js covers Free
+  await mongoose.connection.db.collection("users").updateMany({}, { $set: { subscription: { plan: "pro", source: "demo", status: "active", startedAt: new Date() } } });
   agent = request.agent(app);
   await agent.post("/api/auth/login").send({ identifier: "chat_owner", password }).expect(200);
 });

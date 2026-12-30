@@ -119,3 +119,32 @@
   text-transform: uppercase;
   color: var(--bs-primary-text-emphasis);
 }
+
+/* Pro: detailed answer feedback */
+.cp-breakdown {
+  border-top: 1px solid var(--bs-border-color-translucent);
+  padding-top: 0.5rem;
+}
+
+.cp-breakdown-row + .cp-breakdown-row {
+  margin-top: 0.5rem;
+}
+
+.cp-breakdown-bar {
+  height: 6px;
+  margin: 0.2rem 0;
+  border-radius: 3px;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+}
+
+.cp-breakdown-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #7c3aed;
+}
+
+[data-bs-theme="dark"] .cp-breakdown-bar span {
+  background: #9887ef;
+}

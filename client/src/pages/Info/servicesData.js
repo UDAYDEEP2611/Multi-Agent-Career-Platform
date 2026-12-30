@@ -75,7 +75,7 @@ export const SERVICES = [
       "Bullet rewrites with the scores before and after",
       "Quick questions for experience the resume doesn't show"
     ],
-    stat: ["72h", "Log Book history"],
+    stat: ["24–72h", "unsaved results"],
     example: "Kubernetes: related (Docker), not a match. Here's why.",
     to: "/dashboard/resume-match"
   },

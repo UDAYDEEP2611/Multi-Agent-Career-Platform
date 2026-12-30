@@ -45,6 +45,7 @@ async function save(req, res, action) {
     if (!result.design) return res.status(404).json({ success: false, message: "Design not found" });
     res.status(action === "create" ? 201 : 200).json({ success: true, design: result.design, notes: plan.notes });
   } catch (error) {
+    if (error.code === "PRO_REQUIRED") return res.status(403).json({ success: false, code: error.code, entitlement: error.entitlement, message: error.message });
     if (/up to \d+ custom designs/.test(error.message)) return res.status(400).json({ success: false, message: error.message });
     fail(res, error, "Unable to save the design");
   }

@@ -226,3 +226,451 @@
   z-index: 1080;
   max-width: min(26rem, calc(100vw - 2rem));
 }
+
+/* Pro badges, locked feature cards and Save for review */
+
+.uuv-soon-tag {
+  display: inline-block;
+  padding: 0 0.5em;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  color: var(--bs-secondary-color);
+  font-size: 0.68em;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.uuv-pro-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.07), rgba(59, 130, 246, 0.06));
+}
+
+.uuv-pro-card.is-compact {
+  padding: 0.7rem 0.9rem;
+}
+
+.uuv-pro-card-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.uuv-pro-card-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--bs-secondary-color);
+}
+
+.uuv-pro-card-points .bi {
+  color: #8b5cf6;
+}
+
+.uuv-upgrade-points {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+}
+
+.uuv-upgrade-points .bi {
+  color: #8b5cf6;
+}
+
+.uuv-save-done {
+  color: var(--bs-success-text-emphasis);
+  font-weight: 600;
+}
+
+/* Storage page */
+
+.uuv-usage-bar {
+  height: 0.65rem;
+}
+
+.uuv-categories {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.uuv-category-bar {
+  display: flex;
+  height: 0.4rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+}
+
+.uuv-category-bar span {
+  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+}
+
+.uuv-category-bar span.is-temp {
+  background: rgba(13, 202, 240, 0.55);
+}
+
+.uuv-items {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.uuv-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.6rem;
+}
+
+.uuv-item > .flex-grow-1 {
+  flex-basis: 14rem;
+}
+
+.uuv-item-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.5rem;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-primary);
+}
+
+/* Career Analytics: one series per chart, brand violet validated for both modes */
+
+.viz-root {
+  --series-1: #7c3aed;
+}
+
+[data-bs-theme="dark"] .viz-root {
+  --series-1: #9887ef;
+}
+
+.uuv-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1rem;
+}
+
+.uuv-stat {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.6rem;
+  background: var(--bs-body-bg);
+}
+
+.uuv-bars {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.uuv-bar-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.uuv-bar-track {
+  height: 0.6rem;
+  border-radius: 4px;
+  background: var(--bs-secondary-bg);
+}
+
+.uuv-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--series-1);
+}
+
+.uuv-bar-value {
+  min-width: 2.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--bs-body-color);
+}
+
+.uuv-line {
+  position: relative;
+}
+
+.uuv-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.uuv-grid {
+  stroke: var(--bs-border-color);
+  stroke-width: 1;
+}
+
+.uuv-axis,
+.uuv-direct {
+  fill: var(--bs-secondary-color);
+  font-size: 11px;
+}
+
+.uuv-direct {
+  fill: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.uuv-line-path {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.uuv-dot {
+  fill: var(--series-1);
+  stroke: var(--bs-body-bg);
+  stroke-width: 2;
+}
+
+.uuv-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.uuv-tip {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.4rem;
+  background: var(--bs-body-bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Pricing: plan limits, highlights, comparison table, Manage Subscription */
+
+.uuv-plan-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.uuv-plan-limits span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.uuv-plan-card.is-pro .uuv-plan-limits span {
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.uuv-plan-highlights {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.uuv-plan-highlights li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.uuv-plan-highlights .bi {
+  flex-shrink: 0;
+  color: var(--bs-success);
+}
+
+.uuv-plan-card.is-pro .uuv-plan-highlights .bi {
+  color: #8b5cf6;
+}
+
+.uuv-plan-highlights li.is-lead {
+  font-weight: 600;
+}
+
+.uuv-compare {
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.uuv-compare-table {
+  --bs-table-bg: transparent;
+  font-size: 0.9rem;
+}
+
+.uuv-compare-table thead th {
+  width: 22%;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.uuv-compare-table thead th:first-child {
+  width: auto;
+}
+
+.uuv-compare-table td {
+  text-align: center;
+}
+
+.uuv-compare-table .is-pro {
+  background: rgba(139, 92, 246, 0.05);
+}
+
+.uuv-compare-table th.is-current {
+  color: var(--bs-success-text-emphasis);
+}
+
+.uuv-compare-section th {
+  padding-top: 1.25rem;
+  border-bottom-width: 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.uuv-manage {
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 1rem;
+  background: var(--bs-body-bg);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+.uuv-manage-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.uuv-manage-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.uuv-plan-banner-storage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  color: var(--bs-secondary-color);
+}
+
+.uuv-plan-banner-meter {
+  display: inline-block;
+  width: 6rem;
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+}
+
+.uuv-plan-banner-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+}
+
+.uuv-plan-banner-meter span.is-warning,
+.uuv-plan-banner-meter span.is-critical {
+  background: var(--bs-warning);
+}
+
+.uuv-plan-banner-meter span.is-full {
+  background: var(--bs-danger);
+}
+
+/* Version comparison */
+
+.uuv-diff {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.uuv-diff li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.uuv-diff li.is-added {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+
+.uuv-diff li.is-removed {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  text-decoration: line-through;
+}
+
+.uuv-diff li.is-same {
+  color: var(--bs-secondary-color);
+}
+
+.uuv-diff-mark {
+  flex: 0 0 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* A Pro design viewed on Free */
+.uuv-premium-note {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12);
+}
+
+.uuv-premium-note .btn-close {
+  width: 0.6rem;
+  height: 0.6rem;
+  background-size: 0.6rem;
+}

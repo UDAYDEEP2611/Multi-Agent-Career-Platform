@@ -204,7 +204,7 @@ export default function PortfolioOverview({ username }) {
       <div className="row row-cols-2 row-cols-xl-4 g-3 mb-4">
         <StatCard icon="bi-pie-chart" label="Core sections" value={`${filled}/${total}`} hint={percent === 100 ? "All done" : `${total - filled} to go`} hue={235} />
         <StatCard icon="bi-collection" label="Items added" value={items} hint={`Across ${sectionsUsed} sections`} hue={160} />
-        <StatCard icon="bi-bullseye" label="JobPilot checks" value={logs.length} hint="Last 72 hours" hue={300} />
+        <StatCard icon="bi-bullseye" label="JobPilot checks" value={logs.length} hint="Saved and recent" hue={300} />
         <StatCard icon="bi-graph-up-arrow" label="Best match" value={best === null ? "—" : `${best}%`} hint={best === null ? "No checks yet" : "Highest recent score"} hue={38} />
       </div>
 

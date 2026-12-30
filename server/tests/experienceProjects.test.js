@@ -346,13 +346,15 @@ test("unsafe or oversized uploads are rejected", async () => {
     .attach("file", await zip.generateAsync({ type: "nodebuffer" }), "fake.docx")
     .expect(400);
 
+  // Over the upload limit, and over a Free plan's 8 MB storage too: the
+  // storage check refuses it before it's read (413)
   const tooLarge = Buffer.alloc(12 * 1024 * 1024);
   pdfBuffer.copy(tooLarge);
-  await agentA
+  const huge = await agentA
     .post(endpoint)
     .field("title", "Huge")
-    .attach("file", tooLarge, "huge.pdf")
-    .expect(400);
+    .attach("file", tooLarge, "huge.pdf");
+  assert.ok([400, 413].includes(huge.status), `got ${huge.status}`);
 });
 
 test("User B cannot download User A's file", async () => {

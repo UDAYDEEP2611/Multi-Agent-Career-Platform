@@ -9,6 +9,7 @@ import { CAREER_PREP_TABS } from "../CareerPrep/careerPrepText";
 import useTheme from "./useTheme";
 import BrandLogo from "../Common/BrandLogo";
 import { currentPlanId, refreshPlan, usePlan } from "../Billing/planStore";
+import { resetStorage } from "../Billing/storageStore";
 import "../Billing/billing.css";
 
 export default function Navbar() {
@@ -59,7 +60,10 @@ export default function Navbar() {
   // Signing in, out or as someone else changes the plan to show
   const accountId = loading ? undefined : user?.id ?? user?._id ?? null;
   useEffect(() => {
-    if (accountId !== undefined) refreshPlan();
+    if (accountId !== undefined) {
+      refreshPlan();
+      resetStorage(accountId);
+    }
   }, [accountId]);
 
   const handleLogout = async () => {

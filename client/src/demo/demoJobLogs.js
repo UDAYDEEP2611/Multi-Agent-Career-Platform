@@ -2,14 +2,21 @@ import jobs from "./demoJobs.json";
 import { gather, newId } from "./demoStore";
 
 // JobPilot's server routes for the demo. Comparisons are kept in the visitor's
-// browser for 72 hours, like the full app's Log Book; the sample jobs stay.
-const LIFETIME_MS = 72 * 60 * 60 * 1000;
+// browser for the plan's retention (24 hours on Free, 72 on Pro) unless saved
+// for review, like the full app's Log Book; the sample jobs stay. Free sees
+// the summary of each report; Pro the whole of it (matchTiers.js).
 const MAX_LOGS = 12;
 
 // Written out so normal builds leave the matching code out altogether
 const engine = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoJobCheck") : Promise.reject(new Error("Demo only")));
+const keeping = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoKeeping") : Promise.reject(new Error("Demo only")));
+const tiers = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("../../../server/services/billing/matchTiers") : Promise.reject(new Error("Demo only")));
 
-const expiresAt = (log) => new Date(log.sample ? Date.now() + LIFETIME_MS : new Date(log.createdAt).getTime() + LIFETIME_MS).toISOString();
+const forPlan = async (store, result) => {
+  const [{ resultForPlan }, { entitled }] = await Promise.all([tiers(), keeping()]);
+  return resultForPlan(result, entitled(store, "advancedMatch"));
+};
+const keptView = (log) => ({ expiresAt: log.expiresAt || null, savedAt: log.savedAt || null, saved: !log.expiresAt });
 const fileNameOf = (store) => `${gather(store, "resume").contact.name.replace(/\s+/g, "-")}-Resume.txt`;
 
 async function addLog(store, { text, jobDescription, company, jobTitle, sample = false, ageHours = 0 }) {
@@ -28,6 +35,8 @@ async function addLog(store, { text, jobDescription, company, jobTitle, sample =
     overall: resumeOnlyOverall,
     atsScore: result.ats.score,
     createdAt: new Date(Date.now() - ageHours * 60 * 60 * 1000).toISOString(),
+    expiresAt: sample ? null : (await keeping()).expiryFor(store),
+    savedAt: null,
     sample,
     result
   };
@@ -46,7 +55,8 @@ async function logsOf(store, account) {
       await addLog(store, { text, jobDescription: samples[index].description, sample: true, ageHours: index + 1 });
     }
   }
-  store.jobLogs = store.jobLogs.filter((log) => log.sample || new Date(expiresAt(log)) > new Date());
+  // Expired ones go, as the server's TTL index removes them
+  (await keeping()).sweep(store);
   return store.jobLogs;
 }
 
@@ -86,7 +96,7 @@ export async function jobPilotReply(store, account, method, path, data) {
       const sample = store.jobLogs.findLastIndex((entry) => entry.sample);
       store.jobLogs.splice(sample >= 0 ? sample : store.jobLogs.length - 1, 1);
     }
-    return ok({ ...log.result, logId: log.id, text });
+    return ok({ ...(await forPlan(store, log.result)), logId: log.id, expiresAt: log.expiresAt, saved: false, text });
   }
 
   if (!route.startsWith("match-logs")) return null;
@@ -95,15 +105,15 @@ export async function jobPilotReply(store, account, method, path, data) {
 
   if (!id && method === "get") {
     return ok({
-      lifetimeHours: 72,
-      logs: logs.map((log) => ({ id: log.id, fileName: log.fileName, fileType: log.fileType, jobTitle: log.jobTitle, company: log.company, candidateName: log.candidateName, overall: log.overall, atsScore: log.atsScore, createdAt: log.createdAt, expiresAt: expiresAt(log) }))
+      lifetimeHours: (await keeping()).limitsOf(store).retentionHours,
+      logs: logs.map((log) => ({ id: log.id, fileName: log.fileName, fileType: log.fileType, jobTitle: log.jobTitle, company: log.company, candidateName: log.candidateName, overall: log.overall, atsScore: log.atsScore, createdAt: log.createdAt, ...keptView(log) }))
     });
   }
 
   const log = logs.find((entry) => entry.id === id);
   if (!log) return fail(404, "This entry was not found or has expired.");
 
-  if (method === "get" && !action) return ok({ log: { ...log, expiresAt: expiresAt(log) } });
+  if (method === "get" && !action) return ok({ log: { ...log, result: await forPlan(store, log.result), ...keptView(log) } });
 
   if (method === "delete" && !action) {
     store.jobLogs = logs.filter((entry) => entry !== log);
@@ -121,7 +131,7 @@ export async function jobPilotReply(store, account, method, path, data) {
     const { runCheck } = await engine();
     const { resumeOnlyOverall, ...result } = await runCheck({ text: log.text, jobDescription: log.jobDescription, jobTitle: log.jobTitle, company: log.company, confirmations, previous: log.result });
     Object.assign(log, { result, confirmations, overall: resumeOnlyOverall });
-    return ok({ ...result, logId: log.id, confirmations });
+    return ok({ ...(await forPlan(store, result)), logId: log.id, confirmations });
   }
 
   return null;

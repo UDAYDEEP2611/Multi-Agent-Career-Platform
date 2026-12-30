@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const { userModel } = require("../utils/userDatabase");
 const encrypted = require("./plugins/encrypted");
+const retention = require("./plugins/retention");
 
 // Career Prep's interview sets: the questions researched for what the person
 // typed, with their sources and the practice answers given
@@ -31,6 +32,10 @@ const interviewPrepSchema = new mongoose.Schema(
 );
 
 interviewPrepSchema.index({ userId: 1, createdAt: -1 });
+
+// New ones last the plan's retention time unless saved for review; ones
+// made before plans have no expiresAt and stay (plugins/retention.js)
+interviewPrepSchema.plugin(retention);
 
 // Stored encrypted with the user's own key (plugins/encrypted.js)
 interviewPrepSchema.plugin(encrypted, { paths: ["title", "role", "input", "topics", "questions"] });

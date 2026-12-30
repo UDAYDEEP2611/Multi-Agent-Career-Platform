@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import GuestBanner from "./GuestBanner";
+import StorageBanner from "../Billing/StorageBanner";
 import Breadcrumbs from "./Breadcrumbs";
 import { CrumbNamesContext } from "./breadcrumbNames";
 import { useCurrentUser } from "./currentUserContext";
@@ -39,6 +40,7 @@ export default function DashboardLayout() {
         <CrumbNamesContext.Provider value={setCrumbName}>
           <Breadcrumbs names={crumbNames} isAdmin={user?.role === "admin"} />
           {user?.isGuest && <GuestBanner user={user} />}
+          {user && user.role !== "admin" && <StorageBanner />}
           {section && <DraftBuffer key={section} section={section} onAdded={() => setRefresh((n) => n + 1)} />}
           <Outlet key={refresh} />
         </CrumbNamesContext.Provider>

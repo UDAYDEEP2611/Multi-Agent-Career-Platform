@@ -13,6 +13,9 @@ import BrandMark from "../Common/BrandMark";
 import { resumeFileName } from "../Resumes/resumeFileName";
 import usePdfExport from "../Billing/usePdfExport";
 import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import PremiumDesignNotice from "../Billing/PremiumDesignNotice";
+import { exportOrUpgrade } from "../Billing/upgradePrompt";
+import { usePlan } from "../Billing/planStore";
 import ExportError from "../Billing/ExportError";
 import "./portfolios.css";
 
@@ -30,6 +33,7 @@ export default function PortfolioView() {
   const { status, data, error, setHeroSummaries } = usePortfolioShowcase();
   const [editingSummary, setEditingSummary] = useState(false);
   const pdf = usePdfExport("portfolio");
+  const plan = usePlan();
   const [showLocation, setShowLocation] = useShowLocation();
   const { mode, setMode, resolved: chosen } = usePortfolioMode();
   // A custom design can be set to always light or always dark
@@ -124,10 +128,11 @@ export default function PortfolioView() {
           </button>
         )}
         <WatermarkSwitch variant="toolbar" />
+        <PremiumDesignNotice kind="portfolio" id={design.id} />
         <button
           type="button"
           className="pf-switcher-btn"
-          onClick={() => pdf.run(resumeFileName(data?.contact?.name, `${custom?.name || design?.name || ""} Portfolio`))}
+          onClick={exportOrUpgrade("portfolio", design.id, plan, () => pdf.run(resumeFileName(data?.contact?.name, `${custom?.name || design?.name || ""} Portfolio`), undefined, { kind: "portfolio", id: design.id }))}
           disabled={status !== "ready" || pdf.busy}
           title="Download as PDF"
         >

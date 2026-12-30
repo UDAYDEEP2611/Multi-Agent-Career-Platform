@@ -12,7 +12,7 @@ function validateCard(body, existing, store) {
   if (matchLogId === undefined) return result;
   if (matchLogId === null || matchLogId === "") return { data: { ...result.data, check: null } };
   const log = (store.jobLogs || []).find((entry) => entry.id === matchLogId);
-  if (!log) return { error: "That Resume Check isn't in your Log Book any more (entries last 72 hours)" };
+  if (!log) return { error: "That Resume Check isn't in your Log Book any more (unsaved entries are kept 24 hours on Free and 72 on Pro)" };
   return { data: { ...result.data, check: checkFrom(log) } };
 }
 

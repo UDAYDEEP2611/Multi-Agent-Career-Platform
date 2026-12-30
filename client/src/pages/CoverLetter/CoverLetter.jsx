@@ -14,6 +14,10 @@ import { BRAND_OFF } from "../../branding";
 import usePdfExport from "../Billing/usePdfExport";
 import WatermarkSwitch from "../Billing/WatermarkSwitch";
 import ExportError from "../Billing/ExportError";
+import SaveForReview from "../Billing/SaveForReview";
+import DocumentVersions from "../Billing/DocumentVersions";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
+import { getDocument } from "../../api/documentsApi";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const JOB_DESCRIPTION_MIN = 50;
@@ -92,6 +96,10 @@ export default function CoverLetter() {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
+  // The letter as a kept document (temporary until saved), and what it was when saved
+  const [doc, setDoc] = useState(restored?.doc || null);
+  const [savedJson, setSavedJson] = useState(restored?.savedJson || null);
+  const openDocumentId = searchParams.get("document");
   const abortRef = useRef(null);
 
   // From the Job Tracker: that job's description, company and role
@@ -142,8 +150,26 @@ export default function CoverLetter() {
   // Keep the letter and its edits for this tab
   useEffect(() => {
     if (!letter) return;
-    sessionStorage.setItem(SAVED, JSON.stringify({ letter, result, form: { jobDescription, details, length } }));
-  }, [letter, result, jobDescription, details, length]);
+    sessionStorage.setItem(SAVED, JSON.stringify({ letter, result, doc, savedJson, form: { jobDescription, details, length } }));
+  }, [letter, result, doc, savedJson, jobDescription, details, length]);
+
+  // A kept letter from Saved Items, or a restored version
+  const openSaved = (content, document) => {
+    if (!content?.letter) return;
+    const job = content.job || {};
+    setResult({ job, match: content.match, aiUsed: content.aiUsed, ai: content.ai, notes: content.notes || [], length: content.length || "medium" });
+    setLetter(content.letter);
+    setDoc(document);
+    setSavedJson(document?.saved ? JSON.stringify(content.letter) : null);
+    setEditing(false);
+  };
+
+  useEffect(() => {
+    if (!openDocumentId) return;
+    getDocument(openDocumentId)
+      .then(({ data }) => openSaved(data.content, data.document))
+      .catch((err) => setError(err.response?.data?.message || "That letter couldn't be opened. It may have expired."));
+  }, [openDocumentId]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -166,13 +192,16 @@ export default function CoverLetter() {
         company: details.company.trim(),
         jobTitle: details.jobTitle.trim(),
         hiringManager: details.hiringManager.trim(),
+        applicationId: fromApplication || undefined,
         length,
         useAi
       }, controller.signal);
       setResult({ job: data.job, match: data.match, aiUsed: data.aiUsed, ai: data.ai, notes: data.notes || [], length });
       setLetter({ ...data.letter, date: today() });
+      setDoc(data.document || null);
+      setSavedJson(null);
     } catch (err) {
-      if (!controller.signal.aborted) setError(err.response?.data?.message || "Unable to write the cover letter.");
+      if (!controller.signal.aborted && !promptIfProRequired(err)) setError(err.response?.data?.message || "Unable to write the cover letter.");
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }
@@ -205,6 +234,8 @@ export default function CoverLetter() {
     sessionStorage.removeItem(SAVED);
     setLetter(null);
     setResult(null);
+    setDoc(null);
+    setSavedJson(null);
     setEditing(false);
   };
 
@@ -338,8 +369,21 @@ export default function CoverLetter() {
               <Button size="sm" variant="outline-danger" onClick={clear} aria-label="Clear the letter">
                 <i className="bi bi-x-lg" aria-hidden="true" />
               </Button>
-              <div className="w-100 d-flex justify-content-end">
-                <WatermarkSwitch />
+              <div className="w-100 d-flex flex-wrap align-items-center gap-2">
+                <SaveForReview
+                  kind="document"
+                  id={doc?.id}
+                  saved={doc?.saved}
+                  expiresAt={doc?.expiresAt}
+                  dirty={Boolean(doc?.saved && savedJson !== null && savedJson !== JSON.stringify(letter))}
+                  getContent={() => ({ ...result, letter })}
+                  onSaved={(data) => {
+                    setDoc(data.document || { ...doc, saved: true, expiresAt: null });
+                    setSavedJson(JSON.stringify(letter));
+                  }}
+                />
+                <DocumentVersions kind="cover-letter" current={doc} onRestore={openSaved} className="btn-sm" />
+                <div className="ms-auto"><WatermarkSwitch /></div>
               </div>
             </div>
             <ExportError message={pdf.error} onClose={pdf.clearError} />

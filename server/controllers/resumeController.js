@@ -7,12 +7,32 @@ const { atsFileCheck } = require("../services/resume/atsFileCheck");
 const { recommendationsFor } = require("../services/match/recommendations");
 const { rewritesFor } = require("../services/match/rewrites");
 const ResumeMatchLog = require("../models/ResumeMatchLog");
-const { LOG_LIFETIME_SECONDS } = require("../models/ResumeMatchLog");
 const mongoose = require("mongoose");
 const { compareResume } = require("../services/match/resumeCompare");
 const { jobInfoOf } = require("../services/match/jobInfo");
 const { fetchJobPage } = require("../services/match/fetchJobPage");
 const { ollamaStatus, createOllamaLlm } = require("../services/resume/ollama");
+const { planOf } = require("../services/billing/accountPlan");
+const { expiryFor, liveFilter } = require("../services/billing/retention");
+const { resultForPlan } = require("../services/billing/matchTiers");
+const { recordGenerated } = require("./documentController");
+
+// The job a built resume is for, from the request (names its versions)
+const resumeJob = (body = {}) => ({ title: body.targetTitle, company: body.company, applicationId: body.applicationId });
+
+// Sends each event, keeping the result: the built resume is kept as a
+// temporary document afterwards ("document" event: { id, expiresAt, ... })
+function keepingResult(send) {
+  const kept = { result: null };
+  const wrapped = (event, data) => {
+    if (event === "result") kept.result = data;
+    send(event, data);
+  };
+  return { wrapped, kept };
+}
+
+// A comparison as the person's plan shows it (services/billing/matchTiers.js)
+const forPlan = async (req, result) => resultForPlan(result, (await planOf(req)).entitlements.advancedMatch === true);
 
 // One resume at a time per user: the local model handles one request at a time
 const running = new Set();
@@ -89,7 +109,12 @@ exports.generateResume = async (req, res) => {
   });
 
   try {
-    await generateCv({ source, options, llm: options.useAi ? createOllamaLlm() : null, signal: controller.signal, send });
+    const { wrapped, kept } = keepingResult(send);
+    await generateCv({ source, options, llm: options.useAi ? createOllamaLlm() : null, signal: controller.signal, send: wrapped });
+    if (kept.result && !controller.signal.aborted) {
+      const document = await recordGenerated(req, "resume", kept.result, resumeJob(req.body));
+      if (document) send("document", document);
+    }
   } catch (buildError) {
     if (!controller.signal.aborted) {
       console.error("Resume build error:", buildError);
@@ -182,7 +207,12 @@ exports.reviseResume = async (req, res) => {
   });
 
   try {
-    await reviseCv({ source, options, revision, llm: createOllamaLlm(), signal: controller.signal, send });
+    const { wrapped, kept } = keepingResult(send);
+    await reviseCv({ source, options, revision, llm: createOllamaLlm(), signal: controller.signal, send: wrapped });
+    if (kept.result && !controller.signal.aborted) {
+      const document = await recordGenerated(req, "resume", kept.result, resumeJob(req.body));
+      if (document) send("document", document);
+    }
   } catch (reviseError) {
     if (!controller.signal.aborted) {
       console.error("Resume revise error:", reviseError);
@@ -236,9 +266,12 @@ exports.compareResume = async (req, res) => {
     const rewrites = await suggestedRewrites(match, { resume, jobDescription, jobTitle, company });
     const result = { resume, found, match, ats, recommendations, rewrites, notes, aiUsed: ai.available };
 
-    // Saved to the log book (deleted automatically after 72 hours)
+    // Saved to the log book for the plan's retention time (24 or 72 hours)
+    // unless it's saved for future review
     let logId = null;
+    let expiresAt = null;
     try {
+      const { limits } = await planOf(req);
       const log = await ResumeMatchLog.create({
         userId: req.session.userId,
         fileName: String(req.file.originalname || "resume").slice(0, 200),
@@ -252,15 +285,17 @@ exports.compareResume = async (req, res) => {
         candidateName: (resume.contact.name || "").slice(0, 120),
         overall: match.overall,
         atsScore: ats.score,
-        result
+        result,
+        expiresAt: expiryFor(limits)
       });
       logId = String(log._id);
+      expiresAt = log.expiresAt.toISOString();
     } catch (logError) {
       console.error("Resume match log error:", logError);
       notes.push("Couldn't save this comparison to your log book.");
     }
 
-    return res.json({ success: true, ...result, logId, text: text.slice(0, 100000) });
+    return res.json({ success: true, ...(await forPlan(req, result)), logId, expiresAt, saved: false, text: text.slice(0, 100000) });
   } catch (compareError) {
     console.error("Resume compare error:", compareError);
     return res.status(500).json({ success: false, message: "Unable to compare the resume" });
@@ -290,22 +325,24 @@ exports.jobFromUrl = async (req, res) => {
   }
 };
 
-const expiresAt = (createdAt) => new Date(new Date(createdAt).getTime() + LOG_LIFETIME_SECONDS * 1000);
+const iso = (value) => (value ? new Date(value).toISOString() : null);
 const validLogId = (id) => mongoose.isValidObjectId(id) && /^[a-f0-9]{24}$/i.test(id);
 
 // GET /api/resume/match-logs
-// The log book: the user's comparisons from the last 72 hours, newest first
+// The log book: the user's comparisons, newest first. Unsaved ones last the
+// plan's retention time; saved ones stay.
 exports.listMatchLogs = async (req, res) => {
   try {
-    const logs = await ResumeMatchLog.find({ userId: req.session.userId })
-      .select("fileName fileType jobTitle company candidateName overall atsScore createdAt")
+    const { limits } = await planOf(req);
+    const logs = await ResumeMatchLog.find({ userId: req.session.userId, ...liveFilter() })
+      .select("fileName fileType jobTitle company candidateName overall atsScore createdAt expiresAt savedAt")
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();
     return res.json({
       success: true,
-      lifetimeHours: LOG_LIFETIME_SECONDS / 3600,
-      logs: logs.map((log) => ({ ...log, id: String(log._id), _id: undefined, expiresAt: expiresAt(log.createdAt) }))
+      lifetimeHours: limits.retentionHours,
+      logs: logs.map((log) => ({ ...log, id: String(log._id), _id: undefined, expiresAt: iso(log.expiresAt), savedAt: iso(log.savedAt), saved: !log.expiresAt }))
     });
   } catch (error) {
     console.error("Match log list error:", error);
@@ -317,10 +354,10 @@ exports.listMatchLogs = async (req, res) => {
 exports.getMatchLog = async (req, res) => {
   if (!validLogId(req.params.id)) return res.status(404).json({ success: false, message: "Log entry not found" });
   try {
-    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId }).select("+text").lean();
-    if (!log) return res.status(404).json({ success: false, message: "This entry was not found or has expired (entries last 72 hours)" });
+    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId, ...liveFilter() }).select("+text").lean();
+    if (!log) return res.status(404).json({ success: false, message: "This entry was not found or has expired. Save entries for future review to keep them." });
     const { _id, file, ...rest } = log;
-    return res.json({ success: true, log: { ...rest, id: String(_id), expiresAt: expiresAt(log.createdAt) } });
+    return res.json({ success: true, log: { ...rest, result: await forPlan(req, log.result), id: String(_id), expiresAt: iso(log.expiresAt), savedAt: iso(log.savedAt), saved: !log.expiresAt } });
   } catch (error) {
     console.error("Match log error:", error);
     return res.status(500).json({ success: false, message: "Unable to load this entry" });
@@ -331,7 +368,7 @@ exports.getMatchLog = async (req, res) => {
 exports.getMatchLogFile = async (req, res) => {
   if (!validLogId(req.params.id)) return res.status(404).json({ success: false, message: "Log entry not found" });
   try {
-    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId }).select("+file fileName fileType").lean();
+    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId, ...liveFilter() }).select("+file fileName fileType").lean();
     if (!log) return res.status(404).json({ success: false, message: "This entry was not found or has expired" });
     const name = log.fileName.replace(/[^\w.\- ]/g, "_");
     res.set({
@@ -372,8 +409,8 @@ exports.confirmMatchLog = async (req, res) => {
     return res.status(400).json({ success: false, message: "Send your answers as { skill: \"yes\" | \"no\" }" });
   }
   try {
-    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId }).select("+text +links");
-    if (!log) return res.status(404).json({ success: false, message: "This entry was not found or has expired (entries last 72 hours)" });
+    const log = await ResumeMatchLog.findOne({ _id: req.params.id, userId: req.session.userId, ...liveFilter() }).select("+text +links");
+    if (!log) return res.status(404).json({ success: false, message: "This entry was not found or has expired. Save entries for future review to keep them." });
 
     // Merge with earlier answers; only known questions, only yes/no
     const allowed = new Set((log.result?.match?.findings?.confirmable || []).map((entry) => entry.key));
@@ -403,7 +440,7 @@ exports.confirmMatchLog = async (req, res) => {
     log.markModified("result");
     log.markModified("confirmations");
     await log.save();
-    return res.json({ success: true, ...result, logId: String(log._id), confirmations });
+    return res.json({ success: true, ...(await forPlan(req, result)), logId: String(log._id), confirmations });
   } catch (error) {
     console.error("Match confirm error:", error);
     return res.status(500).json({ success: false, message: "Unable to update the comparison" });

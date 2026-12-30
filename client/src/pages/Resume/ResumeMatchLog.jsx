@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, Card, Spinner } from "react-bootstrap";
 import { deleteMatchLog, getMatchLog } from "../../api/resumeApi";
 import MatchResults from "./MatchResults";
+import SaveForReview from "../Billing/SaveForReview";
 import MatchQuickLook from "./MatchQuickLook";
 import ResumeFilePreview from "./ResumeFilePreview";
 import "./resume.css";
@@ -54,8 +55,10 @@ export default function ResumeMatchLog() {
               <h2 className="mb-1">{log.fileName}</h2>
               <p className="text-muted mb-0 small">
                 {log.candidateName && <>{log.candidateName} · </>}
-                {log.jobTitle || "Untitled job"} · Uploaded {new Date(log.createdAt).toLocaleString()} · Deleted automatically {new Date(log.expiresAt).toLocaleString()}
+                {log.jobTitle || "Untitled job"} · Uploaded {new Date(log.createdAt).toLocaleString()}
+                {log.saved ? " · Saved for review" : log.expiresAt ? ` · Deleted automatically ${new Date(log.expiresAt).toLocaleString()} unless saved` : ""}
               </p>
+              <SaveForReview kind="match-report" id={id} saved={log.saved} expiresAt={log.expiresAt} className="mt-2" onSaved={() => setLog((current) => ({ ...current, saved: true, expiresAt: null }))} />
             </div>
             <div className="d-flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => navigate("/dashboard/applications", { state: { trackLog: { id, company: log.company, jobTitle: log.jobTitle } } })}>

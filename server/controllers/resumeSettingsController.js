@@ -39,6 +39,7 @@ exports.updateSettings = async (req, res) => {
     );
     res.json({ success: true, settings });
   } catch (error) {
+    if (error.code === "PRO_REQUIRED") return res.status(403).json({ success: false, code: error.code, entitlement: error.entitlement, message: error.message });
     if (error.message === "Unknown resume design") return res.status(400).json({ success: false, message: error.message });
     console.error("Resume settings error:", error);
     res.status(500).json({ success: false, message: "Unable to save your resume settings" });

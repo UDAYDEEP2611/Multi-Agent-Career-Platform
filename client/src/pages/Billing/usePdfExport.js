@@ -7,12 +7,14 @@ export default function usePdfExport(kind) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const run = async (fileName, before) => {
+  // template: the design shown ({ kind: "portfolio" | "resume", id }), so the
+  // server can tell a Pro design from a standard one
+  const run = async (fileName, before, template) => {
     setBusy(true);
     setError("");
     try {
       await before?.();
-      return await exportDocument({ kind, fileName });
+      return await exportDocument({ kind, fileName, template });
     } catch (err) {
       setError(err.message);
       return null;

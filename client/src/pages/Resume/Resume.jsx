@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import { fitSummary, generateResume, getResumeSources, recalculateMatch, reviseResume } from "../../api/resumeApi";
 import { fitRequest, fitScore, fitsLines, measureSummary } from "./summaryLines";
@@ -13,6 +14,10 @@ import { resumeFileName } from "../Resumes/resumeFileName";
 import usePdfExport from "../Billing/usePdfExport";
 import WatermarkSwitch from "../Billing/WatermarkSwitch";
 import ExportError from "../Billing/ExportError";
+import SaveForReview from "../Billing/SaveForReview";
+import { promptIfProRequired } from "../Billing/upgradePrompt";
+import DocumentVersions from "../Billing/DocumentVersions";
+import { getDocument } from "../../api/documentsApi";
 import ResumePage from "./ResumePage";
 import { resumeToText } from "./resumeText";
 import "./resume.css";
@@ -139,6 +144,12 @@ export default function Resume() {
   const [clarify, setClarify] = useState(null);
   const [clarifications, setClarifications] = useState([]);
   const [ownAnswer, setOwnAnswer] = useState("");
+  // The built resume as a kept document: { id, saved, expiresAt, groupKey }
+  // (temporary until saved for review), and what it was when last saved
+  const [doc, setDoc] = useState(null);
+  const [savedJson, setSavedJson] = useState(null);
+  const [searchParams] = useSearchParams();
+  const openDocumentId = searchParams.get("document");
   // The latest result, for the summary fit loop to read between awaits
   const resultRef = useRef(null);
   useEffect(() => {
@@ -169,9 +180,13 @@ export default function Resume() {
 
     try {
       await generateResume(
-        { ...selection, targetTitle, jobDescription, instructions, showContact, addMissingKeywords, useAi, includeKeywords: keywordList(includeKeywords) },
+        { ...selection, targetTitle, company, jobDescription, instructions, showContact, addMissingKeywords, useAi, includeKeywords: keywordList(includeKeywords) },
         (event, data) => {
           if (event === "progress") setProgress((list) => [...list, data.message]);
+          if (event === "document") {
+            setDoc(data);
+            setSavedJson(null);
+          }
           if (event === "result") {
             finished = true;
             setResult(data);
@@ -195,10 +210,31 @@ export default function Resume() {
       }
     } catch (err) {
       if (controller.signal.aborted) return;
+      promptIfProRequired(err);
       setError(err.message || "Unable to build the resume.");
       setPhase("select");
     }
   };
+
+  // Opens a kept resume (Saved Items, or a restored version)
+  const openSaved = (content, document) => {
+    setResult(content);
+    setDoc(document);
+    setSavedJson(document?.saved ? JSON.stringify(content) : null);
+    setBeforeRevision(null);
+    setMatchDirty(false);
+    setBuildId((id) => id + 1);
+    if (content?.job?.title) setTargetTitle(content.job.title);
+    setPhase("preview");
+  };
+
+  useEffect(() => {
+    if (!openDocumentId) return;
+    getDocument(openDocumentId)
+      .then(({ data }) => openSaved(data.content, data.document))
+      .catch((err) => setError(err.response?.data?.message || "That resume couldn't be opened. It may have expired."));
+    // Only when the address names a document
+  }, [openDocumentId]);
 
   const cancel = () => {
     abortRef.current?.abort();
@@ -241,7 +277,7 @@ export default function Resume() {
     try {
       await reviseResume(
         {
-          ...selection, targetTitle, jobDescription, instructions, showContact, addMissingKeywords, useAi: true,
+          ...selection, targetTitle, company, jobDescription, instructions, showContact, addMissingKeywords, useAi: true,
           includeKeywords: keywordList(includeKeywords),
           resume: result.resume,
           keywords: result.keywords || [],
@@ -251,6 +287,10 @@ export default function Resume() {
         },
         (event, data) => {
           if (event === "progress") setRevising(data.message);
+          if (event === "document") {
+            setDoc(data);
+            setSavedJson(null);
+          }
           if (event === "clarify") {
             finished = true;
             setClarify(data);
@@ -274,7 +314,10 @@ export default function Resume() {
       );
       if (!finished) setError("The connection closed before the revision was finished. Please try again.");
     } catch (err) {
-      if (!controller.signal.aborted) setError(err.message || "Unable to revise the resume.");
+      if (!controller.signal.aborted) {
+        promptIfProRequired(err);
+        setError(err.message || "Unable to revise the resume.");
+      }
     } finally {
       setRevising(null);
     }
@@ -419,8 +462,21 @@ export default function Resume() {
               <i className={`bi ${pdf.busy ? "bi-hourglass-split" : "bi-file-earmark-pdf"} me-1`} />{pdf.busy ? "Making PDF…" : "Save as PDF"}
             </Button>
           </div>
-          <div className="w-100 d-flex justify-content-end">
-            <WatermarkSwitch />
+          <div className="w-100 d-flex flex-wrap align-items-center gap-2">
+            <SaveForReview
+              kind="document"
+              id={doc?.id}
+              saved={doc?.saved}
+              expiresAt={doc?.expiresAt}
+              dirty={Boolean(doc?.saved && savedJson !== null && savedJson !== JSON.stringify(result))}
+              getContent={() => resultRef.current}
+              onSaved={(data) => {
+                setDoc(data.document || { ...doc, saved: true, expiresAt: null });
+                setSavedJson(JSON.stringify(resultRef.current));
+              }}
+            />
+            <DocumentVersions kind="resume" current={doc} onRestore={openSaved} className="btn-sm" />
+            <div className="ms-auto"><WatermarkSwitch /></div>
           </div>
           <ExportError message={pdf.error} onClose={pdf.clearError} />
         </div>

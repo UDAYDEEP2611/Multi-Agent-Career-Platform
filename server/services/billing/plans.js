@@ -14,8 +14,16 @@ const catalog = require("./planCatalog.json");
 const DEFAULT_PLAN = catalog.defaultPlan;
 const PLANS = Object.fromEntries(catalog.plans.map((plan) => [plan.id, plan]));
 const PLAN_IDS = Object.keys(PLANS);
-// The comparison on the Pricing page: true, false, or a short note
+// The comparison on the Pricing page: true, false, or a short note; rows
+// with status "soon" aren't built yet and say so
 const FEATURES = catalog.features;
+const SECTIONS = catalog.sections;
+const ENTITLEMENTS = Object.keys(PLANS[DEFAULT_PLAN].entitlements);
+const PREMIUM_TEMPLATES = {
+  portfolio: new Set(catalog.premiumTemplates.portfolio),
+  resume: new Set(catalog.premiumTemplates.resume)
+};
+const MB = 1024 * 1024;
 
 // Where a subscription came from: "none" for the default Free plan, "demo"
 // for the demo button, and a provider's name for a paid one
@@ -36,6 +44,30 @@ function effectivePlanId(subscription, mode = billingMode()) {
 
 const entitlementsFor = (subscription, mode = billingMode()) => ({ ...PLANS[effectivePlanId(subscription, mode)].entitlements });
 
+const hasEntitlement = (subscription, name, mode = billingMode()) => entitlementsFor(subscription, mode)[name] === true;
+
+// A plan's limits. Each can be changed in .env, e.g. PLAN_FREE_STORAGE_MB=8
+// or PLAN_PRO_UDOVRA_DAILY=150 (handy for tests and a busy host)
+function planLimits(planId, env = typeof process === "undefined" ? {} : process.env) {
+  const plan = PLANS[planId] || PLANS[DEFAULT_PLAN];
+  const value = (key, name) => {
+    const set = Number(env[`PLAN_${plan.id.toUpperCase()}_${name}`]);
+    return Number.isFinite(set) && set > 0 ? set : plan.limits[key];
+  };
+  return {
+    storageBytes: Math.round(value("storageMb", "STORAGE_MB") * MB),
+    temporaryBytes: Math.round(value("temporaryStorageMb", "TEMPORARY_MB") * MB),
+    temporaryItems: value("temporaryItems", "TEMPORARY_ITEMS"),
+    retentionHours: value("retentionHours", "RETENTION_HOURS"),
+    udovraDaily: value("udovraDaily", "UDOVRA_DAILY")
+  };
+}
+
+const limitsFor = (subscription, mode = billingMode()) => planLimits(effectivePlanId(subscription, mode));
+
+// Whether a design needs Pro: kind "portfolio" or "resume"
+const isPremiumTemplate = (kind, id) => Boolean(PREMIUM_TEMPLATES[kind]?.has(String(id || "")));
+
 // Whether an export must carry the trademark: always, unless the plan allows
 // removing it and the person asked to
 const mustWatermark = (subscription, removeWatermark, mode = billingMode()) =>
@@ -50,7 +82,8 @@ function planSummary(subscription, mode = billingMode()) {
     source: planId === DEFAULT_PLAN ? "none" : subscription.source,
     isDemo: planId !== DEFAULT_PLAN && subscription.source === "demo",
     since: planId === DEFAULT_PLAN ? null : subscription.startedAt || null,
-    entitlements: { ...PLANS[planId].entitlements }
+    entitlements: { ...PLANS[planId].entitlements },
+    limits: planLimits(planId)
   };
 }
 
@@ -61,7 +94,14 @@ module.exports = {
   STATUSES,
   PLANS,
   FEATURES,
+  SECTIONS,
+  ENTITLEMENTS,
+  PREMIUM_TEMPLATES,
   billingMode,
+  hasEntitlement,
+  planLimits,
+  limitsFor,
+  isPremiumTemplate,
   effectivePlanId,
   entitlementsFor,
   mustWatermark,

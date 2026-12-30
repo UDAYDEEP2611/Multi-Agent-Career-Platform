@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Alert, Button, Modal } from "react-bootstrap";
-import catalog from "../../../../server/services/billing/planCatalog.json";
-import { PLATFORM } from "../../branding";
-import { setRemoveWatermark, upgradeToPro } from "./planStore";
+import { PRO_PRICE, setRemoveWatermark, upgradeToPro } from "./planStore";
+import { featureCopy } from "./proFeatures";
 import "./billing.css";
 
-// Shown when a Free plan user tries to remove the watermark. Upgrading here is
-// the demo checkout: no payment details, nothing charged.
-export default function UpgradeModal({ show, onHide, onUpgraded }) {
+// Shown when a Free plan user reaches for a Pro feature: what it gives, and
+// the upgrade. Upgrading here is the demo checkout: no payment details,
+// nothing charged. feature: an entitlement name (proFeatures.js).
+export default function UpgradeModal({ show, onHide, onUpgraded, feature = "removeWatermark" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const price = catalog.plans.find((plan) => plan.id === "pro").priceMonthly;
+  const copy = featureCopy(feature);
 
   const upgrade = async () => {
     setBusy(true);
     setError("");
     try {
       await upgradeToPro();
-      setRemoveWatermark(true);
+      if (feature === "removeWatermark") setRemoveWatermark(true);
       onUpgraded?.();
       onHide();
     } catch (err) {
@@ -28,14 +28,17 @@ export default function UpgradeModal({ show, onHide, onUpgraded }) {
   };
 
   return (
-    <Modal show={show} onHide={onHide} centered className="uuv-upgrade-modal">
+    <Modal show={show} onHide={onHide} centered className="uuv-upgrade-modal" aria-labelledby="uuv-upgrade-title">
       <Modal.Body className="p-4 text-center">
-        <span className="uuv-upgrade-icon" aria-hidden="true"><i className="bi bi-stars" /></span>
-        <h2 className="h4 fw-bold mb-2">Unlock watermark-free exports</h2>
-        <p className="text-body-secondary mb-3">
-          Create clean, professional documents without {PLATFORM} branding.
-        </p>
-        <p className="fw-semibold mb-3">Upgrade to Pro — ${price}/month</p>
+        <span className="uuv-upgrade-icon" aria-hidden="true"><i className={`bi ${copy.icon}`} /></span>
+        <h2 id="uuv-upgrade-title" className="h4 fw-bold mb-2">{copy.title}</h2>
+        <p className="text-body-secondary mb-3">{copy.body}</p>
+        {copy.points && (
+          <ul className="uuv-upgrade-points list-unstyled small text-start mx-auto mb-3">
+            {copy.points.map((point) => <li key={point}><i className="bi bi-check-circle-fill me-2" aria-hidden="true" />{point}</li>)}
+          </ul>
+        )}
+        <p className="fw-semibold mb-3">Upgrade to Pro — ${PRO_PRICE}/month</p>
         {error && <Alert variant="danger" className="small text-start">{error}</Alert>}
         <div className="d-grid gap-2">
           <Button className="uuv-pro-btn" onClick={upgrade} disabled={busy}>

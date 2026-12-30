@@ -109,6 +109,13 @@ const userSchema = new mongoose.Schema(
       startedAt: { type: Date, default: null },
       providerCustomerId: { type: String, default: null, select: false },
       providerSubscriptionId: { type: String, default: null, select: false }
+    },
+
+    // Udovra requests today, against the plan's daily allowance
+    // (services/billing/udovraUsage.js). day is the UTC date, "2026-12-30".
+    usage: {
+      day: { type: String, default: "" },
+      udovra: { type: Number, default: 0, min: 0 }
     }
   },
   {
