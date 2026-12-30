@@ -373,13 +373,28 @@ export function openToLines(openTo) {
   ].filter((line) => line.items.length);
 }
 
+const shortUrl = (url = "") => url.trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+
+// Links saved without https:// would otherwise open as a page of this site
+const withProtocol = (url = "") => (/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`);
+
+// The username in a profile link: linkedin.com/in/jane-doe -> jane-doe,
+// github.com/jane?tab=repositories -> jane. A bare username stays as it is.
+export const handleOf = (url = "") => {
+  const parts = shortUrl(url).split(/[?#]/)[0].split("/").filter(Boolean);
+  const name = parts.length > 1 ? parts[parts.length - 1] : parts[0] || "";
+  return decodeURIComponent(name).replace(/^@/, "") || shortUrl(url);
+};
+
+const profileHref = (url, site) => (/[./]/.test(url.trim()) ? withProtocol(url) : `https://${site}/${url.trim().replace(/^@/, "")}`);
+
 // Contact links that are filled in: [{ icon, label, href }]
 export function contactLinks(contact) {
   return [
     contact.email && { icon: "bi-envelope", label: contact.email, href: `mailto:${contact.email}`, short: "Email" },
-    contact.linkedin && { icon: "bi-linkedin", label: "LinkedIn", href: contact.linkedin, short: "LinkedIn" },
-    contact.github && { icon: "bi-github", label: "GitHub", href: contact.github, short: "GitHub" },
-    contact.portfolio && { icon: "bi-globe", label: "Website", href: contact.portfolio, short: "Website" },
+    contact.linkedin && { icon: "bi-linkedin", label: handleOf(contact.linkedin), href: profileHref(contact.linkedin, "linkedin.com/in"), short: "LinkedIn" },
+    contact.github && { icon: "bi-github", label: handleOf(contact.github), href: profileHref(contact.github, "github.com"), short: "GitHub" },
+    contact.portfolio && { icon: "bi-globe", label: "Website", href: withProtocol(contact.portfolio), short: "Website" },
     contact.phone && { icon: "bi-telephone", label: contact.phone, href: `tel:${contact.phone.replace(/[^\d+]/g, "")}`, short: "Phone" }
   ].filter(Boolean);
 }

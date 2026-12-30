@@ -187,7 +187,9 @@ function forResume(portfolio, settings) {
       leftOffPage: { summary: fields.has("page:summary"), line: fields.has("page:line"), roles: fields.has("page:roles") }
     }, settings?.rewrites),
     // Kept out of the rewording: these are keys, not text
-    removedEntries: removed
+    removedEntries: removed,
+    // Optional sections turned on for this resume (the Sections menu or its chat)
+    shownExtras: settings?.extras || []
   };
 }
 
@@ -683,9 +685,18 @@ function hasContent(id, data) {
   return (data[id] || []).length > 0;
 }
 
-// On an editable resume, an empty Projects section (to add one) or one whose
+// What an empty section's Add button adds ("Add a certification")
+const EMPTY_NAMES = {
+  certifications: "a certification", achievements: "an achievement", volunteering: "volunteering", publications: "a publication",
+  patents: "a patent", courses: "a course", testScores: "a test score", languages: "a language", interests: "an interest"
+};
+
+// On an editable resume, an empty Projects or Certifications section, an
+// optional section turned on with nothing in it yet (to add one), or one whose
 // entries were all removed (to bring them back) shows on screen only
-const editOnly = (id, data) => (id === "projects" || data.removedEntries?.[id]?.length > 0) && !hasContent(id, data);
+const editOnly = (id, data) => (
+  id === "projects" || id === "certifications" || (data.shownExtras?.includes(id) && ADDABLE.includes(id)) || data.removedEntries?.[id]?.length > 0
+) && !hasContent(id, data);
 
 function Section({ id, data, design, inSide, edit }) {
   const screenOnly = Boolean(edit({})) && editOnly(id, data);
@@ -702,7 +713,9 @@ function Section({ id, data, design, inSide, edit }) {
           <i className="bi bi-plus-lg" aria-hidden="true" /> Add
         </button>
       )}
-      {sectionBody(id, data, design, inSide, edit)}
+      {screenOnly && onAdd && !["projects"].includes(id)
+        ? <Empty what={EMPTY_NAMES[id] || SECTION_TITLES[id].toLowerCase()} onAdd={onAdd} />
+        : sectionBody(id, data, design, inSide, edit)}
       {onBringBack && (
         <p className="rd-removed d-print-none">
           {removed.length} removed from this resume.{" "}

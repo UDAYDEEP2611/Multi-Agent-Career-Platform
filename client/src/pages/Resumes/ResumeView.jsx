@@ -8,6 +8,8 @@ import { blankValues, bringBackChanges, newEntryId, skillOrderChange, withChange
 import HeroSummaryPanel from "../Portfolio/HeroSummaryPanel";
 import useResumeSettings, { settingsFor } from "./useResumeSettings";
 import ResumeChat from "./ResumeChat";
+import ResumeSectionsMenu from "./ResumeSectionsMenu";
+import BrandMark from "../Common/BrandMark";
 import { ACCENTS, RESUME_DESIGNS, resumeDesignById } from "./resumeDesigns";
 import { usePortfolioShowcase, useShowLocation, withLocation, yearsOfWork } from "../Portfolio/portfolioKit";
 import { printAs, resumeFileName } from "./resumeFileName";
@@ -149,6 +151,7 @@ export default function ResumeView() {
         // The scaled page keeps its real height in the layout
         <div style={{ height: paperHeight * scale }}>
           <div className="rd-paper" ref={paperRef} style={scale < 1 ? { transform: `scale(${scale})`, transformOrigin: "top left", marginLeft: 0 } : undefined}>
+            <BrandMark variant="paper" />
             <ResumeDocument data={shownData} design={design} accent={accent} settings={shownSettings} onEdit={openEditor} />
             {/* Where each printed page ends (screen only) */}
             {Array.from({ length: pages - 1 }, (_, index) => (
@@ -218,6 +221,13 @@ export default function ResumeView() {
         >
           <i className="bi bi-lightning-charge" aria-hidden="true" /><span className="d-none d-md-inline">{allSkills ? "All skills" : "Key skills"}</span>
         </button>
+        <ResumeSectionsMenu
+          data={data}
+          shown={settings.extras || []}
+          added={settings.rewrites?.entries}
+          disabled={status !== "ready"}
+          onChange={(change) => updateSettings({ designId, ...change }).catch(() => {})}
+        />
         <span
           className={`rd-pages ${tooLong ? "is-long" : ""}`}
           title={tooLong

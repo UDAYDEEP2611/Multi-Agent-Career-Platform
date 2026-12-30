@@ -1,0 +1,72 @@
+/* The faint UltraUnityVerse trademark (BrandMark.jsx) */
+.uuv-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-decoration: none;
+  opacity: 0.16;
+  transition: opacity 0.4s ease;
+  user-select: none;
+}
+
+.uuv-mark img {
+  filter: grayscale(1);
+  border-radius: 3px;
+}
+
+.uuv-mark sup {
+  font-size: 0.65em;
+  font-style: normal;
+  top: -0.6em;
+}
+
+.uuv-mark:hover,
+.uuv-mark:focus-visible {
+  opacity: 0.85;
+}
+
+.uuv-mark:hover img,
+.uuv-mark:focus-visible img {
+  filter: none;
+}
+
+/* Over any design, light or dark: white blended by difference shows as the
+   page's own opposite tone */
+.uuv-mark-page {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 1030;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+.uuv-mark-page:hover,
+.uuv-mark-page:focus-visible {
+  mix-blend-mode: normal;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.78);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+/* On the resume page, in the bottom corner of page 1 */
+.uuv-mark-paper {
+  position: absolute;
+  right: 18px;
+  top: calc(1056px - 24px);
+  z-index: 2;
+  color: #111827;
+  opacity: 0.1;
+}
+
+@media (max-width: 575.98px) {
+  /* Above the design switcher on phones */
+  .uuv-mark-page {
+    bottom: 64px;
+  }
+}

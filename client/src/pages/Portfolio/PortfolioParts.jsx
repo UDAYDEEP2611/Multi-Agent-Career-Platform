@@ -133,8 +133,8 @@ export function ContactLink({ link, className = "", iconOnly = false }) {
       className={className}
       target={isExternal(link.href) ? "_blank" : undefined}
       rel={isExternal(link.href) ? "noreferrer" : undefined}
-      title={link.label}
-      aria-label={iconOnly ? link.short : undefined}
+      title={link.short && link.short !== link.label ? `${link.short}: ${link.label}` : link.label}
+      aria-label={link.short && link.short !== link.label ? `${link.short}: ${link.label}` : undefined}
     >
       <i className={`bi ${link.icon}`} aria-hidden="true" />
       {!iconOnly && <span>{link.label}</span>}

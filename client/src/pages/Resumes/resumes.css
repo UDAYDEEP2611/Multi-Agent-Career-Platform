@@ -1035,3 +1035,24 @@
 .rd.rd-h-underline.rd-recolored .rd-side.is-dark .rd-h {
   border-bottom-color: color-mix(in srgb, var(--rd-accent) 35%, #ffffff);
 }
+
+/* The Sections menu in the resume toolbar */
+.rd-sections-menu {
+  min-width: 250px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.rd-sections-item {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.rd-sections-note {
+  margin: 0;
+  padding: 0 1rem 0.25rem;
+  font-size: 0.78rem;
+  color: var(--bs-secondary-color);
+  max-width: 250px;
+}

@@ -9,6 +9,7 @@ import { customCss, customIdOf, useCustomDesign, useCustomDesigns, withCustomLay
 import {
   MODE_OPTIONS, useFitHeadings, usePortfolioMode, usePortfolioShowcase, useShowLocation, withHeroSummary, withLocation
 } from "./portfolioKit";
+import BrandMark from "../Common/BrandMark";
 import "./portfolios.css";
 
 const SCOPE = "pf-custom-scope";
@@ -55,6 +56,7 @@ export default function PortfolioView() {
         <div className="d-flex justify-content-center py-5"><Spinner animation="border" variant="primary" /></div>
       )}
       {status === "error" && <div className="container py-5"><Alert variant="danger">{error}</Alert></div>}
+      {status === "ready" && <BrandMark />}
       {status === "ready" && <Component data={withCustomLayout(withHeroSummary(withLocation(data, showLocation), design.id), custom)} />}
 
       <div className="pf-switcher d-print-none" role="toolbar" aria-label="Portfolio designs">
