@@ -87,13 +87,13 @@ export default function AdminUsers() {
       {data && (
         <div className={`small mb-3 ${data.summary.total >= data.summary.maxUsers ? "text-danger" : "text-secondary"}`}>
           <i className="bi bi-people me-1" />
-          {data.summary.total} of {data.summary.maxUsers} accounts used
+          {data.summary.total + (data.summary.guests || 0)} of {data.summary.maxUsers + (data.summary.maxGuests || 0)} accounts used
           {data.summary.total >= data.summary.maxUsers
             ? ". Sign-up is closed until an account is deleted."
-            : `, ${data.summary.maxUsers - data.summary.total} left.`}
+            : `, ${data.summary.maxUsers - data.summary.total} left for sign-ups.`}
           {data.summary.maxGuests !== undefined && (
             <span className="ms-1">
-              Guest accounts: {data.summary.guests} of {data.summary.maxGuests} (not counted, deleted when their time is up).
+              Guest accounts: {data.summary.guests} of {data.summary.maxGuests} (included, deleted when their time is up).
             </span>
           )}
         </div>

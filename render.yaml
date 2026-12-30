@@ -64,3 +64,14 @@ services:
       # every restart (server/storage/fileStorage.js)
       - key: FILE_STORAGE
         value: gridfs
+      # The app's defaults, spelled out: they fit the 500
+      # collections Atlas's free cluster allows: 14 in all, as 13 accounts
+      # (admins included) + 1 guest. Each has a database of up to 33
+      # collections and the main database has about 10, so at most about 472.
+      # Raise these on a paid cluster.
+      - key: MAX_USERS
+        value: "13"
+      - key: MAX_GUESTS
+        value: "1"
+      - key: STORAGE_LIMIT_MB
+        value: "260"

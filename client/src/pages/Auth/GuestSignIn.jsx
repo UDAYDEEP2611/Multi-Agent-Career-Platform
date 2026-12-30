@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { startGuest } from "../../api/authApi";
 
 // "Continue as a guest" on the sign-in and sign-up pages: a temporary account
-// with no password, deleted with everything in it after a day or on sign-out
+// with no password, deleted with everything in it after 6 hours or on sign-out
 export default function GuestSignIn() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export default function GuestSignIn() {
         {busy ? "Starting..." : "Continue as a guest"}
       </button>
       <p className="guest-note">
-        No sign-up needed. A guest account and everything in it is deleted after a day, or when you sign out. You can keep it any time.
+        No sign-up needed. A guest account and everything in it is deleted after 6 hours, or when you sign out. You can keep it any time.
       </p>
       {error && <p className="auth-error text-center mt-2" role="alert">{error}</p>}
     </>

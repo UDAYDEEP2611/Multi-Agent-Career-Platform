@@ -6,7 +6,7 @@ const SkillCatalog = require("../models/SkillCatalog");
 const { deleteFile } = require("../storage/fileStorage");
 const { logAdminAction } = require("../utils/adminAudit");
 const { recordAuthEvent } = require("../utils/activityLog");
-const { maxUsers } = require("../utils/projectLimits");
+const { maxUsers, maxGuests } = require("../utils/projectLimits");
 const {
   userDbName,
   userDbPrefix,
@@ -78,6 +78,7 @@ exports.getOverview = async (req, res) => {
         total: users.filter((user) => !user.isGuest).length,
         maxUsers: maxUsers(),
         guests: users.filter((user) => user.isGuest).length,
+        maxGuests: maxGuests(),
         admins: users.filter((user) => user.role === "admin").length,
         disabled: users.filter((user) => user.isDisabled).length,
         newThisWeek: users.filter((user) => user.createdAt >= weekAgo).length,

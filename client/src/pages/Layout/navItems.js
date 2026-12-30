@@ -3,6 +3,7 @@
 // so a new page added here shows up everywhere at once.
 import { CAREER_PREP_TABS } from "../CareerPrep/careerPrepText";
 
+// internal: opens from the sidebar only; the footer never names it
 // icon: a Bootstrap icon class, or feature: a FeatureIcon name (FeatureIcons.jsx)
 
 export const DASHBOARD_ITEM = { path: "/dashboard", icon: "bi-grid", label: "Dashboard" };
@@ -58,7 +59,7 @@ export const CAREER_PREP_ITEMS = CAREER_PREP_TABS.map((tab) => ({
 export const UDOVRA_ITEMS = [
   { path: "/dashboard/memory", icon: "bi-memory", label: "Udovra Memory", locked: true },
   { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs", locked: true },
-  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access", locked: true }
+  { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access", locked: true, internal: true }
 ];
 
 export const ACTIVITY_ITEM = { path: "/dashboard/activity", icon: "bi-shield-lock", label: "Activity Log", locked: true };
@@ -75,9 +76,9 @@ export const ADMIN_ITEMS = [
   { path: "/dashboard/admin/sessions", icon: "bi-broadcast", label: "Sessions" },
   { path: "/dashboard/admin/databases", icon: "bi-database", label: "Databases" },
   { path: "/dashboard/admin/storage", icon: "bi-pie-chart", label: "Storage" },
-  { path: "/dashboard/admin/system", icon: "bi-cpu", label: "System & Cache" },
-  { path: "/dashboard/admin/mcp", icon: "bi-hdd-network", label: "MCP Status" },
-  { path: "/dashboard/admin/audit", icon: "bi-journal-check", label: "Audit Log" }
+  { path: "/dashboard/admin/system", icon: "bi-cpu", label: "System & Cache", internal: true },
+  { path: "/dashboard/admin/mcp", icon: "bi-hdd-network", label: "MCP Status", internal: true },
+  { path: "/dashboard/admin/audit", icon: "bi-journal-check", label: "Audit Log", internal: true }
 ];
 
 // The public pages

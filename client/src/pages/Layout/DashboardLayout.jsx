@@ -6,6 +6,7 @@ import StorageBanner from "../Billing/StorageBanner";
 import Breadcrumbs from "./Breadcrumbs";
 import { CrumbNamesContext } from "./breadcrumbNames";
 import { useCurrentUser } from "./currentUserContext";
+import { useAdminView } from "./adminView";
 import ChatWidget from "../Chat/ChatWidget";
 import DraftBuffer from "../Chat/DraftBuffer";
 import { sectionForPath } from "../Chat/bufferSections";
@@ -22,8 +23,8 @@ export default function DashboardLayout() {
     setCrumbNames((previous) => (previous[path] === name ? previous : { ...previous, [path]: name }));
   }, []);
 
-  // An admin is a user too: the console's pages, and their own portfolio
-  const inConsole = user?.role === "admin" && pathname.startsWith("/dashboard/admin");
+  // An admin is a user too: the navbar's switch flips between the two sides
+  const inConsole = useAdminView(user) === "admin";
 
   return (
     <div className="dashboard-layout">

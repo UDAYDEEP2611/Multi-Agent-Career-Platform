@@ -122,7 +122,7 @@ export default function DemoLogin() {
               <i className={`bi ${guest.icon} fs-4`} aria-hidden="true" />
               <span>
                 <strong className="d-block">Continue as a guest</strong>
-                <small>An empty account for a day; keep it any time</small>
+                <small>An empty account for 6 hours; keep it any time</small>
               </span>
             </button>
           </>

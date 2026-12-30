@@ -34,7 +34,7 @@ export default function DemoBanner() {
   if (account.guest) {
     return (
       <div className="alert alert-warning rounded-0 mb-0 py-2 px-3 small text-center d-print-none" role="status">
-        Demo: you're a <strong>guest</strong>. What you add stays in this browser only, and it's deleted after a day or when you exit, unless you keep the account.
+        Demo: you're a <strong>guest</strong>. What you add stays in this browser only, and it's deleted after 6 hours or when you exit, unless you keep the account.
         <button
           type="button"
           className="btn btn-link btn-sm align-baseline p-0 ms-2"

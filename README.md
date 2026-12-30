@@ -51,9 +51,9 @@ Choose **Try the demo** and pick an account. Each one is a made-up person with a
 | Thessaly Varnhouse | AI Engineer |
 | Corvin Ashdale | Software Engineer |
 | Lila Moore | Fashion Architect |
-| Amberson Gabby | Admin: sees the admin console only |
+| Amberson Gabby | Admin: a switch in the top bar flips between the admin console and their own user pages |
 
-Or choose **Create an account** to sign up with a username, email and password and build your own portfolio. Your account is kept in your browser until you delete it, and you sign in to it like the full app, including **Forgot password**. **Continue as a guest** starts an empty account for a day; choose **Keep this account** to turn it into your own.
+Or choose **Create an account** to sign up with a username, email and password and build your own portfolio. Your account is kept in your browser until you delete it, and you sign in to it like the full app, including **Forgot password**. **Continue as a guest** starts an empty account for 6 hours; choose **Keep this account** to turn it into your own.
 
 What to try:
 
@@ -193,7 +193,7 @@ Session-based login, Google sign-in, password reset by email (the latest 3 links
 
 **Locked pages:** Agent Memory, Knowledge Docs, MCP Access and the Activity Log (with its sessions and storage panels) open only after two steps: your password (or Google sign-in again, for Google accounts), then a 4-digit PIN you choose the first time. They then stay open for 10 minutes, with a countdown, **Lock now** and **Change PIN**; the sidebar marks them with a lock. The server enforces it, not only the page: their API routes answer 423 while locked (`requireUnlocked` in `server/controllers/accountController.js`). The PIN is hashed with bcrypt; it can't be one digit repeated or a run like 1234. Five wrong PINs lock it for 15 minutes, and wrong tries are also limited to 5 per 15 minutes. Forgot the PIN? Resetting your password by email clears it, and you choose a new one at the next unlock. Unlocks, wrong PINs and PIN changes appear in the Activity Log. Guest accounts have nothing to protect, so their pages are open. MCP clients connecting with a token aren't affected. In the demo, sample accounts ask only for the PIN (they have no password), accounts made in the browser ask for both, and the unlock lasts for the tab.
 
-**Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 24 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Up to 3 guest accounts can exist at once, and they don't count towards the account limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
+**Guest accounts:** choose **Continue as a guest** to try the app without signing up. A guest account has no password and is deleted with all its data after 6 hours, or as soon as it signs out. Choose **Keep this account** at any time to give it a username, email and password and keep everything in it. Only 1 guest account can exist at once by default, and guests don't count towards the sign-up limit (see `MAX_GUESTS` and `GUEST_HOURS` in [Optional settings](#optional-settings)).
 
 ## Screenshots
 
@@ -396,10 +396,10 @@ Add these to `server/.env` as needed:
 | `OLLAMA_BASE_URL` | Ollama address | `http://127.0.0.1:11434` |
 | `OLLAMA_MODEL` | Language model | `mistral` |
 | `OLLAMA_EMBED_MODEL` | Embedding model | `nomic-embed-text` |
-| `MAX_USERS` | Maximum number of accounts | `10` |
-| `MAX_GUESTS` | Guest accounts at once (not counted in `MAX_USERS`) | `3` |
-| `GUEST_HOURS` | How long a guest account lasts before it's deleted with its data | `24` |
-| `STORAGE_LIMIT_MB` | Total upload storage | `200` |
+| `MAX_USERS` | Maximum number of accounts, admins included | `13` |
+| `MAX_GUESTS` | Guest accounts at once (not counted in `MAX_USERS`), so 14 in all | `1` |
+| `GUEST_HOURS` | How long a guest account lasts before it's deleted with its data | `6` |
+| `STORAGE_LIMIT_MB` | Total upload storage | `260` |
 | `USER_STORAGE_LIMIT_MB` | Upload storage per user | Total divided by `MAX_USERS` |
 | `A2A_REVIEWER_PORT` | ATS Reviewer port | `5051` |
 | `A2A_DESIGNER_PORT` | Portfolio Designer port | `5052` |
@@ -496,7 +496,7 @@ Limits on the free plans:
 - The service sleeps when idle, so the first visit afterwards takes about a minute.
 - Uploaded files are kept in MongoDB GridFS (`FILE_STORAGE=gridfs` in `render.yaml`), because Render's free disk is wiped on every restart. They count towards Atlas's 512 MB. Locally they stay on disk under `server/uploads` (or `UPLOAD_DIR`).
 - There's no Ollama on the host. With `AI_PROXY_URL` and `AI_PROXY_KEY` set, the agents use the AI proxy on Workers AI (free: 10,000 neurons a day); without them, they use their rules. Pointing `OLLAMA_BASE_URL` at a machine running Ollama works too.
-- Atlas's free cluster allows 500 collections, and each account has its own database. Keep `MAX_USERS` at its default of 10 and `MAX_GUESTS` at 3.
+- Atlas's free cluster allows 500 collections, and each account has its own database. `render.yaml` therefore allows 14 in all: `MAX_USERS` is 13, admins included, and `MAX_GUESTS` is 1 (also the app's defaults). A paid cluster can go higher.
 - Password reset and contact emails need the `SMTP_*` settings.
 
 ## Project structure

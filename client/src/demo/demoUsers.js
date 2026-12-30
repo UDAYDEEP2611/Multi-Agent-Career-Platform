@@ -8,7 +8,8 @@ import { GUEST, browserUsers, isBrowserAccount, newId, resetStore, saveBrowserUs
 // passwordResetController.js), by the same rules (server/services/auth/),
 // kept in this browser. Passwords are stored as salted PBKDF2 hashes.
 
-export const MAX_BROWSER_ACCOUNTS = 10;
+// 14 accounts in all, as on the server: the 4 sample people, 1 guest and these
+export const MAX_BROWSER_ACCOUNTS = 9;
 
 const ok = (body, status = 200) => ({ status, body: { success: true, ...body } });
 const fail = (status, message) => ({ status, body: { success: false, message } });

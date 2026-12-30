@@ -4,9 +4,10 @@ import { Spinner } from "react-bootstrap";
 
 import { getCurrentUser } from "../../api/authApi";
 import GuestHome from "./GuestHome";
+import { VIEW_HOME, rememberedView } from "../Layout/adminView";
 
 // The public welcome page. Signed-in people go straight to their
-// workspace: admins to the admin console, users to their dashboard.
+// workspace: admins to the side they used last, users to their dashboard.
 export default function Home() {
   const [state, setState] = useState({ loading: true, user: null });
 
@@ -25,7 +26,7 @@ export default function Home() {
   if (state.user) {
     return (
       <Navigate
-        to={state.user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
+        to={VIEW_HOME[state.user.role === "admin" ? rememberedView() : "user"]}
         replace
       />
     );

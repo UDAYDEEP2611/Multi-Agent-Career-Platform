@@ -97,7 +97,7 @@ test("storage shows space per database and collection against fixed limits", asy
   await memberAgent.post("/api/interests").send({ name: "Storage test" }).expect(201);
 
   const response = await adminAgent.get("/api/admin/storage").expect(200);
-  assert.equal(response.body.limits.totalBytes, 200 * 1024 * 1024);
+  assert.equal(response.body.limits.totalBytes, 260 * 1024 * 1024);
   assert.equal(response.body.limits.perUserBytes, 20 * 1024 * 1024);
   assert.equal(response.body.databases[0].kind, "main");
 

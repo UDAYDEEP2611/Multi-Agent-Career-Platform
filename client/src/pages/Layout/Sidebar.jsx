@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { useCurrentUser } from "./currentUserContext";
+import { useAdminView } from "./adminView";
 import {
   ACTIVITY_ITEM,
   PLAN_ITEMS,
@@ -109,23 +110,25 @@ function MoreSections({ compact }) {
   );
 }
 
-// An admin is a user too: the admin console first, then their own portfolio
+// Admins see the console or their own portfolio, whichever the navbar's switch shows
 export default function Sidebar() {
   const user = useCurrentUser();
   const compact = useCompact();
   const ref = useActiveInView(compact);
 
-  const admin = user?.role === "admin";
+  const inConsole = useAdminView(user) === "admin";
+
+  if (inConsole) {
+    return (
+      <aside className="uuv-sidebar" ref={ref} aria-label="Admin console">
+        <div className="sidebar-heading">ADMIN CONSOLE</div>
+        {links(adminItems)}
+      </aside>
+    );
+  }
 
   return (
-    <aside className="uuv-sidebar" ref={ref} aria-label={admin ? "Admin console and portfolio sections" : "Portfolio sections"}>
-      {admin && (
-        <>
-          <div className="sidebar-heading">ADMIN CONSOLE</div>
-          {links(adminItems)}
-          <div className="sidebar-heading sidebar-heading-account">MY PORTFOLIO</div>
-        </>
-      )}
+    <aside className="uuv-sidebar" ref={ref} aria-label="Portfolio sections">
       <NavLink
         to={addPortfolioItem.path}
         className={({ isActive }) =>

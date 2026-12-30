@@ -58,7 +58,7 @@ test("guest accounts: temporary, limited, deleted when their time is up or on si
   assert.equal(first.response.body.user.isGuest, true);
   assert.match(first.response.body.user.username, /^guest_[a-f0-9]{8}$/);
   const hoursLeft = (Date.parse(first.response.body.user.expiresAt) - Date.now()) / 3600000;
-  assert.ok(hoursLeft > 23.9 && hoursLeft <= 24);
+  assert.ok(hoursLeft > 5.9 && hoursLeft <= 6);
 
   const me = await first.agent.get("/api/auth/me").expect(200);
   assert.equal(me.body.user.isGuest, true);

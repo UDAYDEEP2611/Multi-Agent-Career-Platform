@@ -10,7 +10,7 @@ const stores = new Map();
 // The guest account starts empty and is deleted after GUEST_HOURS, or when
 // the visitor exits the demo (demoMode.js)
 export const GUEST = "guest";
-const GUEST_HOURS = 24;
+const GUEST_HOURS = 6;
 
 // True once a guest account's time is up
 export const guestEnded = (store) => {

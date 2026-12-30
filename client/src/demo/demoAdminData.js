@@ -171,7 +171,8 @@ export async function liveOverview(recorded) {
     ...recorded,
     users: {
       ...recorded?.users,
-      total: people.length,
+      total: people.filter((user) => !user.isGuest).length,
+      guests: people.filter((user) => user.isGuest).length,
       admins: people.filter((user) => user.role === "admin").length,
       newThisWeek: people.filter((user) => Date.parse(user.createdAt) > weekAgo).length
     },

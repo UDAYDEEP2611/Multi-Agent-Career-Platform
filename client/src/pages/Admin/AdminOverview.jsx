@@ -33,11 +33,11 @@ export default function AdminOverview() {
         <>
           <div className="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
             <div className="col">
-              <StatCard icon="bi-people" label="Accounts" value={`${data.users.total} / ${data.users.maxUsers}`}
+              <StatCard icon="bi-people" label="Accounts" value={`${data.users.total + (data.users.guests || 0)} / ${data.users.maxUsers + (data.users.maxGuests || 0)}`}
                 color={data.users.total >= data.users.maxUsers ? "danger" : "primary"}
                 hint={data.users.total >= data.users.maxUsers
                   ? "Limit reached: sign-up is closed"
-                  : `${data.users.maxUsers - data.users.total} places left · ${data.users.newThisWeek} new this week`}
+                  : `${data.users.maxUsers - data.users.total} sign-up places left · ${data.users.newThisWeek} new this week`}
                 to="/dashboard/admin/users" />
             </div>
             <div className="col">

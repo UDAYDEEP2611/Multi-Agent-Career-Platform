@@ -52,7 +52,7 @@ test("sign-up stops at the account limit, even with simultaneous requests", asyn
 test("storage limits split the total across the allowed accounts", () => {
   const { storageLimits } = require("../utils/projectLimits");
   assert.deepEqual(storageLimits(), {
-    totalBytes: 200 * 1024 * 1024,
-    perUserBytes: (200 / 3) * 1024 * 1024
+    totalBytes: 260 * 1024 * 1024,
+    perUserBytes: (260 / 3) * 1024 * 1024
   });
 });
