@@ -162,7 +162,7 @@ exports.sendMessage = async (req, res) => {
   } catch (error) {
     if (controller.signal.aborted) return;
     console.error("Chat error:", error);
-    res.status(500).json({ success: false, message: "The agents couldn't answer that. Please try again." });
+    res.status(500).json({ success: false, message: "Udovra couldn't answer that. Please try again." });
   } finally {
     busy.delete(userId);
     tools?.close().catch(() => {});
@@ -190,14 +190,14 @@ exports.clearThread = async (req, res) => {
 exports.sendFeedback = async (req, res) => {
   const { messageId, agent } = req.body || {};
   if (typeof messageId !== "string" || !AGENTS.includes(agent)) {
-    return res.status(400).json({ success: false, message: "Say which message and which agent it was meant for" });
+    return res.status(400).json({ success: false, message: "Say which message and what it was meant for" });
   }
 
   const userId = String(req.session.userId);
   const event = await IntentEvent.findOne({ userId, messageId });
   if (!event) return res.status(404).json({ success: false, message: "That message can't be corrected" });
   if (event.predicted === agent && !event.correctedTo) {
-    return res.status(400).json({ success: false, message: "That message already went to that agent" });
+    return res.status(400).json({ success: false, message: "That message already went there" });
   }
 
   event.correctedTo = agent;

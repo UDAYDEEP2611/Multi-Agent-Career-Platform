@@ -8,7 +8,7 @@ const { detectIntent } = require("./ml/intentEnsemble");
 const { analyze, fixCommandWords, describeCorrections } = require("../nlp/wordAnalyzer");
 const memoryRules = require("./memory");
 
-const AGENT_NAMES = { entry: "data entry agent", design: "design agent", qa: "Q&A agent" };
+const AGENT_NAMES = { entry: "portfolio specialist", design: "design specialist", qa: "Q&A specialist" };
 const INTENT_NAMES = { entry: "add to your portfolio", design: "change a design", qa: "a question", help: "small talk" };
 
 const AGENT_FOR_INTENT = { entry: "entry", design: "design", qa: "qa", help: "help" };
@@ -245,10 +245,10 @@ function help({ pending }) {
       agent: "supervisor",
       pending: keep(pending),
       reply: [
-        "Hi! I'm a team of agents for your portfolio:",
-        "• Data entry: tell me something to add (\"I did my MS in CS at UNT, 2021 to 2023\"). I'll ask for anything required that's missing, then put it in the buffer for you to confirm on that section's page.",
+        "Hi! I'm Udovra. My specialists can help with your portfolio:",
+        "• Portfolio: tell me something to add (\"I did my MS in CS at UNT, 2021 to 2023\"). I'll ask for anything required that's missing, then put it in the buffer for you to confirm on that section's page.",
         "• Design: \"Make a dark green Slate called Forest and hide projects\", \"use Playfair Display for headings\", \"put projects first\".",
-        "• Q&A: \"Which projects used LangGraph?\" I answer from your own portfolio.",
+        "• Q&A: \"Which projects used Python?\" I answer from your own portfolio.",
         "• Memory: \"Remember that I'm targeting ML engineer roles\", \"what do you remember about me?\", \"what did we talk about last time?\""
       ].join("\n"),
       choices: ["Add a degree", "Make a custom design", "What are my key skills?"]

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Form, InputGroup, ListGroup, Modal, Row, Spinner } from "react-bootstrap";
 
 import { addKnowledgeText, deleteKnowledgeDocument, getKnowledgeDocument, listKnowledge, searchKnowledge, uploadKnowledgeFile } from "../../api/knowledgeApi";
+import { plainStep } from "../../branding";
 
 const size = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const SECTION_LABELS = { documents: "Document", experience: "Experience", education: "Education", projects: "Project", skills: "Skills", about: "Summary" };
@@ -45,7 +46,7 @@ export default function Knowledge() {
   };
 
   const remove = async (doc) => {
-    if (!window.confirm(`Delete "${doc.title}"? The assistant will stop answering from it.`)) return;
+    if (!window.confirm(`Delete "${doc.title}"? Udovra will stop answering from it.`)) return;
     try {
       await deleteKnowledgeDocument(doc.id);
       await load();
@@ -71,7 +72,7 @@ export default function Knowledge() {
       <div className="mb-4">
         <h1 className="fw-bold mb-1">Knowledge Documents</h1>
         <p className="text-secondary mb-0">
-          Give the assistant documents to answer from: notes, design docs, a long CV. Ask about them in the chat
+          Give Udovra documents to answer from: notes, design docs, a long CV. Ask about them in the chat
           ("what does my runbook say about restarts?").
         </p>
       </div>
@@ -80,7 +81,7 @@ export default function Knowledge() {
       {steps && (
         <Alert variant="success" dismissible onClose={() => setSteps(null)}>
           <div className="fw-semibold mb-1">Added "{steps.title}"</div>
-          <ol className="small mb-0 ps-3">{steps.list.map((step) => <li key={step}>{step}</li>)}</ol>
+          <ol className="small mb-0 ps-3">{steps.list.map((step) => <li key={step}>{plainStep(step)}</li>)}</ol>
           {steps.truncated && <div className="small mt-1">The text was longer than the limit, so the end was left out.</div>}
         </Alert>
       )}
@@ -125,9 +126,9 @@ export default function Knowledge() {
               <Card.Body className="small text-secondary">
                 <div className="fw-semibold text-body mb-1"><i className="bi bi-diagram-3 me-2" />How it works</div>
                 <ol className="ps-3 mb-0">
-                  <li>The text is cleaned, then cut into chunks of up to {limits.chunkSize} characters that end on sentences, with {limits.overlap} characters of overlap so nothing is lost at a boundary. Each chunk starts with the document's title.</li>
-                  <li>Each chunk is embedded once, when it's added, if an embedding model is running.</li>
-                  <li>A question is searched with BM25 keywords and embeddings together (reciprocal rank fusion), over your portfolio and these documents; the best chunk of each source is given to the model.</li>
+                  <li>The text is cleaned and split into short passages that end on whole sentences, each labelled with the document's title, so nothing is lost between them.</li>
+                  <li>Each passage is indexed once, when it's added, so it can be found by meaning as well as by its words.</li>
+                  <li>When you ask a question, Udovra finds the passages that fit it best, from your portfolio and these documents, and answers from them.</li>
                 </ol>
                 <div className="mt-2">Up to {limits.documents} documents of {limits.characters.toLocaleString()} characters each.</div>
               </Card.Body>
@@ -175,10 +176,10 @@ export default function Knowledge() {
           <Card className="border-0 shadow-sm">
             <Card.Header className="bg-transparent fw-semibold">Test retrieval</Card.Header>
             <Card.Body>
-              <p className="small text-secondary">See what the Q&A agent would read for a question, from your portfolio and documents.</p>
+              <p className="small text-secondary">See what Udovra would read for a question, from your portfolio and documents.</p>
               <Form onSubmit={search}>
                 <InputGroup>
-                  <Form.Control value={query} maxLength={500} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. which projects used LangGraph?" aria-label="Question" />
+                  <Form.Control value={query} maxLength={500} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. which projects used Python?" aria-label="Question" />
                   <Button type="submit" variant="outline-primary" disabled={!query.trim()}>Search</Button>
                 </InputGroup>
               </Form>

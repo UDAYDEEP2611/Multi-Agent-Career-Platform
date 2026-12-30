@@ -88,8 +88,8 @@ export default function McpAccess() {
       <div className="mb-4">
         <h1 className="fw-bold mb-1">MCP Access</h1>
         <p className="text-secondary mb-0">
-          Your portfolio as a Model Context Protocol server ({data.server.name} {data.server.version}, {STATIC_SITE ? "running in your browser" : "Streamable HTTP"}). The assistant's
-          agents use these same tools; connect your own MCP clients with a token.
+          Your portfolio as a Model Context Protocol server ({data.server.name} {data.server.version}, {STATIC_SITE ? "running in your browser" : "Streamable HTTP"}). Udovra uses
+          these same tools; connect your own MCP clients with a token.
         </p>
       </div>
 

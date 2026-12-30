@@ -57,7 +57,7 @@ export async function readJobLink(link) {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DEMO_NOTE = "This demo checks with rules only, without AI, so results can differ from the full app.";
+const DEMO_NOTE = "This demo checks with built-in rules only, without Udovra, so results can differ from the full app.";
 
 const date = (value) => (value ? `${value.month ? `${MONTHS[value.month - 1]} ` : ""}${value.year}` : "");
 const dates = (entry) => `${date(entry.start)} - ${entry.current ? "Present" : date(entry.end)}`;

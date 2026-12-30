@@ -88,7 +88,7 @@ exports.generateHeroSummaries = async (req, res) => {
   if (!source.summary && !source.experiences.length && !source.projects.length && !source.skills.length) {
     return res.status(400).json({
       success: false,
-      message: "Add your About me summary, experience or skills first: the AI writes only from your portfolio"
+      message: "Add your About me summary, experience or skills first: Udovra writes only from your portfolio"
     });
   }
 
@@ -117,7 +117,7 @@ exports.generateHeroSummaries = async (req, res) => {
     const written = Object.entries(result.summaries);
     if (written.length) {
       await saveItems(req.session.userId, written.map(([designId, text]) => ({
-        designId, text: text.slice(0, MAX_TEXT), origin: `AI · ${ai.model}`.slice(0, 60), sourceKey
+        designId, text: text.slice(0, MAX_TEXT), origin: "Udovra", sourceKey
       })));
     }
 

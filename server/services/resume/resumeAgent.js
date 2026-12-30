@@ -412,7 +412,7 @@ async function keywords({ source, options }, config) {
         .slice(0, 15);
     } catch (error) {
       if (signal?.aborted) throw error;
-      update.notes = ["The AI couldn't read the job description; matched known skills only."];
+      update.notes = ["Udovra couldn't read the job description; matched known skills only."];
     }
   }
 
@@ -496,7 +496,7 @@ async function summary({ source, options, resume, supportedKeywords: jobKeywords
     }
 
     if (!usable(text)) {
-      return { notes: ["Kept your own summary: the AI version didn't pass the checks."], aiCalls: calls };
+      return { notes: ["Kept your own summary: Udovra's version didn't pass the checks."], aiCalls: calls };
     }
 
     // Results pinned on the wrong work are taken out
@@ -1008,7 +1008,7 @@ async function proofread({ resume, options }, config) {
 // The MCP check_ats tool hands the resume to the ATS Reviewer agent over
 // A2A (or runs the same rules itself if that agent is unreachable)
 async function review({ resume, keywords: jobKeywords, reviewedBy }, config) {
-  tools(config).progress("Asking the ATS Reviewer agent (A2A) to check the resume");
+  tools(config).progress("Udovra's ATS reviewer is checking the resume");
   const result = await callTool("check_ats", { resume, keywords: jobKeywords });
 
   return {
@@ -1017,7 +1017,7 @@ async function review({ resume, keywords: jobKeywords, reviewedBy }, config) {
     toolCalls: ["check_ats"],
     // Mention a fallback once, even if the review runs twice
     notes: result.reviewedBy.startsWith("built-in") && !reviewedBy
-      ? ["The ATS Reviewer agent (A2A) wasn't reachable, so the built-in review was used."]
+      ? ["The ATS reviewer wasn't available, so the built-in review was used."]
       : []
   };
 }
@@ -1209,7 +1209,7 @@ const entryRef = (listKey, item) => `${listKey}:${item.id}`;
 // The Revision Planner agent: which parts to change, and how
 async function planRevision({ resume, instructions, clarifications }, config) {
   const { llm, progress, signal } = tools(config);
-  progress("Revision Planner agent: reading your instructions");
+  progress("Udovra is reading your instructions");
 
   // Unclear details are asked about before anything changes
   const answered = clarifications.map((item) => `${item.question} ${item.answer}`).join(" ");

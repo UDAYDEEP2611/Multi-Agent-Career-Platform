@@ -70,7 +70,7 @@ export default function ResumeGallery() {
         <h1 className="fw-bold">My Resumes</h1>
         <p className="text-secondary mb-0">
           {RESUME_DESIGNS.length} designed resumes, filled from your portfolio: all your jobs (each with its best points), your latest
-          schools and projects, all your certifications, and your key skills. Want more? Ask the assistant, for example "show all my projects on my resume".
+          schools and projects, all your certifications, and your key skills. Want more? Ask Udovra, for example "show all my projects on my resume".
           Open one to pick its colour and save it as a PDF.
           For a plain, ATS-first resume tailored to a job, use the <Link to="/dashboard/resume">CV Maker</Link>.
         </p>

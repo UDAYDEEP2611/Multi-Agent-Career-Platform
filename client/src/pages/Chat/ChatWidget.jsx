@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 
 import { AGENT_EVENTS, announce, clearChat, getChat, sendChatFeedback, sendChatMessage, undoAgentChange } from "../../api/agentApi";
 import { getPortfolioShowcase } from "../../api/portfolioApi";
-import { STATIC_SITE } from "../../staticSite";
+import { BRAND, WORKING_TITLE, plainStep } from "../../branding";
 import "./chat.css";
 
 // What a correction can say the message was for
@@ -15,17 +15,20 @@ const CORRECTIONS = [
 
 const AGENT_OF_MESSAGE = { "data-entry": "entry", design: "design", qa: "qa" };
 
+// Who answered, as the chat shows it
 const AGENT_NAMES = {
-  "data-entry": "Data entry agent",
-  design: "Design agent",
-  qa: "Q&A agent",
-  supervisor: "Supervisor"
+  "data-entry": "Portfolio specialist",
+  design: "Design specialist",
+  qa: "Q&A specialist",
+  supervisor: BRAND,
+  help: BRAND,
+  memory: `${BRAND} memory`
 };
 
 // One chat for everything: the supervisor detects what each message wants
 const STARTERS = [
   "I did my MS in Computer Science at UNT from 2021 to 2023",
-  "Add python, LangGraph and RAG to my skills",
+  "Add Python, Docker and SQL to my skills",
   "Make a dark green Slate design called Forest",
   "What are my key skills?"
 ];
@@ -103,7 +106,7 @@ function Message({ message, onChoice, onCorrect, onUndo, canUndo, busy }) {
           {message.steps?.length > 0 && (
             <details className="uuv-chat-steps">
               <summary>How I did it</summary>
-              <ol>{message.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+              <ol>{message.steps.map((step, index) => <li key={index}>{plainStep(step)}</li>)}</ol>
             </details>
           )}
           {!String(message.id).startsWith("local-") && message.agent && (
@@ -201,7 +204,7 @@ export default function ChatWidget({ raised = false }) {
     } catch (err) {
       setMessages((current) => current.slice(0, -1));
       setText(message);
-      setError(err.response?.data?.message || "The agents couldn't answer. Please try again.");
+      setError(err.response?.data?.message || `${BRAND} couldn't answer. Please try again.`);
     } finally {
       setBusy(false);
     }
@@ -257,16 +260,16 @@ export default function ChatWidget({ raised = false }) {
   return (
     <div className={`uuv-chat d-print-none ${raised ? "is-raised" : ""}`}>
       {open && (
-        <section className="uuv-chat-panel" role="dialog" aria-label="Assistant chat">
+        <section className="uuv-chat-panel" role="dialog" aria-label={`${BRAND} chat`}>
           <header className="uuv-chat-head">
             <div className="d-flex align-items-center gap-2 min-w-0">
               <span className="uuv-chat-logo" aria-hidden="true"><i className="bi bi-stars" /></span>
               <div className="min-w-0">
-                <h2 className="uuv-chat-title">Assistant</h2>
+                <h2 className="uuv-chat-title">{BRAND}</h2>
                 <p className="uuv-chat-status">
                   <span className={`uuv-chat-dot ${ai?.available ? "is-on" : ""}`} aria-hidden="true" />
-                  {ai ? (ai.available ? `Agents online · ${ai.model}` : (STATIC_SITE ? "Agents on rules and ML (demo, no language model)" : "Agents on rules and ML (start Ollama for the AI)")) : "Connecting…"}
-                  {intentModel && <span title={`Intent model ${intentModel.version}: ${intentModel.examples} training examples, ${intentModel.corrections} of them your corrections. Accuracy is 5-fold cross-validated.`}> · intent {Math.round(intentModel.accuracy * 100)}%</span>}
+                  {ai ? (ai.available ? "Online" : "Online with built-in rules (writing is off)") : "Connecting…"}
+                  {intentModel?.corrections > 0 && <span title="When you tap “Not what I meant?”, it learns from it"> · learned from {intentModel.corrections} of your corrections</span>}
                 </p>
               </div>
             </div>
@@ -285,7 +288,7 @@ export default function ChatWidget({ raised = false }) {
               <div className="uuv-chat-empty">
                 <p className="fw-semibold mb-1">Just say what you need</p>
                 <p className="small text-secondary mb-3">
-                  I work out what you mean and hand it to the right agent: adding to any section (I ask for anything missing,
+                  I work out what you mean and hand it to the right specialist: adding to any section (I ask for anything missing,
                   then put it in the buffer for you to confirm), changing a portfolio design, or answering questions about
                   your portfolio. If I pick wrong, tap "Not what I meant?" and I'll learn from it.
                 </p>
@@ -297,7 +300,7 @@ export default function ChatWidget({ raised = false }) {
             {messages.map((message) => <Message key={message.id} message={message} onChoice={send} onCorrect={correct} onUndo={undo} canUndo={Boolean(message.changeId) && !message.undone && message.changeId === latestChange} busy={busy} />)}
             {busy && (
               <div className="uuv-chat-msg">
-                <div className="uuv-chat-bubble uuv-chat-typing" aria-label="Agents are working"><span /><span /><span /></div>
+                <div className="uuv-chat-bubble uuv-chat-typing" aria-label={WORKING_TITLE}><span /><span /><span /></div>
               </div>
             )}
           </div>
@@ -351,7 +354,7 @@ export default function ChatWidget({ raised = false }) {
         type="button"
         className={`uuv-chat-fab ${open ? "is-open" : ""}`}
         onClick={() => setOpen(!open)}
-        aria-label={open ? "Close assistant" : "Open assistant"}
+        aria-label={open ? `Close ${BRAND}` : `Ask ${BRAND}`}
         aria-expanded={open}
       >
         <i className={`bi ${open ? "bi-chevron-down" : "bi-chat-dots-fill"}`} aria-hidden="true" />

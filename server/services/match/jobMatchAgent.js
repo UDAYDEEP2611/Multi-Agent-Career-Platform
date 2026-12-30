@@ -48,7 +48,7 @@ async function extractRequirements({ resume, jobDescription, requirements }, con
     return { requirements: mergeAiRequirements(baseline, reply.requirements, jobDescription) };
   } catch (error) {
     if (signal?.aborted) throw error;
-    return { requirements: baseline, notes: ["The AI couldn't read the requirements; matched known skills and phrases only."] };
+    return { requirements: baseline, notes: ["Udovra couldn't read the requirements; matched known skills and phrases only."] };
   }
 }
 

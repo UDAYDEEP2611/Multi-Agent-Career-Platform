@@ -497,7 +497,7 @@ const needsAsking = (state) => missingFields(specOf(state.section), state.curren
 const OPEN_QUESTIONS = {
   profile: "What should I update in your profile? For example your phone, email, city, LinkedIn, GitHub, portfolio site, headline or the roles you're looking for.",
   summary: "What should your professional summary say? Paste it or write it here.",
-  skills: "Which skills should I add? You can list several, like \"Python, LangGraph and RAG\"."
+  skills: "Which skills should I add? You can list several, like \"Python, Docker and SQL\"."
 };
 
 function ask(state) {

@@ -166,7 +166,7 @@ export default function App() {
               <Route path="patents" element={<Patents />} />
               {/* Locked pages: the password and PIN open them (pages/Security) */}
               <Route path="activity" element={<SecureGate title="Your activity log" description="It shows your changes, sign-ins, sessions and storage."><ActivityLog /></SecureGate>} />
-              <Route path="memory" element={<SecureGate title="Agent Memory" description="It holds what the assistant remembers about you and your past chats."><Memory /></SecureGate>} />
+              <Route path="memory" element={<SecureGate title="Udovra Memory" description="It holds what Udovra remembers about you and your past chats."><Memory /></SecureGate>} />
               <Route path="knowledge" element={<SecureGate title="Knowledge Docs" description="It holds the documents you've uploaded."><Knowledge /></SecureGate>} />
               <Route path="mcp" element={<SecureGate title="MCP Access" description="Its tokens let other apps read or change your portfolio."><McpAccess /></SecureGate>} />
               <Route path="change-password" element={<ChangePassword />} />

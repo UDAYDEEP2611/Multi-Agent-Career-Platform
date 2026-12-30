@@ -208,7 +208,7 @@ export default function ResumeView() {
           className={`pf-switcher-btn ${data?.heroSummaries?.resume ? "is-on" : ""}`}
           onClick={() => setEditingSummary(true)}
           disabled={status !== "ready"}
-          title="Resume summary: a short version written by the AI agent, or your own words"
+          title="Resume summary: a short version written by Udovra, or your own words"
         >
           <i className="bi bi-stars" aria-hidden="true" /><span className="d-none d-md-inline">Summary</span>
         </button>
@@ -231,7 +231,7 @@ export default function ResumeView() {
         <span
           className={`rd-pages ${tooLong ? "is-long" : ""}`}
           title={tooLong
-            ? `${pages} pages: ${experienced ? "keep experienced resumes to 2 pages" : "early-career resumes read best on 1 page"}. Ask the assistant for fewer jobs or projects, or turn off All skills.`
+            ? `${pages} pages: ${experienced ? "keep experienced resumes to 2 pages" : "early-career resumes read best on 1 page"}. Ask Udovra for fewer jobs or projects, or turn off All skills.`
             : `${pages} page${pages === 1 ? "" : "s"}: within the US guideline (${maxPages === 1 ? "1 page early in a career" : "up to 2 pages with experience"})`}
         >
           <i className={`bi ${tooLong ? "bi-exclamation-triangle" : "bi-file-earmark"}`} aria-hidden="true" /> {pages}p
@@ -241,7 +241,7 @@ export default function ResumeView() {
           className={`pf-switcher-btn rd-chat-open ${chatOpen ? "is-on" : ""}`}
           onClick={() => setChatOpen(true)}
           disabled={status !== "ready"}
-          title="Customize this resume with the AI agent"
+          title="Customize this resume with Udovra"
         >
           <i className="bi bi-magic" aria-hidden="true" /><span className="d-none d-md-inline">Customize</span>
         </button>
@@ -287,7 +287,7 @@ export default function ResumeView() {
           data={data}
           setHeroSummaries={setHeroSummaries}
           title="Resume summary"
-          intro="The summary at the top of your designed resumes: 40 to 60 words with your title and years, what you build with your key skills and one measured result. The AI agent reads your whole About me and portfolio and writes it using only your facts; or write your own."
+          intro="The summary at the top of your designed resumes: 40 to 60 words with your title and years, what you build with your key skills and one measured result. Udovra reads your whole About me and portfolio and writes it using only your facts; or write your own."
         />
       )}
     </div>

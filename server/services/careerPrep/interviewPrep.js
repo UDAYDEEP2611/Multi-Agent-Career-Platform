@@ -355,7 +355,7 @@ async function interview({ request, source, topics, ranked }, config) {
         return { topic, questions: [], failed: true };
       }
     }));
-    if (replies.some((reply) => reply.failed)) notes.push("The AI didn't answer for some topics; their questions come from the research alone.");
+    if (replies.some((reply) => reply.failed)) notes.push("Udovra didn't answer for some topics; their questions come from the research alone.");
     for (const reply of replies) {
       if (reply.questions.length) aiUsed = true;
       // After the topic's own questions
@@ -384,7 +384,7 @@ async function interview({ request, source, topics, ranked }, config) {
     questions,
     aiUsed,
     notes,
-    steps: [{ agent: "Interviewer", did: `Wrote ${questions.length} questions (${counts.map(([kind, count]) => `${count} ${kind}`).join(", ")})${aiUsed ? " with the AI" : ""}`, ms: Date.now() - started }]
+    steps: [{ agent: "Interviewer", did: `Wrote ${questions.length} questions (${counts.map(([kind, count]) => `${count} ${kind}`).join(", ")})${aiUsed ? " with Udovra" : ""}`, ms: Date.now() - started }]
   };
 }
 
@@ -438,7 +438,7 @@ async function answer({ source, ownQuestions, ranked, questions }, config) {
   return {
     questions: [...answered, ...questions],
     aiUsed,
-    steps: [{ agent: "Answerer", did: `Answered ${answered.length} of your question${answered.length === 1 ? "" : "s"}${aiUsed ? " with the AI" : " from the sources"}`, ms: Date.now() - started }]
+    steps: [{ agent: "Answerer", did: `Answered ${answered.length} of your question${answered.length === 1 ? "" : "s"}${aiUsed ? " with Udovra" : " from the sources"}`, ms: Date.now() - started }]
   };
 }
 

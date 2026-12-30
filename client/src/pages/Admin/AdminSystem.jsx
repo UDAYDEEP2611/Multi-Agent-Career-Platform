@@ -70,7 +70,7 @@ export default function AdminSystem() {
                 <Row label="Heap used">
                   {formatBytes(data.server.memory.heapUsedBytes)} of {formatBytes(data.server.memory.heapTotalBytes)}
                 </Row>
-                <Row label="AI skill check">
+                <Row label="Udovra skill check">
                   {data.aiSkillCheck
                     ? <Badge bg="success">On</Badge>
                     : <Badge bg="light" text="dark" className="border">Off (no API key)</Badge>}

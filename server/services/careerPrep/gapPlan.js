@@ -225,11 +225,11 @@ async function planProjects({ request, source, skills, found }, config) {
       }
     } catch (error) {
       if (signal?.aborted) throw error;
-      notes.push("The AI didn't answer, so the project ideas come from templates.");
+      notes.push("Udovra didn't answer, so the project ideas come from templates.");
     }
   }
   const byAi = Object.values(ideas).filter((idea) => idea.ai).length;
-  return { ideas, aiUsed, notes, steps: [{ agent: "Planner", did: `${skills.length} project idea${skills.length === 1 ? "" : "s"}${byAi ? ` (${byAi} by the AI)` : ""}`, ms: Date.now() - started }] };
+  return { ideas, aiUsed, notes, steps: [{ agent: "Planner", did: `${skills.length} project idea${skills.length === 1 ? "" : "s"}${byAi ? ` (${byAi} by Udovra)` : ""}`, ms: Date.now() - started }] };
 }
 
 const PROJECT_HOURS = 15;

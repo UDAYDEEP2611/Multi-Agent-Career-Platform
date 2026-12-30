@@ -41,10 +41,10 @@ export const SERVICES = [
     title: "CV Maker",
     short: "A resume tailored to the job, in seconds.",
     description:
-      "Turn your portfolio into a clean, ATS-friendly resume and tailor it to a job description. AI picks and rewrites your most relevant work, and any line that adds a number or name your portfolio doesn't have is rejected.",
+      "Turn your portfolio into a clean, ATS-friendly resume and tailor it to a job description. Udovra picks and rewrites your most relevant work, and any line that adds a number or name your portfolio doesn't have is rejected.",
     features: [
       "Tailored to a pasted job description",
-      "AI rewrites checked against your own portfolio",
+      "Udovra's rewrites checked against your own portfolio",
       "Revise it in plain words: \"shorter summary, more on Python\"",
       "Save as PDF, copy the text or download a .txt"
     ],
@@ -191,7 +191,7 @@ export const SERVICES = [
   {
     id: "assistant",
     icon: "bi-chat-dots",
-    title: "AI Portfolio Assistant",
+    title: "Udovra Assistant",
     short: "Update and question your portfolio in chat.",
     description:
       "Tell it what to add or change in plain words, ask it to restyle your portfolio, or ask questions about your own career. It shows where each answer came from, and every change can be undone.",

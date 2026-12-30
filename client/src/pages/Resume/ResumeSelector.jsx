@@ -184,7 +184,7 @@ export default function ResumeSelector({ sources, selection, onChange }) {
           <p className="small text-muted mb-0 resume-summary-preview">{sources.summary}</p>
         ) : (
           <p className="small text-muted mb-0">
-            You haven't written a summary yet. With AI on, one is written from your experience and skills.
+            You haven't written a summary yet. With Udovra on, one is written from your experience and skills.
           </p>
         )}
       </SectionCard>

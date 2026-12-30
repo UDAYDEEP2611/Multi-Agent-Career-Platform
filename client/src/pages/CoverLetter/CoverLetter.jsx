@@ -10,6 +10,7 @@ import { STATIC_SITE } from "../../staticSite";
 import demoJobs from "../../demo/demoJobs.json";
 import { demoAccount } from "../../demo/demoMode";
 import "./coverLetter.css";
+import { BRAND_OFF } from "../../branding";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const JOB_DESCRIPTION_MIN = 50;
@@ -305,7 +306,7 @@ export default function CoverLetter() {
                   className="mb-3"
                   checked={useAi}
                   onChange={(event) => setUseAi(event.target.checked)}
-                  label={<span className="small">Write with AI when it's available <span className="text-muted">(otherwise, by rules from your portfolio)</span></span>}
+                  label={<span className="small">Write with Udovra when it's available <span className="text-muted">(otherwise, by rules from your portfolio)</span></span>}
                 />
 
                 <Button type="submit" className="w-100" disabled={loading || tooShort}>
@@ -326,7 +327,7 @@ export default function CoverLetter() {
             <div className="cl-toolbar d-flex flex-wrap align-items-center gap-2 mb-2">
               <Badge bg={result.aiUsed ? "primary" : "secondary"} className="me-auto">
                 <i className={`bi ${result.aiUsed ? "bi-stars" : "bi-gear"} me-1`} aria-hidden="true" />
-                {result.aiUsed ? "Written by AI, checked against your portfolio" : "Written by rules from your portfolio"}
+                {result.aiUsed ? "Written by Udovra, checked against your portfolio" : "Written by rules from your portfolio"}
               </Badge>
               <Button size="sm" variant={editing ? "primary" : "outline-primary"} onClick={() => setEditing((on) => !on)}>
                 <i className={`bi ${editing ? "bi-check2" : "bi-pencil"} me-1`} aria-hidden="true" />{editing ? "Done" : "Edit"}
@@ -405,7 +406,7 @@ export default function CoverLetter() {
                   </div>
                 )}
                 {!result.aiUsed && useAi && result.ai && !result.ai.available && result.ai.message && (
-                  <p className="small text-muted mt-2 mb-0"><i className="bi bi-info-circle me-1" aria-hidden="true" />{result.ai.message}</p>
+                  <p className="small text-muted mt-2 mb-0"><i className="bi bi-info-circle me-1" aria-hidden="true" />{BRAND_OFF}, so the letter was put together from your evidence by rules.</p>
                 )}
               </Card.Body>
             </Card>

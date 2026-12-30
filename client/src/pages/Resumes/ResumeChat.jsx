@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 
 import { AGENT_EVENTS, announce, getResumeChatStatus, getResumeSettings, sendResumeChat, undoAgentChange } from "../../api/agentApi";
-import { STATIC_SITE } from "../../staticSite";
 import "./resumeChat.css";
+import { BRAND, WORKING_TITLE, plainStep } from "../../branding";
 
 // The conversation is kept per design for this browser tab
 const storageKey = (designId) => `uuv.resume.chat.${designId}`;
@@ -14,19 +14,6 @@ function readMessages(designId) {
     return [];
   }
 }
-
-// What each step of the agent used, as a small tag
-const STEP_TAGS = [
-  [/Read your words/, "NLP"],
-  [/trained models/, "ML"],
-  [/GraphRAG/, "GraphRAG"],
-  [/search|BM25|embeddings/i, "RAG"],
-  [/A2A/, "A2A"],
-  [/MCP/, "MCP"],
-  [/language model/i, "LLM"],
-  [/rules|in-process/i, "Rules"]
-];
-const tagsOf = (step) => STEP_TAGS.filter(([pattern]) => pattern.test(step)).map(([, tag]) => tag);
 
 // Entries left off this resume, named from the portfolio
 const LISTS = { experience: "experiences", education: "educations", projects: "projects", skills: "skills", certifications: "certifications", achievements: "achievements", volunteering: "volunteering", publications: "publications", patents: "patents", interests: "interests", courses: "courses", languages: "languages", testScores: "testScores", recommendations: "recommendations" };
@@ -95,7 +82,7 @@ export default function ResumeChat({ show, onHide, design, data, hiddenEntries =
       // Entries switched on or off reload the portfolio data
       if (result.changed) announce(AGENT_EVENTS.portfolio);
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't reach the resume agent. Check that the server is running and try again.");
+      setError(err.response?.data?.message || "Udovra couldn't be reached. Please try again.");
       setText(clean);
     } finally {
       setSending(false);
@@ -143,7 +130,7 @@ export default function ResumeChat({ show, onHide, design, data, hiddenEntries =
           <h2 id="rd-chat-title" className="rd-chat-title">Customize {design.name}</h2>
           <p className={`rd-chat-status ${ai?.available ? "is-live" : ""}`}>
             <span className="rd-chat-dot" aria-hidden="true" />
-            {!ai ? "Connecting…" : ai.available ? `AI agent · ${ai.model}` : (STATIC_SITE ? "Built-in rules · demo, no language model" : "Built-in rules · start Ollama for free-form requests")}
+            {!ai ? "Connecting…" : ai.available ? BRAND : `${BRAND} · built-in rules (writing is off)`}
           </p>
         </div>
         <button type="button" className="btn-close" onClick={onHide} aria-label="Close" />
@@ -173,12 +160,11 @@ export default function ResumeChat({ show, onHide, design, data, hiddenEntries =
             {message.undone && <span className="rd-chat-undone"><i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Undone</span>}
             {message.steps?.length > 0 && (
               <details className="rd-chat-steps">
-                <summary>How the agent did it</summary>
+                <summary>How Udovra did it</summary>
                 <ol>
                   {message.steps.map((step) => (
                     <li key={step}>
-                      <span>{step}</span>
-                      {tagsOf(step).map((tag) => <em key={tag}>{tag}</em>)}
+                      <span>{plainStep(step)}</span>
                     </li>
                   ))}
                 </ol>
@@ -189,7 +175,7 @@ export default function ResumeChat({ show, onHide, design, data, hiddenEntries =
 
         {sending && (
           <div className="rd-chat-msg">
-            <div className="rd-chat-bubble rd-chat-typing" role="status" aria-label="The agent is working">
+            <div className="rd-chat-bubble rd-chat-typing" role="status" aria-label={WORKING_TITLE}>
               <span /><span /><span />
             </div>
           </div>
@@ -236,7 +222,7 @@ export default function ResumeChat({ show, onHide, design, data, hiddenEntries =
             onChange={(event) => setText(event.target.value)}
             placeholder="What should change on this resume?"
             maxLength={1000}
-            aria-label="Message to the resume agent"
+            aria-label="Message to Udovra"
           />
           <button type="submit" disabled={sending || !text.trim()} aria-label="Send">
             <i className="bi bi-arrow-up" aria-hidden="true" />

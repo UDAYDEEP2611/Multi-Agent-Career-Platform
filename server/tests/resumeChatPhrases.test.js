@@ -139,7 +139,7 @@ test("new text from the language model keeps to the facts", async () => {
   // No model running: says so, changes nothing
   ({ result, saved } = await run("rewrite my summary"));
   assert.equal(saved, undefined);
-  assert.match(result.reply, /start Ollama/);
+  assert.match(result.reply, /isn't available right now/);
 });
 
 test("rewording changes this resume only, keeps the words as typed, and never hides anything", async () => {

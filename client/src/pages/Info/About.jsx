@@ -2,12 +2,13 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { CONTACT } from "../Contact/contactInfo";
 import { publicUrl, STATIC_SITE } from "../../staticSite";
+import { BRAND, POWERED_BY, TAGLINE } from "../../branding";
 
 const STATS = [
   ["45", "portfolio designs"],
   ["28", "resume designs"],
-  ["7", "AI agents working together"],
-  ["109/109", "agent test cases pass"]
+  ["7", `${BRAND} specialists working together`],
+  ["109/109", "quality checks pass"]
 ];
 
 const VALUES = [
@@ -18,13 +19,13 @@ const VALUES = [
   },
   {
     icon: "bi-patch-check",
-    title: "AI that can't make things up",
+    title: `${BRAND} can't make things up`,
     text: "Rewritten text is checked against your portfolio. A line that adds a number or a name you never wrote is rejected."
   },
   {
     icon: "bi-person-check",
     title: "You stay in control",
-    text: "Agents ask before they save, ask which one when you could mean several entries, and every change can be undone."
+    text: `${BRAND} asks before it saves, asks which one when you could mean several entries, and every change can be undone.`
   },
   {
     icon: "bi-shield-lock",
@@ -34,23 +35,22 @@ const VALUES = [
 ];
 
 const STEPS = [
-  ["bi-pencil-square", "Build your portfolio", "Add experience, education, projects and skills, or just tell the assistant in a sentence."],
+  ["bi-pencil-square", "Build your portfolio", `Add experience, education, projects and skills, or just tell ${BRAND} in a sentence.`],
   ["bi-palette", "Pick a look", "Choose from 45 portfolio designs and 28 resume designs, or describe your own."],
   ["bi-file-earmark-person", "Tailor a resume", "Paste a job description and CV Maker picks and rewrites your most relevant work."],
   ["bi-bullseye", "Match and improve", "JobPilot scores each requirement, shows the evidence and suggests honest rewrites."]
 ];
 
-const AGENTS = [
-  ["bi-diagram-3", "Supervisor", "Reads each message and sends it to the right agent, or asks when it isn't sure."],
-  ["bi-input-cursor-text", "Data entry", "Adds and edits portfolio entries, asking for anything required that's missing."],
+// Udovra's specialists, each with one job
+const SPECIALISTS = [
+  ["bi-diagram-3", "Coordinator", "Reads each message and hands it to the right specialist, or asks when it isn't sure."],
+  ["bi-input-cursor-text", "Portfolio", "Adds and edits portfolio entries, asking for anything required that's missing."],
   ["bi-brush", "Design", "Changes colours, fonts and layouts, and creates custom designs."],
-  ["bi-chat-square-quote", "Q&A", "Answers from your own portfolio with hybrid RAG and GraphRAG, and lists its sources."],
-  ["bi-file-earmark-text", "Resume customizer", "Builds and revises resumes for a job, with every rewrite checked."],
-  ["bi-clipboard-check", "ATS Reviewer", "Checks keywords, structure and bullets, as its own agent over A2A."],
-  ["bi-easel", "Portfolio Designer", "Plans new designs, as its own agent over A2A."]
+  ["bi-chat-square-quote", "Q&A", "Answers questions from your own portfolio and documents, and shows where each answer came from."],
+  ["bi-file-earmark-text", "Resume writer", "Builds and revises resumes for a job, with every rewrite checked."],
+  ["bi-clipboard-check", "ATS reviewer", "Checks keywords, structure and bullet points the way hiring systems read them."],
+  ["bi-easel", "Portfolio designer", "Plans new portfolio designs from a description."]
 ];
-
-const STACK = ["React 19", "Vite", "Bootstrap", "Node.js", "Express 5", "MongoDB", "LangGraph", "LangChain", "MCP", "A2A", "Ollama", "Workers AI", "scikit-learn"];
 
 export default function About() {
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function About() {
           </h1>
           <p className="lead text-secondary col-lg-8 mx-auto mb-4">
             UltraUnityVerse brings your portfolio, resumes and job applications into one
-            place, with a team of AI agents that help you, and never make things up.
+            place, with {BRAND} to help you along the way, and it never makes things up.
           </p>
           <dl className="uuv-info-stats">
             {STATS.map(([value, label]) => (
@@ -89,7 +89,7 @@ export default function About() {
             <p className="text-secondary mb-3">
               Job seekers keep their career story scattered across old resumes, profiles
               and notes, then rewrite it for every application. Matching tools often hand
-              back a single percentage with no reason behind it, and AI writers happily
+              back a single percentage with no reason behind it, and writing tools happily
               invent results you never had.
             </p>
             <p className="text-secondary mb-0">
@@ -136,16 +136,16 @@ export default function About() {
 
       <section className="container py-5">
         <div className="text-center mb-4">
-          <p className="uuv-service-index mb-1">Under the hood</p>
-          <h2 className="h3 fw-bold mb-2">A team of AI agents</h2>
+          <p className="uuv-service-index mb-1">{TAGLINE}</p>
+          <h2 className="h3 fw-bold mb-2">Meet {BRAND}</h2>
           <p className="text-secondary col-lg-8 mx-auto mb-0">
-            Each agent has one job. They share the same tools over the Model Context
-            Protocol, and when no language model is running, rules and trained models
-            keep them working.
+            {BRAND} is the intelligence inside UltraUnityVerse: a team of specialists,
+            each with one job, working from the same record of your work. If its
+            writing is ever unavailable, built-in rules keep every tool working.
           </p>
         </div>
         <div className="uuv-info-agents">
-          {AGENTS.map(([icon, name, text]) => (
+          {SPECIALISTS.map(([icon, name, text]) => (
             <div key={name} className="uuv-info-agent">
               <i className={`bi ${icon}`} aria-hidden="true"></i>
               <div>
@@ -155,9 +155,7 @@ export default function About() {
             </div>
           ))}
         </div>
-        <ul className="uuv-info-stack list-unstyled" aria-label="Built with">
-          {STACK.map((item) => <li key={item}>{item}</li>)}
-        </ul>
+        <p className="text-center small text-secondary mt-4 mb-0"><i className="bi bi-stars me-1" aria-hidden="true"></i>{POWERED_BY}</p>
       </section>
 
       <section className="container pb-5">
@@ -170,9 +168,8 @@ export default function About() {
                   <p className="small text-uppercase fw-semibold text-secondary mb-1">Created by</p>
                   <h2 className="h4 fw-bold mb-2">Sai Uday R Udumula</h2>
                   <p className="text-secondary mb-3">
-                    UltraUnityVerse was designed and built by Sai Uday R Udumula, combining
-                    full-stack engineering with AI agents to make career tools that are
-                    useful and honest.
+                    UltraUnityVerse and {BRAND} were designed and built by Sai Uday R Udumula,
+                    to make career tools that are useful and honest.
                   </p>
                   <div className="d-flex gap-2 flex-wrap">
                     <a href={CONTACT.githubUrl} target="_blank" rel="noreferrer" className="btn btn-outline-secondary btn-sm">

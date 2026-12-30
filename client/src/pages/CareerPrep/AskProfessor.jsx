@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-boots
 import { askProfessor } from "../../api/careerPrepApi";
 import { AnswerText, PipelineRunning, PipelineTrace, SourceLinks } from "./careerPrepParts";
 import { errorText } from "./careerPrepText";
+import { BRAND, BRAND_OFF, LONG_WAIT, QUICK_WAIT } from "../../branding";
 
 const AGENTS = [
   ["Planner", "Finds the subject and what to search for"],
@@ -36,9 +37,9 @@ function Turn({ turn, onAsk, busy }) {
       <Card className="shadow-sm cp-turn-answer">
         <Card.Body>
           <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <span className="fw-semibold"><i className="bi bi-mortarboard me-1" aria-hidden="true" />Professor of {turn.subject}</span>
+            <span className="fw-semibold"><i className="bi bi-mortarboard me-1" aria-hidden="true" />{BRAND} · Professor of {turn.subject}</span>
             <Badge bg={turn.aiUsed ? "primary-subtle" : "light"} text={turn.aiUsed ? "primary-emphasis" : "secondary"} className="border fw-normal">
-              {turn.aiUsed ? <><i className="bi bi-stars me-1" aria-hidden="true" />AI answer from the web</> : "What the sources say (AI off)"}
+              {turn.aiUsed ? <><i className="bi bi-stars me-1" aria-hidden="true" />{BRAND}, researched on the web</> : `What the sources say (${BRAND}'s writing was off)`}
             </Badge>
           </div>
           {turn.sections?.length ? turn.sections.map((part) => (
@@ -47,7 +48,7 @@ function Turn({ turn, onAsk, busy }) {
               <AnswerText text={part.text} sources={turn.sources} />
             </section>
           )) : <AnswerText text={turn.answer} sources={turn.sources} />}
-          {turn.aiUsed && <p className="small text-muted fst-italic mb-3">AI answers can get details wrong: check anything important against the sources below.</p>}
+          {turn.aiUsed && <p className="small text-muted fst-italic mb-3">Udovra can get details wrong: check anything important against the sources below.</p>}
           {turn.keyPoints.length > 0 && (
             <div className="cp-keypoints mb-3">
               <div className="small fw-semibold mb-1">Remember</div>
@@ -123,7 +124,7 @@ export default function AskProfessor({ aiAvailable }) {
       // To the start of the new answer
       setTimeout(() => [...document.querySelectorAll(".cp-turn")].pop()?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (requestError) {
-      if (!controller.signal.aborted) setError(errorText(requestError, "The professor couldn't answer. Please try again."));
+      if (!controller.signal.aborted) setError(errorText(requestError, `${BRAND} couldn't answer. Please try again.`));
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }
@@ -172,7 +173,7 @@ export default function AskProfessor({ aiAvailable }) {
                 className="mb-3"
                 checked={useAi}
                 onChange={(event) => setUseAi(event.target.checked)}
-                label={<span className="small">Use the AI professor {aiAvailable ? "" : <span className="text-muted">(not running now: you get what the sources say)</span>}</span>}
+                label={<span className="small">Use Udovra {aiAvailable ? "" : <span className="text-muted">(not available now: you get what the sources say)</span>}</span>}
               />
               <Button type="submit" className="w-100" disabled={loading || question.trim().length < 5}>
                 {loading ? <><Spinner size="sm" className="me-2" />Researching…</> : <><i className="bi bi-send me-2" aria-hidden="true" />Ask the professor</>}
@@ -188,12 +189,12 @@ export default function AskProfessor({ aiAvailable }) {
 
       <Col lg={8}>
         {error && <Alert variant="danger" dismissible onClose={() => setError("")}>{error}</Alert>}
-        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{ai.message || "The AI isn't available"}, so the answer is what the best sources say.</Alert>}
+        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{BRAND_OFF}, so the answer is what the best sources say.</Alert>}
         {turns.length === 0 && !loading && (
           <Card className="shadow-sm border-dashed">
             <Card.Body className="text-center text-muted py-5">
               <i className="bi bi-mortarboard fs-1 d-block mb-2" aria-hidden="true" />
-              Ask anything you're studying for an interview. A professor of the subject researches it on the web and explains it thoroughly: the direct answer, how it works, an example, the common mistakes, and why it matters, with links to the sources.
+              Ask anything you're studying for an interview. Udovra, as a professor of the subject, researches it on the web and explains it thoroughly: the direct answer, how it works, an example, the common mistakes, and why it matters, with links to the sources.
             </Card.Body>
           </Card>
         )}
@@ -201,7 +202,7 @@ export default function AskProfessor({ aiAvailable }) {
         {loading && (
           <>
             <div className="cp-turn-question mb-2"><i className="bi bi-person-circle me-2" aria-hidden="true" />{question}</div>
-            <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? "With the AI this takes up to half a minute." : "This takes a few seconds."} />
+            <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? LONG_WAIT : QUICK_WAIT} />
           </>
         )}
       </Col>

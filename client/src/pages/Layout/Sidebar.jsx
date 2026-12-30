@@ -32,9 +32,9 @@ const extraItems = [
   { path: "/dashboard/patents", icon: "bi-lightbulb", label: "Patents" }
 ];
 
-// What the agents keep and use, and who can reach them
+// What Udovra keeps and uses, and which apps can reach it
 const agentItems = [
-  { path: "/dashboard/memory", icon: "bi-memory", label: "Agent Memory", locked: true },
+  { path: "/dashboard/memory", icon: "bi-memory", label: "Udovra Memory", locked: true },
   { path: "/dashboard/knowledge", icon: "bi-journal-richtext", label: "Knowledge Docs", locked: true },
   { path: "/dashboard/mcp", icon: "bi-plug", label: "MCP Access", locked: true }
 ];
@@ -179,7 +179,7 @@ export default function Sidebar() {
         <MoreSections compact={compact} />
       </div>
 
-      <div className="sidebar-heading sidebar-heading-account">AI AGENTS</div>
+      <div className="sidebar-heading sidebar-heading-account">UDOVRA</div>
       {links(agentItems, !user?.isGuest)}
 
       <div className="sidebar-heading sidebar-heading-account">ACCOUNT</div>

@@ -5,6 +5,7 @@ import { createSkillPlan, deleteSkillPlan, getSkillPlan, getSkillPlans, setPlanS
 import { createUserSkill } from "../../api/userSkillApi";
 import { PipelineRunning, PipelineTrace } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
+import { LONG_WAIT, QUICK_WAIT } from "../../branding";
 
 const JOB_DESCRIPTION_MIN = 50;
 const STEP_ICONS = { learn: "bi-book", build: "bi-hammer", certify: "bi-patch-check", show: "bi-person-badge" };
@@ -40,7 +41,7 @@ function StepRow({ step, onToggle, busy }) {
               <a href={step.url} target="_blank" rel="noopener noreferrer" className="fw-semibold cp-step-title">{step.title}<i className="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true" /></a>
             ) : <span className="fw-semibold cp-step-title">{step.title}</span>}
             {step.optional && <Badge bg="light" text="secondary" className="border">Optional</Badge>}
-            {step.ai && <Badge bg="light" text="primary" className="border"><i className="bi bi-stars me-1" aria-hidden="true" />AI idea</Badge>}
+            {step.ai && <Badge bg="light" text="primary" className="border"><i className="bi bi-stars me-1" aria-hidden="true" />Udovra idea</Badge>}
             <span className="small text-muted ms-auto text-nowrap">Week {step.week} · ~{step.hours}h</span>
           </div>
           {step.detail && <div className="small text-muted mt-1">{step.detail}</div>}
@@ -315,7 +316,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
                 className="mb-3"
                 checked={useAi}
                 onChange={(event) => setUseAi(event.target.checked)}
-                label={<span className="small">Use the AI for project ideas {aiAvailable ? "" : <span className="text-muted">(not running now: templates)</span>}</span>}
+                label={<span className="small">Use Udovra for project ideas {aiAvailable ? "" : <span className="text-muted">(not available now: templates)</span>}</span>}
               />
               <Button type="submit" className="w-100" disabled={loading || !ready || plans.length >= maxPlans}>
                 {loading ? <><Spinner size="sm" className="me-2" />Planning…</> : <><i className="bi bi-signpost-split me-2" aria-hidden="true" />Make my plan</>}
@@ -346,7 +347,7 @@ export default function SkillGapPlan({ applications, fromApplication, fromCheck,
       <Col lg={8}>
         {error && <Alert variant="danger" dismissible onClose={() => setError("")}>{error}</Alert>}
         {loading ? (
-          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? "With the AI this takes up to a minute." : "This takes a few seconds."} />
+          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? LONG_WAIT : QUICK_WAIT} />
         ) : current ? (
           <PlanView key={current._id} plan={current} onChange={changed} onDelete={remove} />
         ) : !listLoading && (

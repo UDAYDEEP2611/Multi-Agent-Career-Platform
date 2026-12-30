@@ -47,7 +47,7 @@ export default function SummaryAiWriter({ busy, onUse, onEdit }) {
       <Card.Header className="bg-body border-bottom px-4 py-3">
         <h5 className="fw-semibold mb-1">
           <i className="bi bi-stars me-2 summary-ai-icon" aria-hidden="true" />
-          AI Summary Writer
+          Udovra Summary Writer
         </h5>
         <p className="small text-secondary mb-0">
           Get 5 versions in different styles, written only from your portfolio. Each one states your
@@ -76,7 +76,7 @@ export default function SummaryAiWriter({ busy, onUse, onEdit }) {
                 value={instructions}
                 maxLength={500}
                 onChange={(e) => setInstructions(e.target.value)}
-                placeholder="e.g. emphasize RAG and agents, keep it under 80 words"
+                placeholder="e.g. emphasize leadership, keep it under 80 words"
                 disabled={generating}
               />
             </Form.Group>
@@ -119,7 +119,7 @@ export default function SummaryAiWriter({ busy, onUse, onEdit }) {
             </Button>
             {generating && (
               <span className="small text-secondary">
-                The local AI writes and checks each version; this can take a minute or two.
+                Udovra writes and checks each version; this can take a minute or two.
               </span>
             )}
           </div>

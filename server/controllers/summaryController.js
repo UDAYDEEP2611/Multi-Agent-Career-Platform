@@ -252,7 +252,7 @@ exports.generateSummaries = async (req, res) => {
     if (!source.experiences.length && !source.projects.length && !source.skills.length && !source.summary) {
       return res.status(400).json({
         success: false,
-        message: "Add some experience, projects or skills first: the AI writes only from your portfolio"
+        message: "Add some experience, projects or skills first: Udovra writes only from your portfolio"
       });
     }
 
@@ -268,7 +268,7 @@ exports.generateSummaries = async (req, res) => {
     if (!result.variants.length) {
       return res.status(502).json({
         success: false,
-        message: "The AI couldn't write a version that passed the checks. Try again, or add more detail to your portfolio.",
+        message: "Udovra couldn't write a version that passed the checks. Try again, or add more detail to your portfolio.",
         notes: result.notes
       });
     }

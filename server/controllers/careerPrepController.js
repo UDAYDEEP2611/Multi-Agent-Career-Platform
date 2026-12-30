@@ -41,7 +41,7 @@ function abortOnClose(res) {
 }
 
 async function aiFor(useAi) {
-  if (!useAi) return { available: false, model: "", message: "The AI is off for this." };
+  if (!useAi) return { available: false, model: "", message: "Udovra's writing is off for this." };
   return ollamaStatus();
 }
 

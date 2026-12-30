@@ -5,6 +5,7 @@ import { CONTACT } from "../Contact/contactInfo";
 import { SERVICES } from "../Info/servicesData";
 import { CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
 import "./footer.css";
+import { BRAND, PLATFORM, POWERED_BY, TAGLINE } from "../../branding";
 import { DEMO_FORMS, publicUrl, STATIC_SITE } from "../../staticSite";
 
 const TOOL_LINKS = [
@@ -122,7 +123,7 @@ function BrandColumn() {
       </Link>
       <p className="uuv-footer-about-text">
         Record your career once, then turn it into portfolio websites,
-        tailored resumes, cover letters and honest job matches. The AI
+        tailored resumes, cover letters and honest job matches. {BRAND}
         helps you write, but never makes up facts.
       </p>
       <ul className="uuv-footer-stats">
@@ -226,7 +227,7 @@ export default function Footer() {
         </div>
 
         <div className="uuv-footer-bottom">
-          <p>© {year} UltraUnityVerse. All rights reserved.</p>
+          <p>© {year} {PLATFORM}. All rights reserved. <span className="uuv-footer-powered"><i className="bi bi-stars" aria-hidden="true"></i> {POWERED_BY} · {TAGLINE}</span></p>
           <div className="uuv-footer-social">
             <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer" aria-label="Find us on the map"><i className="bi bi-geo-alt-fill" aria-hidden="true"></i></a>
             <a href={CONTACT.phoneUrl} aria-label="Call us"><i className="bi bi-telephone-fill" aria-hidden="true"></i></a>

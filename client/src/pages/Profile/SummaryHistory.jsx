@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Badge, Button, Card } from "react-bootstrap";
+import { originLabel } from "../../branding";
 
 const SHOWN = 3;
 
@@ -33,7 +34,7 @@ export default function SummaryHistory({ history, busy, onRestore, onDelete }) {
             <li key={entry._id} className="list-group-item px-4 py-3">
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <div className="small text-secondary">
-                  {entry.origin && <Badge bg="secondary" className="me-2 fw-normal">{entry.origin}</Badge>}
+                  {entry.origin && <Badge bg="secondary" className="me-2 fw-normal">{originLabel(entry.origin)}</Badge>}
                   Replaced {when(entry.savedAt)}
                 </div>
                 <div className="btn-group btn-group-sm">

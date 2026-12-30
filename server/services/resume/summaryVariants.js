@@ -242,7 +242,7 @@ async function generateSummaryVariants({ llm, source, targetTitle = "", jobDescr
       variants.push({ id: style.id, label: style.label, hint: style.hint, summary: draft, words: wordCount(draft), review });
     } catch (error) {
       if (signal?.aborted) throw error;
-      notes.push(`${style.label}: the AI didn't answer (${error.message}).`);
+      notes.push(`${style.label}: Udovra didn't answer this time.`);
     }
   }
 

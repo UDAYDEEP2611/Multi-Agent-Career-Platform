@@ -227,7 +227,7 @@ exports.compareResume = async (req, res) => {
     const ai = await ollamaStatus();
     const match = await compareResume({ resume, jobDescription, jobTitle, company, llm: ai.available ? createOllamaLlm() : null });
     const notes = [...match.notes];
-    if (!ai.available) notes.push("The AI isn't running, so the job was read from its headings and wording only.");
+    if (!ai.available) notes.push("Udovra's writing isn't available, so the job was read from its headings and wording only.");
     if (!found.structured) notes.push("Couldn't find the resume's sections, so the whole text was checked as one block.");
 
     const ats = atsFileCheck({ text, meta, parsed, type: req.file.detectedType, keywordScore: match.keywords.score });

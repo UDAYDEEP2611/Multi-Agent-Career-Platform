@@ -303,7 +303,7 @@ async function grasp({ source, headline, targetRoles }, config) {
     };
   } catch (error) {
     if (signal?.aborted) throw error;
-    return { facts, core: fallback, notes: ["The AI couldn't read your summary closely; wrote from your titles and skills."] };
+    return { facts, core: fallback, notes: ["Udovra couldn't read your summary closely; wrote from your titles and skills."] };
   }
 }
 

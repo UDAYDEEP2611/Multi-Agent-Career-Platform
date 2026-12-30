@@ -26,7 +26,7 @@ export default function DemoJobPicker({ file, onFile, onPreview, onJob }) {
       <Form.Group className="mb-3">
         <Form.Label className="small fw-semibold">Resume</Form.Label>
         <div className="small">{name}'s resume, written from their portfolio</div>
-        <Form.Text>The demo can't read uploaded files. It checks with rules only, without AI.</Form.Text>
+        <Form.Text>The demo can't read uploaded files. It checks with built-in rules only, without Udovra.</Form.Text>
         {file && (
           <div className="mt-2">
             <Button size="sm" variant="outline-secondary" onClick={onPreview}>

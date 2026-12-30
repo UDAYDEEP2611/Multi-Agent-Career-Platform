@@ -116,7 +116,7 @@ test("the resume agent gets its tools over MCP and its review from the A2A agent
   process.env.A2A_REVIEWER_URL = reviewerUrl;
 
   assert.match(fallback.agents.reviewedBy, /built-in/);
-  assert.ok(fallback.notes.some((note) => /wasn't reachable/.test(note)));
+  assert.ok(fallback.notes.some((note) => /wasn't available/.test(note)));
   assert.equal(fallback.review.score, viaAgents.review.score);
 });
 

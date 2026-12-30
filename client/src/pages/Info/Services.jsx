@@ -11,10 +11,10 @@ const FLOW = [
 ];
 
 const FAQ = [
-  ["Does the AI make things up?", "No. Rewritten text is checked against your portfolio, and a line that adds a number or a name you never wrote is rejected. JobPilot's rewrites only name skills your work already shows."],
-  ["Does it work without AI?", "Yes. The assistant, CV Maker and JobPilot keep working when the AI is off. AI makes the writing better, not possible."],
+  ["Does Udovra make things up?", "No. Rewritten text is checked against your portfolio, and a line that adds a number or a name you never wrote is rejected. JobPilot's rewrites only name skills your work already shows."],
+  ["Does it work when Udovra's writing is off?", "Yes. Chat, CV Maker, JobPilot and Career Prep keep working on built-in rules. Udovra makes the writing better, not possible."],
   ["What can I upload to JobPilot?", "A resume as a PDF, DOCX, RTF or TXT file, plus the job description as text. Each result stays in your Log Book for 72 hours."],
-  ["Can I undo what the assistant changed?", "Yes. Each chat message's changes are recorded together, and one click puts back what they replaced."]
+  ["Can I undo what Udovra changed?", "Yes. Each chat message's changes are recorded together, and one click puts back what they replaced."]
 ];
 
 export default function Services() {

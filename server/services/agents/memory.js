@@ -177,7 +177,7 @@ function summarizeEpisode(episode) {
   const asked = episode.turns.map((turn) => clean(turn.user, 80)).filter(Boolean);
   const did = [...new Set(episode.turns.map((turn) => AGENT_DID[turn.agent]).filter(Boolean))];
   const first = asked.slice(0, 3).map((text) => `"${text}"`).join(", ");
-  return clean(`${asked.length} message${asked.length === 1 ? "" : "s"}${first ? `: ${first}${asked.length > 3 ? "…" : ""}` : ""}${did.length ? `. The agents ${did.join(", ")}.` : ""}`, 600);
+  return clean(`${asked.length} message${asked.length === 1 ? "" : "s"}${first ? `: ${first}${asked.length > 3 ? "…" : ""}` : ""}${did.length ? `. Udovra ${did.join(", ")}.` : ""}`, 600);
 }
 
 function closeEpisode(episode) {

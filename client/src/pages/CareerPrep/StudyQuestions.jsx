@@ -4,6 +4,7 @@ import { createStudySet, deleteInterviewPrep, getInterviewPrep, getStudySets } f
 import { PipelineRunning } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
 import { PrepView } from "./QuestionSet";
+import { BRAND_OFF, LONG_WAIT, QUICK_WAIT } from "../../branding";
 
 const AGENTS = [
   ["Planner", "Reads the subject and level"],
@@ -126,7 +127,7 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
                 className="mb-3"
                 checked={useAi}
                 onChange={(event) => setUseAi(event.target.checked)}
-                label={<span className="small">Use the AI professor {aiAvailable ? "" : <span className="text-muted">(not running now: real questions and rules only)</span>}<span className="text-muted d-block">Writes questions with model answers at each level. Slower.</span></span>}
+                label={<span className="small">Use Udovra {aiAvailable ? "" : <span className="text-muted">(not available now: real questions and rules only)</span>}<span className="text-muted d-block">Writes questions with model answers at each level. Slower.</span></span>}
               />
               <Button type="submit" className="w-100" disabled={loading || subject.trim().length < 2 || full}>
                 {loading ? <><Spinner size="sm" className="me-2" />Researching…</> : <><i className="bi bi-journal-bookmark me-2" aria-hidden="true" />Get study questions</>}
@@ -155,9 +156,9 @@ export default function StudyQuestions({ aiAvailable, maxSets }) {
 
       <Col lg={8}>
         {error && <Alert variant="danger" dismissible onClose={() => setError("")}>{error}</Alert>}
-        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{ai.message || "The AI isn't available"}, so the set is real questions with their answers and study questions.</Alert>}
+        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{BRAND_OFF}, so the set is real questions with their answers and study questions.</Alert>}
         {loading ? (
-          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? "With the AI professor this takes about a minute." : "This takes a few seconds."} />
+          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? LONG_WAIT : QUICK_WAIT} />
         ) : current ? (
           <PrepView key={current._id} prep={current} useAi={useAi} onChange={changed} onDelete={remove} />
         ) : !listLoading && (

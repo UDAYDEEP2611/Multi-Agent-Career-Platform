@@ -21,7 +21,7 @@ function lengthAdvice(pages, years) {
   };
 }
 
-export default function AtsReport({ review, notes, aiUsed, model, agents, addedSkills = [], criticalSkills = [], onRemoveSkill, wovenKeywords = [], onUndoWoven, pages = 1, yearsOfExperience = 0 }) {
+export default function AtsReport({ review, notes, aiUsed, agents, addedSkills = [], criticalSkills = [], onRemoveSkill, wovenKeywords = [], onUndoWoven, pages = 1, yearsOfExperience = 0 }) {
   const color = scoreColor(review.score);
   const length = lengthAdvice(pages, yearsOfExperience);
 
@@ -33,15 +33,14 @@ export default function AtsReport({ review, notes, aiUsed, model, agents, addedS
           <div>
             <div className="fw-semibold">ATS readability</div>
             <div className="small text-muted">
-              {aiUsed ? `Content improved with ${model}` : "Your own wording, tidied"}
+              {aiUsed ? "Content improved by Udovra" : "Your own wording, tidied"}
             </div>
           </div>
         </div>
 
         {agents && (
           <div className="small text-muted border rounded px-2 py-1 mb-3">
-            <div><i className="bi bi-diagram-3 me-1" aria-hidden="true" />Reviewed by: {agents.reviewedBy}</div>
-            <div><i className="bi bi-plug me-1" aria-hidden="true" />MCP tools used: {agents.mcpTools.join(", ")}</div>
+            <div><i className="bi bi-diagram-3 me-1" aria-hidden="true" />Reviewed by Udovra's ATS reviewer</div>
           </div>
         )}
 

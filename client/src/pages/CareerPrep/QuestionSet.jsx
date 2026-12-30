@@ -61,7 +61,7 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
           <Badge bg={kind.bg} text={kind.bg === "warning" || kind.bg === "info" ? "dark" : undefined}>{kind.label}</Badge>
           {!question.level && !["Your questions", "Behavioral"].includes(question.topic) && <Badge bg="light" text="dark" className="border">{question.topic}</Badge>}
           {question.real && <Badge bg="light" text="dark" className="border" title="Asked by real developers, ranked by votes"><i className="bi bi-people me-1" aria-hidden="true" />Real question{question.votes ? ` · ${question.votes.toLocaleString("en-US")} votes` : ""}</Badge>}
-          {question.ai && <Badge bg="light" text="primary" className="border"><i className="bi bi-stars me-1" aria-hidden="true" />AI</Badge>}
+          {question.ai && <Badge bg="light" text="primary" className="border"><i className="bi bi-stars me-1" aria-hidden="true" />Udovra</Badge>}
           {question.gap && <Badge bg="light" text="danger" className="border">Not in your portfolio yet</Badge>}
           {latest && <Badge bg={scoreVariant(latest.score)} className="ms-auto">Practiced · {latest.score}/5</Badge>}
         </div>
@@ -120,7 +120,7 @@ export function QuestionCard({ question, prepId, useAi, onAnswered, open, onTogg
           {feedback && (
             <Alert variant={scoreVariant(feedback.score)} className="mt-3 mb-0 small" aria-live="polite">
               <div className="fw-semibold mb-1">
-                Score: {feedback.score}/5 <span className="fw-normal text-muted">· {feedback.aiUsed ? "reviewed by the AI" : "checked by rules"}</span>
+                Score: {feedback.score}/5 <span className="fw-normal text-muted">· {feedback.aiUsed ? "reviewed by Udovra" : "checked by built-in rules"}</span>
               </div>
               {feedback.strengths.length > 0 && (<><div className="fw-semibold">Good</div><ul className="mb-1 ps-3">{feedback.strengths.map((item) => <li key={item}>{item}</li>)}</ul></>)}
               {feedback.improve.length > 0 && (<><div className="fw-semibold">To improve</div><ul className="mb-1 ps-3">{feedback.improve.map((item) => <li key={item}>{item}</li>)}</ul></>)}

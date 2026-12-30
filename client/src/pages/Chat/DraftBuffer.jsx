@@ -42,7 +42,7 @@ function DraftCard({ draft, onConfirmed, onChanged }) {
           <p className="uuv-draft-title">{draft.summary}</p>
           <p className="small text-secondary mb-0">
             {draft.section === "profile" || draft.section === "summary" ? "Confirming updates your " + draft.sectionLabel + ". " : ""}
-            Prepared by the data entry agent{draft.sourceText ? <> from “{draft.sourceText.split("\n")[0].slice(0, 90)}”</> : ""}
+            Prepared by the portfolio specialist{draft.sourceText ? <> from “{draft.sourceText.split("\n")[0].slice(0, 90)}”</> : ""}
           </p>
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -139,7 +139,7 @@ export default function DraftBuffer({ section, onAdded }) {
             <i className="bi bi-inbox text-primary" aria-hidden="true" />
             <h2 className="h6 fw-bold mb-0">Buffer zone</h2>
             <Badge bg="primary" pill>{drafts.length}</Badge>
-            <span className="small text-secondary">Check what the assistant prepared, then confirm to add it.</span>
+            <span className="small text-secondary">Check what Udovra prepared, then confirm to add it.</span>
           </div>
           {drafts.map((draft) => (
             <DraftCard

@@ -153,7 +153,7 @@ async function weaveKeywords({ llm, resume, source, keywords, maxLength, progres
   const entries = entriesOf(resume, source);
   if (!keywords.length || !entries.length) return { resume, woven: [], unplaced: keywords, notes: [], calls: 0 };
 
-  progress(`Keyword Matcher agent: finding where ${keywords.join(", ")} fit your work`);
+  progress(`Udovra is finding where ${keywords.join(", ")} fit your work`);
   const placements = await matchKeywords(llm, keywords, entries, signal);
   let calls = 1;
 
@@ -169,7 +169,7 @@ async function weaveKeywords({ llm, resume, source, keywords, maxLength, progres
     const position = next[listKey].findIndex((item) => item.id === id);
     const before = next[listKey][position].bullets[index];
 
-    progress(`Keyword Weaver agent: adding ${placed.join(" and ")} to "${entry.item.title}"`);
+    progress(`Udovra is adding ${placed.join(" and ")} to "${entry.item.title}"`);
     try {
       const { bullet, calls: used } = await weaveBullet(llm, { bullet: before, story: entry.story, keywords: placed, maxLength: maxLength[listKey] }, signal);
       calls += used;

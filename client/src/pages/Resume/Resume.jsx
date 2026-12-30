@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import { fitSummary, generateResume, getResumeSources, recalculateMatch, reviseResume } from "../../api/resumeApi";
-import { STATIC_SITE } from "../../staticSite";
 import { fitRequest, fitScore, fitsLines, measureSummary } from "./summaryLines";
 import JobMatchCard from "./JobMatchCard";
 import ResumeSelector from "./ResumeSelector";
@@ -16,6 +15,7 @@ import { resumeToText } from "./resumeText";
 import "./resume.css";
 import { CvMakerIcon } from "../Layout/FeatureIcons";
 import JobLinkImport from "../Common/JobLinkImport";
+import { BRAND, BRAND_OFF } from "../../branding";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const INSTRUCTIONS_MAX = 1000;
@@ -422,7 +422,7 @@ export default function Resume() {
         )}
 
         <p className="small text-muted resume-no-print">
-          <i className="bi bi-pencil me-1" />Click any part of the resume to edit it; your changes show as you type. Always read AI-written text before you send it.
+          <i className="bi bi-pencil me-1" />Click any part of the resume to edit it; your changes show as you type. Always read text Udovra wrote before you send it.
         </p>
 
         {summaryFit && (
@@ -472,7 +472,7 @@ export default function Resume() {
                   <Card.Body>
                     <Form.Label htmlFor="resume-revision" className="fw-semibold mb-1">Revise with instructions</Form.Label>
                     <p className="small text-muted mb-2">
-                      Say what this resume doesn't follow yet. The agents rewrite only those parts, using facts from your portfolio.
+                      Say what this resume doesn't follow yet. Udovra rewrites only those parts, using facts from your portfolio.
                     </p>
                     <Form.Control
                       id="resume-revision"
@@ -544,7 +544,6 @@ export default function Resume() {
                 review={result.review}
                 notes={result.notes}
                 aiUsed={result.aiUsed}
-                model={result.model}
                 agents={result.agents}
                 addedSkills={result.resume.skills.added || []}
                 criticalSkills={result.resume.skills.addedCritical || []}
@@ -568,7 +567,7 @@ export default function Resume() {
       <div className="mb-4">
         <h2 className="mb-1"><CvMakerIcon className="me-2" />CV Maker</h2>
         <p className="text-muted mb-0">
-          Choose what goes on your resume. It's laid out to pass applicant tracking systems (ATS), and the AI can sharpen the wording.
+          Choose what goes on your resume. It's laid out to pass applicant tracking systems (ATS), and Udovra can sharpen the wording.
         </p>
       </div>
 
@@ -668,12 +667,12 @@ export default function Resume() {
                     <Form.Text>
                       {useAi
                         ? `${keywordList(includeKeywords).length}/${INCLUDE_KEYWORDS_MAX}. Only add skills you've used; each goes into the work it fits.`
-                        : "Turn on \"Improve with AI\" to work these into your bullets."}
+                        : "Turn on \"Improve with Udovra\" to work these into your bullets."}
                     </Form.Text>
                   </Form.Group>
 
                   <Form.Group className="mb-3" controlId="resume-instructions">
-                    <Form.Label className="small">Extra instructions <span className="text-muted">(for the AI)</span></Form.Label>
+                    <Form.Label className="small">Extra instructions <span className="text-muted">(for Udovra)</span></Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={3}
@@ -685,7 +684,7 @@ export default function Resume() {
                     <Form.Text>
                       {useAi
                         ? `${instructions.length}/${INSTRUCTIONS_MAX}`
-                        : "Turn on \"Improve with AI\" to use these. Contact switches work either way."}
+                        : "Turn on \"Improve with Udovra\" to use these. Contact switches work either way."}
                     </Form.Text>
                   </Form.Group>
 
@@ -695,19 +694,19 @@ export default function Resume() {
                         type="switch"
                         id="resume-use-ai"
                         className="mb-0"
-                        label="Improve with AI"
+                        label="Improve with Udovra"
                         checked={useAi}
                         disabled={!ai.available}
                         onChange={(e) => setUseAi(e.target.checked)}
                       />
                       <Badge bg={ai.available ? "success" : "secondary"} className="ms-auto fw-normal">
-                        {ai.available ? `${STATIC_SITE ? "Workers AI" : "Ollama"} · ${ai.model}` : "AI offline"}
+                        {ai.available ? `${BRAND} is on` : `${BRAND} is off`}
                       </Badge>
                     </div>
                     <div className="small text-muted mt-2">
                       {ai.available
-                        ? "A local AI agent rewrites your summary and bullet points with action verbs and job keywords. It only uses facts from your portfolio."
-                        : ai.message}
+                        ? "Udovra rewrites your summary and bullet points with action verbs and job keywords. It only uses facts from your portfolio."
+                        : `${BRAND_OFF}, so your own wording is used.`}
                     </div>
                   </div>
                 </fieldset>
@@ -716,7 +715,7 @@ export default function Resume() {
                   <div>
                     <div className="d-flex align-items-center gap-2 mb-2">
                       <Spinner animation="border" size="sm" variant="primary" />
-                      <span className="fw-medium">{useAi ? "The AI is writing your resume..." : "Building your resume..."}</span>
+                      <span className="fw-medium">{useAi ? "Udovra is writing your resume..." : "Building your resume..."}</span>
                     </div>
                     <ul className="list-unstyled small text-muted mb-3 resume-progress">
                       {progress.map((message, index) => (
@@ -731,7 +730,7 @@ export default function Resume() {
                 ) : (
                   <Button className="w-100" size="lg" onClick={build}>
                     <i className={`bi ${useAi ? "bi-stars" : "bi-file-earmark-text"} me-2`} />
-                    {useAi ? "Build resume with AI" : "Build resume"}
+                    {useAi ? "Build resume with Udovra" : "Build resume"}
                   </Button>
                 )}
               </Card.Body>

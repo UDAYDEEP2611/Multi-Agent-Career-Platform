@@ -29,7 +29,7 @@ exports.writeLetter = async (req, res) => {
     const user = await User.findById(userId).select("username email").lean();
     const [source, ai] = await Promise.all([
       gatherResumeData(userId, user, { audience: "resume" }),
-      request.useAi ? ollamaStatus() : Promise.resolve({ available: false, message: "The AI is off for this letter." })
+      request.useAi ? ollamaStatus() : Promise.resolve({ available: false, message: "Udovra's writing is off for this letter." })
     ]);
     const llm = ai.available ? createOllamaLlm() : null;
     const result = await writeCoverLetter({ source, request, llm, signal: controller.signal });

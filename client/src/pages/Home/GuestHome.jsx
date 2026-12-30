@@ -25,7 +25,7 @@ export default function GuestHome() {
       <p className="lead text-secondary mb-4">
         Build and manage professional portfolios
         tailored to your career goals, powered by
-        intelligent AI workflows.
+        Udovra. Intelligence, Unified.
       </p>
 
       <div className="d-flex gap-3 justify-content-center flex-wrap">

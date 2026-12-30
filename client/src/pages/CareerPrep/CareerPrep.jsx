@@ -9,6 +9,7 @@ import StudyQuestions from "./StudyQuestions";
 import AskProfessor from "./AskProfessor";
 import { CAREER_PREP_TABS, errorText } from "./careerPrepText";
 import "./careerPrep.css";
+import { brandStatus } from "../../branding";
 
 const TABS = CAREER_PREP_TABS;
 
@@ -64,7 +65,7 @@ export default function CareerPrep() {
               </Badge>
             ))}
             <Badge bg={status.ai?.available ? "primary-subtle" : "light"} text={status.ai?.available ? "primary-emphasis" : "secondary"} className="border fw-normal">
-              <i className="bi bi-stars me-1" aria-hidden="true" />{status.ai?.available ? `AI: ${status.ai.model}` : "AI off: rules only"}
+              <i className="bi bi-stars me-1" aria-hidden="true" />{brandStatus(status.ai)}
             </Badge>
           </div>
         )}

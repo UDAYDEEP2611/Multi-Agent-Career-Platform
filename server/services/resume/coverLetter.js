@@ -210,14 +210,14 @@ async function writeCoverLetter({ source, request, llm = null, signal }) {
         draft = ((await llm.invokeJson(LETTER_PROMPT, { ...payload, lastDraft: draft, fix: `Your last draft ${problem}. Fix that.` }, signal)).paragraphs || []).map(clean).filter(Boolean);
         problem = letterRejection(draft, checks);
       }
-      if (problem) notes.push(`The AI's letter ${problem}, so this one is put together from your portfolio by rules.`);
+      if (problem) notes.push(`Udovra's letter ${problem}, so this one is put together from your portfolio by rules.`);
       else {
         paragraphs = draft;
         aiUsed = true;
       }
     } catch (error) {
       if (signal?.aborted) throw error;
-      notes.push("The AI couldn't write the letter, so this one is put together from your portfolio by rules.");
+      notes.push("Udovra couldn't write the letter, so this one is put together from your portfolio by rules.");
     }
   }
   if (!paragraphs) paragraphs = ruleLetter({ resume, points, company, jobTitle, years, spec });

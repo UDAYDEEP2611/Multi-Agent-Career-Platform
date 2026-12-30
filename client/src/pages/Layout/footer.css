@@ -483,3 +483,10 @@
     gap: 1.75rem;
   }
 }
+
+.uuv-footer-powered {
+  display: inline-block;
+  margin-left: 0.35rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}

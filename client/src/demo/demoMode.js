@@ -98,7 +98,7 @@ async function agentReply(store, account, method, path, search, data) {
     return await agents.agentReply(store, account, method, path, search, parseBody(data));
   } catch (error) {
     console.error("Demo agent error:", error);
-    return { status: 500, body: { success: false, message: "The agents couldn't answer that. Please try again." } };
+    return { status: 500, body: { success: false, message: "Udovra couldn't answer that. Please try again." } };
   }
 }
 

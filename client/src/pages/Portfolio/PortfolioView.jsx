@@ -113,7 +113,7 @@ export default function PortfolioView() {
             className={`pf-switcher-btn ${data?.heroSummaries?.[design.id] ? "is-on" : ""}`}
             onClick={() => setEditingSummary(true)}
             disabled={status !== "ready"}
-            title="Hero summary: write it with AI or in your own words"
+            title="Hero summary: write it with Udovra or in your own words"
           >
             <i className="bi bi-stars" aria-hidden="true" /><span className="d-none d-md-inline">Summary</span>
           </button>

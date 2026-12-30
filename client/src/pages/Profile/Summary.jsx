@@ -22,6 +22,7 @@ import {
 import SummaryAiWriter from "./SummaryAiWriter";
 import SummaryHistory from "./SummaryHistory";
 import { SummaryCheckList } from "./SummaryChecks";
+import { originLabel } from "../../branding";
 
 const MANUAL = "Written by you";
 
@@ -95,7 +96,7 @@ export default function Summary() {
     setNotice("");
 
     try {
-      await saveText(variant.summary, `AI · ${variant.label}`);
+      await saveText(variant.summary, `Udovra · ${variant.label}`);
       setNotice(`Saved the ${variant.label} version.${summary ? " Your previous summary is under Previous versions." : ""}`);
     } catch (err) {
       setError(err.response?.data?.message || "Unable to save summary");
@@ -106,7 +107,7 @@ export default function Summary() {
 
   const editVariant = (variant) => {
     setContent(variant.summary);
-    setDraftFrom({ text: variant.summary, origin: `AI · ${variant.label}` });
+    setDraftFrom({ text: variant.summary, origin: `Udovra · ${variant.label}` });
     setError("");
     setShowEditor(true);
   };
@@ -226,7 +227,7 @@ export default function Summary() {
               <i className="bi bi-card-text me-2 text-primary" />
               About Me
               {summary.origin && (
-                <Badge bg="secondary" className="ms-2 fw-normal align-middle small">{summary.origin}</Badge>
+                <Badge bg="secondary" className="ms-2 fw-normal align-middle small">{originLabel(summary.origin)}</Badge>
               )}
             </h5>
 
@@ -320,7 +321,7 @@ export default function Summary() {
         <Form onSubmit={handleSave}>
           <Modal.Header closeButton={!saving}>
             <Modal.Title>
-              {draftFrom ? `Edit ${draftFrom.origin.replace("AI · ", "")} version` : summary ? "Edit Summary" : "Create Summary"}
+              {draftFrom ? `Edit ${draftFrom.origin.replace(/^(AI|Udovra) · /, "")} version` : summary ? "Edit Summary" : "Create Summary"}
             </Modal.Title>
           </Modal.Header>
 

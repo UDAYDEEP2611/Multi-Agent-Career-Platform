@@ -224,7 +224,7 @@ const CANT_DO = [
   [/\b(?:delete|remove|close)\b.*\b(?:my )?(?:account|profile|resume)\b$|\bdrop table\b|\bdelete (?:everything|all)\b|\bremove (?:everything|all)\b|\bhide (?:everything|all)\b|\bclear (?:it )?all\b/i, () => `I won't remove everything from one sentence, and nothing changed. Name what should go, or say "reset this resume" to undo this resume's changes.`],
   [/^\s*(?:undo(?: that| it| this)?|go back|revert(?: that| it)?|put it back|bring it back|hide (?:it|that)|remove (?:it|that|this|that one|this one)|do it|do that|yes|yeah|yep|no|nope|never mind|nevermind|cancel|same|again|that one|why did you do that)\s*[.!?]*\s*$/i, () => `I don't remember earlier messages, so tell me exactly what you mean, like "put back Blood Bank", or "reset this resume" to undo all of this resume's changes. Nothing changed.`],
   [/\b(?:show (?:more|less)|make it (?:better|pop|nicer|prettier|cleaner|modern|professional|good)|look (?:better|modern|professional|good|nice)|more modern|more professional|ugly|bad|hate|not good|feels? off|boring|plain)\b/i, () => `Tell me what to change and I'll do it. A few ideas: "make it navy", "skills in boxes", "only 2 projects", "move Education to the right column".`],
-  [/^\s*(?:who are you|what are you|are you (?:an? )?(?:ai|bot|human|real)|what can you do|help|how does this work|how do i use this)\b/i, () => `I'm the agent for this one resume. I can hide or bring back entries, remove details like a grade or your phone number, change how many jobs and projects it shows, add sections, move and reorder them, change how skills look, recolour it, and answer questions about your portfolio.`],
+  [/^\s*(?:who are you|what are you|are you (?:an? )?(?:ai|bot|human|real)|what can you do|help|how does this work|how do i use this)\b/i, () => `I'm Udovra, working on this one resume. I can hide or bring back entries, remove details like a grade or your phone number, change how many jobs and projects it shows, add sections, move and reorder them, change how skills look, recolour it, and answer questions about your portfolio.`],
   [/\b(?:pathetic|useless|stupid|dumb|idiot|sucks?|trash|garbage|wtf|worst)\b/i, () => `Sorry about that. Tell me what went wrong and what you wanted, for example "remove the dates from Patents" or "add Recommendations". Nothing changed.`],
   [/^\s*(?:add|remove|hide|show|delete|fix(?: it)?|add (?:something|all|stuff)|remove (?:something|stuff)|help(?: me)?|bro|pls|please|details|fields|hmm+ ok)\s*[.!?]*\s*$/i, () => `What should I change? For example "add Patents", "remove the dates from Volunteer Details", or "skills in boxes". Nothing changed.`],
   [/^\s*(?:lol|haha+|hmm+|ok+|okay|cool|nice|great|wow|tell me a joke)\b/i, () => `I'm better at resumes than jokes. Tell me what to change, or ask "what's on this resume?".`]
@@ -344,7 +344,7 @@ async function applyRewrite(plan, config, steps) {
   steps.push("Read your resume text with the MCP tool get_resume_text");
 
   if (ask.generate) {
-    if (!llm) return { answer: `Writing new text needs the language model, which isn't running (start Ollama). You can give me the text yourself: "change my summary to ...". Nothing changed.` };
+    if (!llm) return { answer: `Writing new text needs Udovra's writing, which isn't available right now. You can give me the text yourself: "change my summary to ...". Nothing changed.` };
     const { entries } = await tools.call("list_entries");
     const named = ask.generate === "entry" && entries.filter((entry) => nameScore(entry.label, keywordsOf(ask.phrase).join(" ")) > 0.5).sort((a, b) => nameScore(b.label, ask.phrase) - nameScore(a.label, ask.phrase))[0];
     if (ask.generate === "entry" && !named) return { answer: `I couldn't find "${ask.phrase}" on your resume, so nothing changed.` };
@@ -367,11 +367,11 @@ async function applyRewrite(plan, config, steps) {
     const limit = /\b(?:short|shorter|shorten|tighten|brief|concise)\b/i.test(plan.said) ? wordCount(original) - 1 : wordCount(original) * 1.3 + 8;
     if (good && !invented.length && wordCount(lines) > limit) {
       steps.push("The language model's text was too long, so it was thrown away");
-      return { answer: "The language model's text came out longer than it should be, so I threw it away and changed nothing. Try again, or give me the words yourself." };
+      return { answer: "The text I wrote came out longer than it should be, so I threw it away and changed nothing. Try again, or give me the words yourself." };
     }
     if (!good || invented.length) {
       steps.push(good ? `The language model added facts that aren't yours (${invented.slice(0, 4).join(", ")}), so its text was thrown away` : "The language model didn't return usable text");
-      return { answer: good ? `The language model added things that aren't in your portfolio (${invented.slice(0, 4).join(", ")}), so I threw that text away and changed nothing. Try again, or give me the words yourself.` : "I couldn't get usable text from the language model, so nothing changed. Try again, or give me the words yourself." };
+      return { answer: good ? `The text I wrote added things that aren't in your portfolio (${invented.slice(0, 4).join(", ")}), so I threw that text away and changed nothing. Try again, or give me the words yourself.` : "I couldn't get usable text from the language model, so nothing changed. Try again, or give me the words yourself." };
     }
     steps.push("Written by the language model (LangChain + Ollama), checked for invented numbers and names");
     if (ask.generate === "summary") {
@@ -1062,7 +1062,7 @@ async function answer(text, config) {
   const words = (text.toLowerCase().match(/[a-z0-9+#.]{3,}/g) || []).filter((word) => !/^(?:what|whats|what's|where|when|why|who|how|which|does|did|are|was|were|will|would|should|could|have|has|this|that|the|and|for|you|your|mine|good|best)$/.test(word));
   const facts = search.results.filter((doc) => words.some((word) => String(doc.text || "").toLowerCase().includes(word)));
   if (facts.length) return { result: { answer: `From your portfolio: ${String(facts[0].text).slice(0, 260)}` }, steps };
-  return { result: { answer: `I couldn't answer that from your portfolio, and opinions need the language model (start Ollama). Job Match scores your resume against a job. ${shows}` }, steps };
+  return { result: { answer: `I couldn't answer that from your portfolio, and opinions need Udovra's writing, which isn't available right now. Job Match scores your resume against a job. ${shows}` }, steps };
 }
 
 async function apply({ text, plan, targets }, config) {

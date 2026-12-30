@@ -13,7 +13,7 @@ export default function useHeroSummaryAgent(onDone) {
   async function run(designIds) {
     controller.current?.abort();
     controller.current = new AbortController();
-    setState({ running: true, progress: "Starting the agent", error: "", notes: [] });
+    setState({ running: true, progress: "Udovra is starting", error: "", notes: [] });
     let finished = false;
 
     try {
@@ -29,7 +29,7 @@ export default function useHeroSummaryAgent(onDone) {
           setState({ running: false, progress: "", error: "", notes: data.notes || [], written: data.written.length });
         }
       }, controller.current.signal);
-      if (!finished) setState({ running: false, progress: "", error: "The agent stopped before it finished.", notes: [] });
+      if (!finished) setState({ running: false, progress: "", error: "Udovra stopped before it finished.", notes: [] });
     } catch (error) {
       if (error?.name === "AbortError") return;
       setState({ running: false, progress: "", error: error.message || "Unable to write your summaries.", notes: [] });

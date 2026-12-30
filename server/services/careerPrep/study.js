@@ -176,7 +176,7 @@ function checkedStudyQuestions(reply, request, avoid) {
 async function professor({ request, real, concept }, config) {
   const { llm, signal } = config.configurable;
   const started = Date.now();
-  if (!llm) return { aiQuestions: {}, steps: [{ agent: "Professor", did: "The AI is off: the set is built from the web and rules", ms: 0 }] };
+  if (!llm) return { aiQuestions: {}, steps: [{ agent: "Professor", did: "Udovra's writing is off: the set is built from the web and rules", ms: 0 }] };
   const notes = [
     concept && `What it is: ${concept.snippet}`,
     ...real.slice(0, 8).map((item) => `Asked on Stack Overflow: ${item.asked}`)
@@ -198,7 +198,7 @@ async function professor({ request, real, concept }, config) {
   return {
     aiQuestions,
     aiUsed: count > 0,
-    notes: failed.length ? [`The AI didn't answer for the ${failed.join(" and ")} questions, so rules filled in.`] : [],
+    notes: failed.length ? [`Udovra didn't answer for the ${failed.join(" and ")} questions, so rules filled in.`] : [],
     steps: [{ agent: "Professor", did: `Wrote ${count} questions with model answers`, ms: Date.now() - started }]
   };
 }

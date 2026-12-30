@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Form, Offcanvas, Spinner } from "react-bootstrap"
 import { deleteHeroSummary, saveHeroSummary } from "../../api/portfolioApi";
 import { shortLede } from "./portfolioKit";
 import useHeroSummaryAgent from "./useHeroSummaryAgent";
+import { BRAND } from "../../branding";
 
 const MAX_TEXT = 400;
 
@@ -47,11 +48,11 @@ export default function HeroSummaryPanel({ show, onHide, design, data, setHeroSu
       </Offcanvas.Header>
       <Offcanvas.Body>
         <p className="small text-secondary">
-          {intro || "The short line under your name and headline. The agent reads your whole About me and portfolio, then writes one for this design in its own voice, using only your facts."}
+          {intro || "The short line under your name and headline. Udovra reads your whole About me and portfolio, then writes one for this design in its own voice, using only your facts."}
         </p>
 
         <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-          {saved ? <Badge bg="light" text="dark" className="border">{saved.origin || "Saved"}</Badge>
+          {saved ? <Badge bg="light" text="dark" className="border">{saved.origin ? (/^AI · /.test(saved.origin) ? BRAND : saved.origin) : "Saved"}</Badge>
             : <Badge bg="light" text="secondary" className="border">Using your About me opening</Badge>}
           {saved?.stale && <Badge bg="warning" text="dark">Your summary or headline changed since</Badge>}
         </div>
@@ -63,7 +64,7 @@ export default function HeroSummaryPanel({ show, onHide, design, data, setHeroSu
           rows={5}
           value={text}
           maxLength={MAX_TEXT}
-          placeholder={fallback || "Add an About me summary, or let the agent write one"}
+          placeholder={fallback || "Add an About me summary, or let Udovra write one"}
           onChange={(event) => setDraft(event.target.value)}
           disabled={busy || agent.running}
         />
@@ -75,7 +76,7 @@ export default function HeroSummaryPanel({ show, onHide, design, data, setHeroSu
         <div className="d-flex flex-wrap gap-2 mt-3">
           <Button onClick={() => agent.run([design.id])} disabled={busy || agent.running}>
             {agent.running ? <Spinner size="sm" className="me-1" /> : <i className="bi bi-stars me-1" aria-hidden="true" />}
-            {saved ? "Rewrite with AI" : "Write with AI"}
+            {saved ? "Rewrite with Udovra" : "Write with Udovra"}
           </Button>
           <Button
             variant="outline-primary"

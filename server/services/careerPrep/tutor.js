@@ -207,14 +207,14 @@ async function teach({ request, subject, named, sources }, config) {
         }, signal), sources);
         if (again && (!reply || wordCount(again.answer) > words)) reply = again;
       }
-      if (reply) return { reply, aiUsed: true, steps: [{ agent: "Professor", did: `Answered with the AI, citing ${reply.sourceIds.length} source${reply.sourceIds.length === 1 ? "" : "s"}`, ms: Date.now() - started }] };
+      if (reply) return { reply, aiUsed: true, steps: [{ agent: "Professor", did: `Answered with Udovra, citing ${reply.sourceIds.length} source${reply.sourceIds.length === 1 ? "" : "s"}`, ms: Date.now() - started }] };
     } catch (error) {
       if (signal?.aborted) throw error;
     }
     const reply = ruleAnswer(subject, sources, named);
-    return { reply, notes: ["The AI didn't give a usable answer, so this is what the sources say."], steps: [{ agent: "Professor", did: "Quoted the best sources (the AI's answer wasn't usable)", ms: Date.now() - started }] };
+    return { reply, notes: ["Udovra didn't give a usable answer, so this is what the sources say."], steps: [{ agent: "Professor", did: "Quoted the best sources (Udovra's answer wasn't usable)", ms: Date.now() - started }] };
   }
-  return { reply: ruleAnswer(subject, sources, named), steps: [{ agent: "Professor", did: "The AI is off: quoted the best sources", ms: Date.now() - started }] };
+  return { reply: ruleAnswer(subject, sources, named), steps: [{ agent: "Professor", did: "Udovra's writing is off: quoted the best sources", ms: Date.now() - started }] };
 }
 
 const tutorGraph = new StateGraph(State)

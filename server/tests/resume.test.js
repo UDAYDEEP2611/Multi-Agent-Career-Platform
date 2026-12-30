@@ -949,7 +949,7 @@ test("revising a finished resume changes only what the instructions target, with
   assert.ok(!result.resume.skills.technical.includes("Java"));
   assert.match(result.resume.summary, /34%/, "a summary that loses a result is not used");
   assert.ok(result.notes.some((note) => /Kept the summary/.test(note)));
-  assert.ok(progress[0].startsWith("Revision Planner agent"));
+  assert.ok(progress[0].startsWith("Udovra is reading your instructions"));
   assert.ok(result.review && typeof result.review.score === "number");
 });
 

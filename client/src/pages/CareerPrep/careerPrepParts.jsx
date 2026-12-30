@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Card, Collapse, Button, Spinner } from "react-bootstrap";
+import { BRAND, LONG_WAIT, WORKING_TITLE, workingSubtitle } from "../../branding";
 
 // Pieces shared by the Career Prep tools
 
@@ -20,9 +21,9 @@ export function SourceLinks({ sources }) {
   );
 }
 
-// While the agents work: what each one does. The server answers once, at
+// While Udovra's specialists work: what each one does. The server answers once, at
 // the end, so nothing here claims a step has finished.
-export function PipelineRunning({ agents, note }) {
+export function PipelineRunning({ agents, note = LONG_WAIT }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
@@ -33,8 +34,8 @@ export function PipelineRunning({ agents, note }) {
       <Card.Body>
         <div className="d-flex align-items-center gap-2 mb-3">
           <Spinner size="sm" />
-          <strong>The agents are working</strong>
-          <span className="text-muted small ms-auto">{seconds}s · {note}</span>
+          <strong>{WORKING_TITLE}</strong>
+          <span className="text-muted small ms-auto">{workingSubtitle(seconds, note)}</span>
         </div>
         <ol className="cp-pipeline mb-0">
           {agents.map(([name, does]) => (
@@ -46,17 +47,17 @@ export function PipelineRunning({ agents, note }) {
   );
 }
 
-// What each agent did, after the run
+// What each specialist did, after the run
 export function PipelineTrace({ steps, notes, aiUsed }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="cp-trace">
       <div className="d-flex flex-wrap align-items-center gap-2">
         <Badge bg={aiUsed ? "primary" : "secondary"}>
-          <i className={`bi ${aiUsed ? "bi-stars" : "bi-gear"} me-1`} aria-hidden="true" />{aiUsed ? "Researched, then written with the AI" : "Researched, written by rules"}
+          <i className={`bi ${aiUsed ? "bi-stars" : "bi-gear"} me-1`} aria-hidden="true" />{aiUsed ? `Researched, then written by ${BRAND}` : "Researched, written by built-in rules"}
         </Badge>
         <Button size="sm" variant="link" className="p-0" onClick={() => setOpen((shown) => !shown)} aria-expanded={open}>
-          {open ? "Hide" : "Show"} how it was made ({steps.length} agents)
+          {open ? "Hide" : "Show"} how it was made ({steps.length} specialists)
         </Button>
       </div>
       <Collapse in={open}>

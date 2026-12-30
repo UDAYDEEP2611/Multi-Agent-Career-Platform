@@ -74,7 +74,7 @@ function MyDesigns({ data, mode }) {
       <div className="d-flex flex-wrap align-items-baseline gap-2 mb-2">
         <h2 className="h5 fw-bold mb-0">My designs</h2>
         <span className="small text-secondary">
-          {designs.length ? "Made with the design agent. Open one and tell the assistant what to change." : "Open the assistant (bottom right) and say, for example, \"Make a dark green Slate called Forest and hide projects\"."}
+          {designs.length ? "Made with Udovra. Open one and tell Udovra what to change." : "Open Udovra (bottom right) and say, for example, \"Make a dark green Slate called Forest and hide projects\"."}
         </span>
       </div>
       {error && <Alert variant="danger" className="small">{error}</Alert>}
@@ -142,7 +142,7 @@ function SmartSummaries({ portfolio, agent, resetError, onReset }) {
           <p className="small text-secondary mb-0">
             {agent.running ? `${agent.progress}…`
               : saved.length ? `${saved.length} of ${DESIGNS.length} designs have their own hero summary${stale ? `; ${stale} written before your summary or headline changed` : ""}.`
-                : "An AI agent reads your whole About me, then writes a short hero summary for each design in its own voice, sized to fit, using only facts from your portfolio. Takes a few minutes with the local model."}
+                : "Udovra reads your whole About me, then writes a short hero summary for each design in its own voice, sized to fit, using only facts from your portfolio. This can take a few minutes."}
           </p>
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -151,7 +151,7 @@ function SmartSummaries({ portfolio, agent, resetError, onReset }) {
           ) : (
             <>
               <Button size="sm" onClick={() => agent.run()} disabled={!portfolio.summary && !portfolio.experiences.length}>
-                <i className="bi bi-stars me-1" aria-hidden="true" />{saved.length ? "Rewrite all with AI" : "Write with AI"}
+                <i className="bi bi-stars me-1" aria-hidden="true" />{saved.length ? "Rewrite all with Udovra" : "Write with Udovra"}
               </Button>
               {saved.length > 0 && <Button variant="outline-secondary" size="sm" onClick={onReset}>Reset all</Button>}
             </>

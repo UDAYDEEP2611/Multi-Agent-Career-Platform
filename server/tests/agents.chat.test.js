@@ -374,7 +374,7 @@ test("one chat: the intent is detected, and a correction re-runs the message and
   // The user says it was a design request
   body = (await agent.post("/api/chat/feedback").send({ messageId: wrong.id, agent: "design" }).expect(200)).body;
   assert.equal(last(body).agent, "design");
-  assert.ok(last(body).steps.some((step) => /Using the design agent, as you asked/.test(step)));
+  assert.ok(last(body).steps.some((step) => /Using the design specialist, as you asked/.test(step)));
   assert.equal(body.intentModel.corrections, 1);
 
   // Correcting to the agent it already went to is refused; unknown ids 404

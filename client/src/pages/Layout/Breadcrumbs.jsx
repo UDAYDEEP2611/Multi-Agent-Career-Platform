@@ -24,7 +24,7 @@ const LABELS = {
   publications: "Publications",
   patents: "Patents",
   activity: "Activity Log",
-  memory: "Agent Memory",
+  memory: "Udovra Memory",
   knowledge: "Knowledge Docs",
   mcp: "MCP Access",
   "change-password": "Reset Password",

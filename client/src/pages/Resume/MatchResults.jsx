@@ -108,7 +108,7 @@ function Evidence({ item }) {
       )}
       {item.note && <div className="fst-italic">{item.note}</div>}
       {item.reason && <div className="text-body-secondary"><i className="bi bi-info-circle me-1" aria-hidden="true" />{item.reason}</div>}
-      {item.byAgent && <div><i className="bi bi-robot me-1" aria-hidden="true" />Matched by the Evidence agent</div>}
+      {item.byAgent && <div><i className="bi bi-robot me-1" aria-hidden="true" />Matched by Udovra</div>}
       {item.agentExplanation && (
         <div className="border-start ps-2 mt-1">
           <div><strong>Shows:</strong> {item.agentExplanation.capability}</div>
@@ -173,7 +173,7 @@ function Category({ category }) {
                   {item.kind === "years" && item.nearMatch && <Badge bg="info-subtle" text="info-emphasis" className="fw-normal ms-1" title={`Within ${item.years?.tolerance} years of the minimum`}>Strong near-match</Badge>}
                   {item.kind === "years" && item.status && <Badge bg={item.status === "Met" ? "success-subtle" : "warning-subtle"} text={item.status === "Met" ? "success" : "warning-emphasis"} className="fw-normal ms-1">{item.status}</Badge>}
                   {item.uncertain && <Badge bg="secondary-subtle" text="secondary" className="fw-normal ms-1" title="Possible evidence the engine can't interpret; no credit until reviewed">Uncertain</Badge>}
-                  {item.needsReview && <Badge bg="warning-subtle" text="warning-emphasis" className="fw-normal ms-1" title="An AI agent's judgment that passed the source checks; confirm it">Needs review</Badge>}
+                  {item.needsReview && <Badge bg="warning-subtle" text="warning-emphasis" className="fw-normal ms-1" title="Udovra's judgment, which passed the source checks; confirm it">Needs review</Badge>}
                   {item.satisfaction && (
                     <div className="mt-1">
                       <Badge bg={SATISFACTION_COLORS[item.satisfaction]} className="fw-normal">{item.satisfaction}</Badge>
@@ -353,7 +353,7 @@ function Findings({ match, ats }) {
           )}
           {findings.needsReview?.length > 0 && (
             <Col md={6}>
-              <div className="fw-semibold mb-1"><i className="bi bi-robot me-1" aria-hidden="true" />Agent judgments to review</div>
+              <div className="fw-semibold mb-1"><i className="bi bi-robot me-1" aria-hidden="true" />Udovra's judgments to review</div>
               <ul className="ps-3 mb-0">
                 {findings.needsReview.map((item, index) => (
                   <li key={index}>
@@ -853,7 +853,7 @@ export default function MatchResults({ result, logId = null, onUpdate = () => {}
                   )}
                   <Badge bg={scoreColor(match.overall)} className="mt-1">{match.classification}</Badge>
                   <div className="fw-semibold mt-1">{match.recommendation}</div>
-                  <div className="small text-muted">{result.aiUsed ? "AI agents helped read the job" : "Rules only (AI not running)"}</div>
+                  <div className="small text-muted">{result.aiUsed ? "Udovra helped read the job" : "Built-in rules (Udovra was off)"}</div>
                 </Col>
                 <Col md={8}>
                   {Object.values(match.categories).map((category) => category.score !== null && (

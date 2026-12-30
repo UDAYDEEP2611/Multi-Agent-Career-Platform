@@ -5,7 +5,7 @@ import { addMemoryFact, clearMemory, deleteMemoryEpisode, deleteMemoryFact, getM
 
 const KIND_LABELS = { goal: "Goal", preference: "Preference", profile: "About you", note: "Note" };
 const KIND_COLORS = { goal: "primary", preference: "info", profile: "secondary", note: "dark" };
-const AGENT_LABELS = { "data-entry": "Data entry", design: "Design", qa: "Q&A", supervisor: "Supervisor", memory: "Memory" };
+const AGENT_LABELS = { "data-entry": "Portfolio", design: "Design", qa: "Q&A", supervisor: "Udovra", memory: "Memory" };
 
 const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -74,9 +74,9 @@ export default function Memory() {
     <div className="container-fluid">
       <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
         <div>
-          <h1 className="fw-bold mb-1">Agent Memory</h1>
+          <h1 className="fw-bold mb-1">Udovra Memory</h1>
           <p className="text-secondary mb-0">
-            What the assistant remembers about you between conversations. Tell it in the chat
+            What Udovra remembers about you between conversations. Tell it in the chat
             ("remember that I'm targeting ML roles", "forget …"), or manage it here.
           </p>
         </div>
@@ -154,7 +154,7 @@ export default function Memory() {
             </Card.Header>
             <Card.Body>
               {episodes.length === 0 ? (
-                <p className="text-secondary small mb-0">None yet. Chat with the assistant (bottom right).</p>
+                <p className="text-secondary small mb-0">None yet. Chat with Udovra (bottom right).</p>
               ) : (
                 <ListGroup variant="flush">
                   {episodes.map((episode) => (
@@ -185,10 +185,10 @@ export default function Memory() {
           <Card className="border-0 shadow-sm">
             <Card.Header className="bg-transparent fw-semibold">Test recall</Card.Header>
             <Card.Body>
-              <p className="small text-secondary">Type a message to see which facts and past conversations the agents would be given for it.</p>
+              <p className="small text-secondary">Type a message to see which facts and past conversations Udovra would use for it.</p>
               <Form onSubmit={testRecall}>
                 <InputGroup>
-                  <Form.Control placeholder="e.g. which LangGraph projects did we look at?" value={query} maxLength={500} onChange={(event) => setQuery(event.target.value)} aria-label="Message to test" />
+                  <Form.Control placeholder="e.g. which Python projects did we look at?" value={query} maxLength={500} onChange={(event) => setQuery(event.target.value)} aria-label="Message to test" />
                   <Button type="submit" variant="outline-primary">Recall</Button>
                 </InputGroup>
               </Form>

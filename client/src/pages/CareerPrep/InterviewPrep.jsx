@@ -4,6 +4,7 @@ import { createInterviewPrep, deleteInterviewPrep, getInterviewPrep, getIntervie
 import { PipelineRunning } from "./careerPrepParts";
 import { errorText, shortDate } from "./careerPrepText";
 import { PrepView } from "./QuestionSet";
+import { BRAND_OFF, LONG_WAIT, QUICK_WAIT } from "../../branding";
 
 const INPUT_MAX = 3000;
 const AGENTS = [
@@ -130,7 +131,7 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
                 className="mb-3"
                 checked={useAi}
                 onChange={(event) => setUseAi(event.target.checked)}
-                label={<span className="small">Use the AI {aiAvailable ? "" : <span className="text-muted">(not running now: rules only)</span>}<span className="text-muted d-block">Adds scenario questions and reviews your answers. Slower.</span></span>}
+                label={<span className="small">Use Udovra {aiAvailable ? "" : <span className="text-muted">(not available now: built-in rules only)</span>}<span className="text-muted d-block">Adds scenario questions and reviews your answers. Slower.</span></span>}
               />
               <Button type="submit" className="w-100" disabled={loading || !canBuild || preps.length >= maxPreps}>
                 {loading ? <><Spinner size="sm" className="me-2" />Researching…</> : <><i className="bi bi-search me-2" aria-hidden="true" />Find interview questions</>}
@@ -159,9 +160,9 @@ export default function InterviewPrep({ applications, fromApplication, aiAvailab
 
       <Col lg={8}>
         {error && <Alert variant="danger" dismissible onClose={() => setError("")}>{error}</Alert>}
-        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{ai.message || "The AI isn't available"}, so the questions come from the research and your portfolio.</Alert>}
+        {ai && !ai.available && useAi && <Alert variant="secondary" className="small" dismissible onClose={() => setAi(null)}>{BRAND_OFF}, so the questions come from the research and your portfolio.</Alert>}
         {loading ? (
-          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? "With the AI this takes up to a minute." : "This takes a few seconds."} />
+          <PipelineRunning agents={AGENTS} note={useAi && aiAvailable ? LONG_WAIT : QUICK_WAIT} />
         ) : current ? (
           <PrepView key={current._id} prep={current} useAi={useAi} onChange={changed} onDelete={remove} />
         ) : !listLoading && (
