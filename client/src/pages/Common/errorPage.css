@@ -24,7 +24,6 @@
   width: 96px;
   height: 96px;
   object-fit: contain;
-  animation: uuv-error-spin 30s linear infinite;
 }
 
 .uuv-error-company {
@@ -70,14 +69,6 @@
   --bs-btn-border-color: var(--bs-secondary-color);
 }
 
-@keyframes uuv-error-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .uuv-error-logo {
-    animation: none;
-  }
 }

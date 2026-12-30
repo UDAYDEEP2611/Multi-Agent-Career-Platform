@@ -6,7 +6,8 @@ import { SERVICES } from "../Info/servicesData";
 import { CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
 import "./footer.css";
 import { BRAND, PLATFORM, POWERED_BY, TAGLINE } from "../../branding";
-import { DEMO_FORMS, publicUrl, STATIC_SITE } from "../../staticSite";
+import { DEMO_FORMS, STATIC_SITE } from "../../staticSite";
+import BrandLogo from "../Common/BrandLogo";
 
 const TOOL_LINKS = [
   ["My Portfolios", "/dashboard/portfolios", "bi-easel"],
@@ -115,7 +116,7 @@ function BrandColumn() {
   return (
     <div className="uuv-footer-about">
       <Link to="/" className="uuv-footer-brand">
-        <img src={publicUrl("logo-icon.png")} alt="" width="44" height="44" />
+        <BrandLogo size={44} alt="" />
         <span>
           UltraUnityVerse
           <small>Your Career, Unified</small>

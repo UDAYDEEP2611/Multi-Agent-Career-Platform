@@ -1,17 +1,12 @@
 import { Link } from "react-router-dom";
-import { publicUrl, STATIC_SITE } from "../../staticSite";
+import { STATIC_SITE } from "../../staticSite";
+import BrandLogo from "../Common/BrandLogo";
 
 // Welcome page for visitors who aren't signed in
 export default function GuestHome() {
   return (
     <div className="col-lg-8 mx-auto text-center">
-      <img
-        src={publicUrl("logo-icon.png")}
-        alt="UltraUnityVerse logo"
-        width="140"
-        height="140"
-        className="mb-4"
-      />
+      <BrandLogo size={140} className="mb-4" />
 
       <h1 className="display-4 fw-bold mb-2">
         Welcome to{" "}

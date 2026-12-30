@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="client/public/logo-icon.png" alt="UltraUnityVerse logo" width="110" />
+  <img src="client/public/uuv-logo.png" alt="UltraUnityVerse logo" width="110" />
   <h1>UltraUnityVerse</h1>
   <p><strong>A multi-agent AI career platform: your career, unified.</strong></p>
   <p>

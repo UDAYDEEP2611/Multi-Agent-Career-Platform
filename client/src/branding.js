@@ -59,3 +59,8 @@ const STEP_WORDING = [
   [/(\d+%)(;[^)]*)\)/g, "$1)"]
 ];
 export const plainStep = (step) => STEP_WORDING.reduce((text, [pattern, to]) => text.replace(pattern, to), String(step || ""));
+
+// The UltraUnityVerse logo. Every page shows it through <BrandLogo />;
+// the files live in client/public, the untouched master in client/brand.
+export const LOGO_FILE = "uuv-logo.png";
+export const LOGO_ALT = `${PLATFORM} logo`;

@@ -6,7 +6,7 @@ import { getCurrentUser, logoutUser } from "../../api/authApi";
 import { CoverLetterIcon, CareerPrepIcon, CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
 import { CAREER_PREP_TABS } from "../CareerPrep/careerPrepText";
 import useTheme from "./useTheme";
-import { publicUrl } from "../../staticSite";
+import BrandLogo from "../Common/BrandLogo";
 
 export default function Navbar() {
   const [user, setUser] = useState(null);
@@ -87,7 +87,7 @@ export default function Navbar() {
             to={user ? (user.role === "admin" ? "/dashboard/admin" : "/dashboard") : "/"}
             onClick={closeMenu}
           >
-            <img src={publicUrl("logo-icon.png")} alt="" className="uuv-brand-logo" width="36" height="36" />
+            <BrandLogo size={36} alt="" className="uuv-brand-logo" />
             <span className="uuv-brand-text">
               UltraUnityVerse
             </span>

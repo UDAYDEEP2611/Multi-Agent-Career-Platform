@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { loginUser } from "../api/authApi";
-import { publicUrl } from "../staticSite";
 import accounts from "./demoAccounts.json";
 import { startDemo } from "./demoMode";
 import { browserUsers } from "./demoStore";
+import BrandLogo from "../pages/Common/BrandLogo";
 
 // The full app, when it's hosted (VITE_FULL_APP_URL in the demo build)
 const FULL_APP_URL = import.meta.env.VITE_FULL_APP_URL || "";
@@ -60,7 +60,7 @@ export default function DemoLogin() {
   return (
     <main className="auth-page">
       <div className="auth-container">
-        <img src={publicUrl("logo-icon.png")} alt="UltraUnityVerse logo" width="64" height="64" className="d-block mx-auto mb-3" />
+        <BrandLogo size={64} className="d-block mx-auto mb-3" />
         <h1>Try the demo</h1>
         {notice && <p className="auth-success" role="status">{NOTICES[notice]}</p>}
         <p className="auth-subtitle">

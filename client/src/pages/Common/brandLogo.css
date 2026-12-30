@@ -1,0 +1,16 @@
+/* The logo keeps its own dark background, so it reads the same on light
+   and dark pages; rounded corners make it sit like an app icon. */
+.uuv-logo {
+  width: var(--uuv-logo-size, 36px);
+  height: var(--uuv-logo-size, 36px);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 22%;
+  vertical-align: middle;
+}
+
+[data-bs-theme="light"] .uuv-logo {
+  box-shadow: 0 1px 3px rgba(20, 10, 40, 0.18);
+}

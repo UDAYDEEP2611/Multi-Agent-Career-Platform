@@ -1,5 +1,6 @@
 import { publicUrl } from "../../staticSite";
 import "./brandMark.css";
+import BrandLogo from "./BrandLogo";
 
 // A faint trademark: the logo and an italic UltraUnityVerse™, barely there
 // until you look for it (it comes forward on hover or focus).
@@ -13,7 +14,7 @@ export default function BrandMark({ variant = "page", className = "" }) {
       aria-label="Made with UltraUnityVerse"
       title="Made with UltraUnityVerse™"
     >
-      <img src={publicUrl("logo-icon.png")} alt="" width="16" height="16" />
+      <BrandLogo size={16} alt="" />
       <em>UltraUnityVerse</em><sup>™</sup>
     </a>
   );
