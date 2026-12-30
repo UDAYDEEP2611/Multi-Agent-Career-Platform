@@ -1,0 +1,51 @@
+/* Career Prep: Interview Prep and the Skill Gap Plan */
+
+.cp-question-head {
+  width: 100%;
+  border: 0;
+  background: var(--bs-tertiary-bg);
+  color: inherit;
+  cursor: pointer;
+}
+
+.cp-question-head:hover,
+.cp-question-head:focus-visible {
+  background: var(--bs-secondary-bg);
+}
+
+.cp-points li + li,
+.cp-pipeline li + li {
+  margin-top: 0.25rem;
+}
+
+.cp-sources .cp-source {
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.cp-filter {
+  width: auto;
+  min-width: 10rem;
+}
+
+.cp-pipeline {
+  padding-left: 1.25rem;
+}
+
+.cp-pipeline li::marker {
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.cp-step-done .cp-step-title {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.cp-step .min-w-0 {
+  min-width: 0;
+}
+
+.border-dashed {
+  border-style: dashed;
+}

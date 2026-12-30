@@ -160,4 +160,12 @@ async function fetchJobPage(link, { lookup = publicLookup } = {}) {
   return { job: read.job, url: checked.url };
 }
 
-module.exports = { fetchJobPage, isPrivateAddress, publicLookup, PageError };
+// Any public web page's HTML, with the same checks (Career Prep reads
+// interview-question articles with it)
+async function fetchPublicPage(link, { lookup = publicLookup } = {}) {
+  const checked = checkJobUrl(link);
+  if (checked.error) throw new PageError(checked.error, 400);
+  return (await fetchText(checked.url, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", lookup)).body;
+}
+
+module.exports = { fetchJobPage, fetchPublicPage, isPrivateAddress, publicLookup, PageError };

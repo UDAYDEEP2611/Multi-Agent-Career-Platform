@@ -246,4 +246,4 @@ async function writeCoverLetter({ source, request, llm = null, signal }) {
   };
 }
 
-module.exports = { writeCoverLetter, parseLetterRequest, letterRejection, evidencePoints, LENGTHS, LIMITS, prompts: { LETTER_PROMPT } };
+module.exports = { writeCoverLetter, parseLetterRequest, letterRejection, evidencePoints, resumeFrom, LENGTHS, LIMITS, prompts: { LETTER_PROMPT } };

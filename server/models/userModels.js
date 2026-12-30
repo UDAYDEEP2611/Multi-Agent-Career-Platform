@@ -30,3 +30,5 @@ require("./Publication");
 require("./Patent");
 require("./ActivityLog");
 require("./ResumeMatchLog");
+require("./InterviewPrep");
+require("./SkillPlan");

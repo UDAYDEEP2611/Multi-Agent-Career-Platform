@@ -19,6 +19,11 @@ const SECTION_NAMES = {
   languages: "Languages",
   "test-scores": "Test Scores",
   applications: "Job Tracker",
+  "career-prep": "Career Prep",
+  interview: "Interview sets",
+  answer: "Practice",
+  plans: "Skill plans",
+  steps: "Steps",
   publications: "Publications",
   patents: "Patents",
   tasks: "Tasks",
@@ -46,6 +51,8 @@ function sectionFromPath(path) {
   return segments
     .filter((segment, index) =>
       !isId(segment) &&
+      // A skill plan's step ("s1-2")
+      !/^s\d+-\d+$/.test(segment) &&
       !["upload", "order", "download"].includes(segment) &&
       !(segment === "links" && segments[index - 1] === "media")
     )

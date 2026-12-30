@@ -13,6 +13,11 @@ import { formReply } from "./forms.js";
 //   POST /job-page   { url } -> { url, contentType, body }: a job posting's
 //                    page, for the demo's job link reader (browsers can't
 //                    read other sites' pages themselves)
+//   GET  /research   { brave }: whether whole-web search is on
+//   POST /research   { source: "mslearn" | "brave", query } -> the source's
+//                    JSON, for the demo's Career Prep (Microsoft Learn doesn't
+//                    reliably let browsers call it; Brave needs a key,
+//                    BRAVE_SEARCH_API_KEY, a Worker secret)
 //
 // Only the agents' own prompts are run (src/allowedPrompts.json), only for
 // the allowed sites, with per-visitor and total rate limits and size caps.
@@ -141,6 +146,44 @@ async function jobPage(request, origin) {
   return json({ error: "That link redirects too many times." }, 422, origin);
 }
 
+// Career Prep's searches for the demo. Only these two, at fixed addresses:
+// the visitor sends search words, never a URL.
+const RESEARCH = {
+  mslearn: (query) => ({ url: `https://learn.microsoft.com/api/search?search=${encodeURIComponent(query)}&locale=en-us&%24top=10`, headers: {} }),
+  brave: (query, env) => (env.BRAVE_SEARCH_API_KEY
+    ? { url: `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&safesearch=strict`, headers: { "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY } }
+    : null)
+};
+const MAX_QUERY = 300;
+const MAX_RESEARCH_BYTES = 1024 * 1024;
+
+async function research(request, env, origin) {
+  let body;
+  try {
+    body = JSON.parse((await request.text()).slice(0, 2000));
+  } catch {
+    return json({ error: "Send JSON" }, 400, origin);
+  }
+  const query = typeof body?.query === "string" ? body.query.trim() : "";
+  if (!Object.hasOwn(RESEARCH, body?.source) || !query || query.length > MAX_QUERY) return json({ error: "Send a source and up to 300 characters to search for" }, 400, origin);
+  const target = RESEARCH[body.source](query, env);
+  if (!target) return json({ error: "Whole-web search is off" }, 404, origin);
+  let reply;
+  try {
+    reply = await fetch(target.url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; UltraUnityVerse)", ...target.headers }, signal: AbortSignal.timeout(8000) });
+  } catch {
+    return json({ error: "The source didn't answer" }, 502, origin);
+  }
+  if (!reply.ok) return json({ error: `The source answered with status ${reply.status}` }, reply.status === 429 ? 429 : 502, origin);
+  const text = await reply.text();
+  if (text.length > MAX_RESEARCH_BYTES) return json({ error: "The source sent too much" }, 502, origin);
+  try {
+    return json(JSON.parse(text), 200, origin);
+  } catch {
+    return json({ error: "The source didn't send JSON" }, 502, origin);
+  }
+}
+
 // Embeddings for the demo's semantic search (client/src/demo/agents/shims/embeddings.js)
 async function embed(request, env, origin) {
   let body;
@@ -196,6 +239,13 @@ export default {
       }
       const reply = await formReply(pathname, body, env);
       return json(reply.body, reply.status, origin);
+    }
+    if (pathname === "/research" && !server) {
+      if (request.method === "GET") return json({ brave: Boolean(env.BRAVE_SEARCH_API_KEY) }, 200, origin);
+      if (request.method !== "POST") return json({ error: "Not found" }, 404, origin);
+      const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await env.RESEARCH_LIMIT.limit({ key: visitor })).success) return json({ error: "Too many searches at once; wait a minute and try again." }, 429, origin);
+      return research(request, env, origin);
     }
     if (request.method === "POST" && pathname === "/job-page" && !server) {
       const visitor = request.headers.get("CF-Connecting-IP") || "unknown";

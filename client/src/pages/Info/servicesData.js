@@ -121,6 +121,40 @@ export const SERVICES = [
     to: "/dashboard/applications"
   },
   {
+    id: "interview-prep",
+    icon: "bi-chat-square-quote",
+    title: "Interview Prep",
+    short: "Questions people really ask, and practice.",
+    description:
+      "Name the skills you'll be asked about, or ask your own questions. It searches Stack Overflow, Wikipedia and more for the questions developers ask most, with their best answers, adds questions about your own projects, and scores your practice answers.",
+    features: [
+      "Real, most-voted questions with their top answers",
+      "Questions about your own projects and jobs",
+      "Your own questions answered, with sources",
+      "Type an answer and get a score and tips"
+    ],
+    stat: ["6", "sources searched"],
+    example: "Kafka, Kubernetes. How do I explain the CAP theorem?",
+    to: "/dashboard/career-prep"
+  },
+  {
+    id: "skill-gap-plan",
+    icon: "bi-signpost-split",
+    title: "Skill Gap Plan",
+    short: "A plan for the skills a job wants.",
+    description:
+      "Take the skills a Resume Check finds missing, or a job description, and get a week-by-week plan: free courses, a project that proves each skill, the certifications worth taking, and your progress as you tick off each step.",
+    features: [
+      "Gaps from a Resume Check, a job, or skills you type",
+      "Free courses and official tutorials for each skill",
+      "A project idea built on your own work",
+      "Progress tracked step by step"
+    ],
+    stat: ["4", "steps per skill"],
+    example: "Kubernetes: learn, build, certify, show it",
+    to: "/dashboard/career-prep?tab=skills"
+  },
+  {
     id: "assistant",
     icon: "bi-chat-dots",
     title: "AI Portfolio Assistant",

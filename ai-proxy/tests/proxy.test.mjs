@@ -191,3 +191,42 @@ test("reads public job pages for the demo, checking every link and redirect", as
     globalThis.fetch = realFetch;
   }
 });
+
+test("Career Prep research: only Microsoft Learn and Brave, at fixed addresses, for the listed sites", async () => {
+  const realFetch = globalThis.fetch;
+  const fetched = [];
+  globalThis.fetch = async (url, init) => {
+    fetched.push({ url: String(url), headers: init?.headers || {} });
+    return new Response(JSON.stringify({ results: [{ title: "Kubernetes - Training", url: "https://learn.microsoft.com/en-us/training/paths/k8s/" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const research = (env, body, origin = SITE, method = "POST") => worker.fetch(new Request("https://proxy.example/research", {
+    method,
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: method === "POST" ? JSON.stringify(body) : undefined
+  }), env);
+  try {
+    const env = { ...envWith(), RESEARCH_LIMIT: { limit: async () => ({ success: true }) } };
+    let response = await research(env, { source: "mslearn", query: "kubernetes training" });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).results[0].title, "Kubernetes - Training");
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), SITE);
+    assert.match(fetched[0].url, /^https:\/\/learn\.microsoft\.com\/api\/search\?search=kubernetes%20training&/);
+
+    assert.deepEqual(await (await research(env, null, SITE, "GET")).json(), { brave: false });
+    assert.equal((await research(env, { source: "brave", query: "kafka" })).status, 404, "no key, no whole-web search");
+    const withKey = { ...env, BRAVE_SEARCH_API_KEY: "test-key" };
+    assert.equal((await research(withKey, { source: "brave", query: "kafka interview questions" })).status, 200);
+    assert.equal(fetched.at(-1).headers["X-Subscription-Token"], "test-key");
+
+    // Not a URL fetcher
+    assert.equal((await research(env, { source: "https://evil.example", query: "x" })).status, 400);
+    assert.equal((await research(env, { source: "constructor", query: "x" })).status, 400);
+    assert.equal((await research(env, { source: "mslearn", query: "x".repeat(301) })).status, 400);
+    assert.equal((await research(env, { source: "mslearn", query: "x" }, "https://evil.example")).status, 403);
+    const limited = { ...env, RESEARCH_LIMIT: { limit: async () => ({ success: false }) } };
+    assert.equal((await research(limited, { source: "mslearn", query: "x" })).status, 429);
+    assert.equal(fetched.length, 2, "nothing else was fetched");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

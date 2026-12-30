@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Badge, Button, Card, Col, ListGroup, ProgressBar, Row, Tab, Table, Tabs } from "react-bootstrap";
 import { missingItems, scoreColor } from "./matchHelpers";
 import { confirmMatchLog } from "../../api/resumeApi";
@@ -882,6 +883,14 @@ export default function MatchResults({ result, logId = null, onUpdate = () => {}
             </Card.Body>
           </Card>
 
+          {logId && match.gaps?.length > 0 && (
+            // Career Prep turns what's missing into a learning plan
+            <Alert variant="light" className="border small d-flex flex-wrap align-items-center gap-2 mb-4">
+              <i className="bi bi-signpost-split text-primary" aria-hidden="true" />
+              <span className="me-auto">Missing skills for this job? Make a plan with courses, a project and certifications for each.</span>
+              <Link to={`/dashboard/career-prep?tab=skills&check=${logId}`} className="btn btn-sm btn-outline-primary">Plan the missing skills</Link>
+            </Alert>
+          )}
           <ConfirmExperience match={match} logId={logId} onUpdate={onUpdate} />
           <h5 className="mb-2">Detailed evaluation</h5>
           {Object.values(match.categories).map((category) => <Category key={category.key} category={category} />)}

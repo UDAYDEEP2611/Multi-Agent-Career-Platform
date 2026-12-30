@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { getCurrentUser, logoutUser } from "../../api/authApi";
-import { CoverLetterIcon, CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
+import { CoverLetterIcon, CareerPrepIcon, CvMakerIcon, JobPilotIcon } from "./FeatureIcons";
 import useTheme from "./useTheme";
 import { publicUrl } from "../../staticSite";
 
@@ -74,6 +74,7 @@ export default function Navbar() {
   const onJobPilot = location.pathname.startsWith("/dashboard/resume-match");
   const onTracker = location.pathname.startsWith("/dashboard/applications");
   const onCoverLetter = location.pathname.startsWith("/dashboard/cover-letter");
+  const onCareerPrep = location.pathname.startsWith("/dashboard/career-prep");
 
   return (
     <>
@@ -140,9 +141,9 @@ export default function Navbar() {
                     <NavLink
                       to={user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
                       onClick={closeMenu}
-                      // Career Tools (CV Maker, Cover Letter, JobPilot, Job Tracker) and Services live under /dashboard but have their own menus
+                      // Career Tools (CV Maker, Cover Letter, JobPilot, Job Tracker, Career Prep) and Services live under /dashboard but have their own menus
                       className={({ isActive }) =>
-                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") && !location.pathname.startsWith("/dashboard/cover-letter") &&
+                        `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") && !location.pathname.startsWith("/dashboard/cover-letter") && !location.pathname.startsWith("/dashboard/career-prep") &&
                           !location.pathname.startsWith("/dashboard/portfolios") && !location.pathname.startsWith("/dashboard/resumes") ? " active" : ""}`}
                     >
                       {user.role === "admin" ? "Admin Console" : "Dashboard"}
@@ -155,7 +156,7 @@ export default function Navbar() {
                       <Dropdown.Toggle
                         as="button"
                         type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onCoverLetter || onJobPilot || onTracker ? " active" : ""}`}
+                        className={`nav-link btn btn-link uuv-services-toggle${onCvMaker || onCoverLetter || onJobPilot || onTracker || onCareerPrep ? " active" : ""}`}
                       >
                         <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
                       </Dropdown.Toggle>
@@ -175,6 +176,10 @@ export default function Navbar() {
                         <Dropdown.Item as={Link} to="/dashboard/applications" onClick={closeMenu} active={onTracker}>
                           <i className="bi bi-kanban me-2" aria-hidden="true"></i>Job Tracker
                           <small className="d-block text-secondary">Every application, from saved to offer</small>
+                        </Dropdown.Item>
+                        <Dropdown.Item as={Link} to="/dashboard/career-prep" onClick={closeMenu} active={onCareerPrep}>
+                          <CareerPrepIcon className="me-2" />Career Prep
+                          <small className="d-block text-secondary">Interview questions and a plan for missing skills</small>
                         </Dropdown.Item>
                       </Dropdown.Menu>
                     </Dropdown>

@@ -31,6 +31,7 @@ const LABELS = {
   resume: "CV Maker",
   "resume-match": "JobPilot",
   "cover-letter": "Cover Letter",
+  "career-prep": "Career Prep",
   logs: "Log Book",
   admin: "Admin Console"
 };

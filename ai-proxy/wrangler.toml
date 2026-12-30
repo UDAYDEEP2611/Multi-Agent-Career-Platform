@@ -52,3 +52,12 @@ namespace_id = "2614"
   [ratelimits.simple]
   limit = 10
   period = 60
+
+# Career Prep searches for the demo (Microsoft Learn, and Brave when the
+# BRAVE_SEARCH_API_KEY secret is set): 30 a minute per visitor
+[[ratelimits]]
+name = "RESEARCH_LIMIT"
+namespace_id = "2615"
+  [ratelimits.simple]
+  limit = 30
+  period = 60

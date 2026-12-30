@@ -25,6 +25,7 @@ import { openAccount } from "./current";
 import * as workspace from "./workspace";
 
 export { cvMakerReply, cvMakerStream } from "./cvMakerReplies";
+export { careerPrepReply } from "./careerPrepReplies";
 
 // The server's agent endpoints, in the browser: the same LangGraph agents
 // and MCP tools, on the demo data. The language model is the AI proxy when

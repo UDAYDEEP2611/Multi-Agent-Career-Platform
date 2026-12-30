@@ -88,11 +88,13 @@ const loadAgents = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("
 
 async function agentReply(store, account, method, path, search, data) {
   const cvMaker = CV_MAKER_PATHS.includes(path);
-  if (!cvMaker && !AGENT_AREAS.includes(path.split("/")[2])) return null;
+  const careerPrep = path.startsWith("/api/career-prep/");
+  if (!cvMaker && !careerPrep && !AGENT_AREAS.includes(path.split("/")[2])) return null;
   const agents = await loadAgents();
   if (!agents) return null;
   try {
     if (cvMaker) return await agents.cvMakerReply(store, account, method, path, parseBody(data));
+    if (careerPrep) return await agents.careerPrepReply(store, account, method, path, parseBody(data)) || { status: 404, body: { success: false, message: "This isn't included in the demo." } };
     return await agents.agentReply(store, account, method, path, search, parseBody(data));
   } catch (error) {
     console.error("Demo agent error:", error);
@@ -208,6 +210,8 @@ export async function demoAdapter(config) {
 
   const agents = await agentReply(store, account, method, path, address.search, config.data);
   if (agents) {
+    // Career Prep's changes go in the Activity Log, as on the server
+    if (path.startsWith("/api/career-prep/") && agents.status < 400) activity?.recordChange(store, method, path, agents.body);
     saveStore(account);
     if (agents.status >= 400) refuse(agents.status, agents.body.message);
     return reply(agents.status, agents.body);

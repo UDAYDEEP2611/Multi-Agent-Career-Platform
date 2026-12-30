@@ -127,6 +127,24 @@ The Cover Letter Writer, JobPilot, CV Maker and the Job Tracker can read a job p
 
 Track every job you apply for on a board: **Saved → Applied → Interview → Offer / Rejected**. Drag a card to another column, or use its Move menu (keyboard and phone friendly). Every stage stays in view at any width, in a wrapping grid: three stages on a row with the last two filling the second, two on a row on tablets, one under another on phones. In every stage, jobs with an interview coming up come first, the soonest at the top, with a Today / Tomorrow / in 3 days label; the order follows date changes and the passing days. The board keeps each stage short: its three latest jobs, one line each, then **+N more**, which opens the stage's own page in a new tab (for example `/dashboard/applications/applied`, with the breadcrumb Dashboard / Job Tracker / Applied) showing every job there in full. The stage chips above the board show each count and open the stage pages too. Each card has the company, title, job link, location, the dates of each stage (Applied, Offer and Rejected are filled in with today, in your time zone, the first time a card reaches them; the interview date is yours to set), notes, the pay offered (salary min / max per year and hourly rate min / max, in US dollars, shown on the card as $120k–$150k/yr or $60–$75/hr), the job description (postings often come down once a role is filled), the resume file you sent (PDF or DOCX, up to 10 MB; in the demo it stays in your browser), the resume version you sent (one of your My Resumes designs), and that job's Resume Check score. The job description and resume file are optional. JobPilot's Log Book deletes its entries after 72 hours, so the card keeps a copy of the score; **Track this job** on a Resume Check starts a card filled in from it. Up to 200 jobs, searchable by company, title, notes or job description.
 
+### Career Prep
+
+Two tools on one page (**Career Tools > Career Prep**, `/dashboard/career-prep`). Both work without the AI and use it when it's on.
+
+**Interview Prep.** Type the skills, a role or your own questions, or paste a job description (a Job Tracker card's **Prepare for the interview** fills in the role and the description). A pipeline (`server/services/careerPrep/interviewPrep.js`, LangGraph) builds the set:
+
+1. **Planner.** Picks up to 6 topics and your own questions from what you typed (`topics.js`).
+2. **Researcher.** Searches the web for each topic (`research.js`). Free sources are always used: Stack Overflow (the most-voted real questions and their top answers), Wikipedia (with the right page for names like Go or Kafka), dev.to, GitHub example projects and Microsoft Learn. With `BRAVE_SEARCH_API_KEY` set it also searches the whole web and reads question lists from the pages it finds. A source that fails is noted and skipped.
+3. **Ranker.** Keeps the best matches: no broken-setup questions, no repeats.
+4. **Interviewer.** Writes the questions: concepts, real questions, "tell me about the time you used X" from your own jobs and projects (or how you'd learn X when your portfolio doesn't show it), and behavioral questions. With the AI on, it adds scenario questions, and drops any that mention a number or a company your portfolio doesn't have.
+5. **Answerer.** Gives the points to cover in each answer, with the links they came from.
+
+Practice on the page: write an answer and get feedback on the points you covered, the tools you named and the story's shape (situation, what you did, result). The last 3 tries are kept for each question, with your progress across the set. Up to 20 sets, encrypted.
+
+**Skill Gap Plan.** Takes the skills a Resume Check found missing (**Plan the missing skills** on the results, or on a Job Tracker card), a pasted job description, or skills you list, and makes a week-by-week plan for your hours a week (`gapPlan.js`): a course for each skill (a checked list of official courses and certifications in `learningCatalog.js`, then Microsoft Learn, then search links), a project idea built on your own work, with GitHub examples, an optional certification, and adding the skill to your portfolio. Tick steps off to track your progress; **Add to my Skills** puts a finished skill on your portfolio. Up to 10 plans, encrypted.
+
+The API is under `/api/career-prep` (15 builds and 60 practice answers per 15 minutes, one build at a time). In the demo the same code runs in the browser; Microsoft Learn and Brave go through the AI proxy (`POST /research`, 30 a minute per visitor), with the Brave key as the Worker's `BRAVE_SEARCH_API_KEY` secret.
+
 ### Portfolio assistant
 
 A chat assistant is available throughout the dashboard:
@@ -395,6 +413,9 @@ Add these to `server/.env` as needed:
 | `DATA_ENCRYPTION_KEY` | The master key that private data is encrypted with: 32 bytes as 64 hex characters or base64 (`openssl rand -hex 32`). Required in production; keep a copy, because the data can't be read without it. Without it, development uses a built-in development key and says so | Required in production |
 | `ENCRYPT_ON_START` | Set to `false` to stop the server from running `npm run encrypt-data`'s step in the background after each start | `true` |
 | `DATA_ENCRYPTION_OLD_KEYS` | Earlier master keys, comma-separated, still accepted for reading after a key change, until `npm run encrypt-data` has rewritten everything | Not set |
+| `BRAVE_SEARCH_API_KEY` | Career Prep also searches the whole web with Brave Search (free plan available) | Not set |
+| `STACKEXCHANGE_KEY` | Raises Career Prep's Stack Overflow limit from 300 to 10,000 calls a day | Not set |
+| `GITHUB_TOKEN` | Raises Career Prep's GitHub search limit | Not set |
 | `COOKIE_SECURE` | Set to `false` to run in production mode over plain http, such as Docker on localhost | Secure in production |
 
 ## Useful commands
@@ -521,7 +542,7 @@ docs/images/   README screenshots
 
 - **Live demo:** [udaydeep2611.github.io/Multi-Agent-Career-Platform](https://udaydeep2611.github.io/Multi-Agent-Career-Platform/), with real AI through Workers AI.
 - **Full app:** runs locally and is ready to host on Render and MongoDB Atlas; see [Host it online](#host-it-online).
-- **Tests:** 465 server tests pass, and the agents pass all 109 cases of the evaluation set.
+- **Tests:** 476 server tests pass, and the agents pass all 109 cases of the evaluation set.
 
 ## Author
 

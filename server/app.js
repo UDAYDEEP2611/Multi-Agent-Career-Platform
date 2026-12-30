@@ -49,6 +49,7 @@ const agentChangeRoutes = require("./routes/agentChangeRoutes");
 const accountRoutes = require("./routes/accountRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
 const coverLetterRoutes = require("./routes/coverLetterRoutes");
+const careerPrepRoutes = require("./routes/careerPrepRoutes");
 const contactRoutes = require("./routes/contactRoutes");
 const memoryRoutes = require("./routes/memoryRoutes");
 const knowledgeRoutes = require("./routes/knowledgeRoutes");
@@ -237,6 +238,7 @@ function createApp(options = {}) {
   app.use("/api/account", accountRoutes);
   app.use("/api/resume", resumeRoutes);
   app.use("/api/cover-letter", coverLetterRoutes);
+  app.use("/api/career-prep", careerPrepRoutes);
   app.use("/api/contact", contactRoutes);
   app.use("/api/memory", memoryRoutes);
   app.use("/api/knowledge", knowledgeRoutes);

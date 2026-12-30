@@ -6,10 +6,12 @@ import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(new URL("../../server/package.json", import.meta.url));
-// The demo's chat agents, and CV Maker (resume agent and job match)
+// The demo's chat agents, CV Maker (resume agent and job match), the Cover
+// Letter Writer and Career Prep
 const MODULES = [
   "agents/supervisor", "agents/dataEntryAgent", "agents/qaAgent", "agents/designPlanner", "agents/resumeCustomizer",
-  "resume/resumeAgent", "resume/keywordWeaver", "resume/summaryFit", "resume/coverLetter", "match/jobMatchAgent"
+  "resume/resumeAgent", "resume/keywordWeaver", "resume/summaryFit", "resume/coverLetter", "match/jobMatchAgent",
+  "careerPrep/interviewPrep", "careerPrep/practice", "careerPrep/gapPlan"
 ];
 
 const prompts = MODULES.flatMap((module) => Object.entries(require(`./services/${module}`).prompts).map(([name, text]) => ({ name: `${module.split("/")[1]}.${name}`, text })));

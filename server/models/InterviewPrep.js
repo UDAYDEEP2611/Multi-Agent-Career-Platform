@@ -1,0 +1,36 @@
+const mongoose = require("mongoose");
+const { userModel } = require("../utils/userDatabase");
+const encrypted = require("./plugins/encrypted");
+
+// Career Prep's interview sets: the questions researched for what the person
+// typed, with their sources and the practice answers given
+// (services/careerPrep/interviewPrep.js, practice.js)
+
+const MAX_PREPS = 20;
+
+const interviewPrepSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true, index: true },
+    title: { type: String, required: true, maxlength: 400 },
+    role: { type: String, default: "", maxlength: 400 },
+    input: { type: String, default: "", maxlength: 12000 },
+    // A Job Tracker card it was made for
+    applicationId: { type: String, default: "" },
+    topics: { type: [String], default: [] },
+    // [{ id, topic, kind, question, answerPoints, sources, attempts: [{ answer, score, strengths, improve, at }] }]
+    questions: { type: mongoose.Schema.Types.Mixed, default: [] },
+    // The pipeline's steps: [{ agent, did, ms }]
+    steps: { type: mongoose.Schema.Types.Mixed, default: [] },
+    notes: { type: [String], default: [] },
+    aiUsed: { type: Boolean, default: false }
+  },
+  { timestamps: true, collection: "interview_preps" }
+);
+
+interviewPrepSchema.index({ userId: 1, createdAt: -1 });
+
+// Stored encrypted with the user's own key (plugins/encrypted.js)
+interviewPrepSchema.plugin(encrypted, { paths: ["title", "role", "input", "topics", "questions"] });
+
+module.exports = userModel("InterviewPrep", interviewPrepSchema);
+module.exports.MAX_PREPS = MAX_PREPS;

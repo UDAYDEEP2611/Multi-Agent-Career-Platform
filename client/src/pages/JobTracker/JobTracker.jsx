@@ -185,6 +185,13 @@ export default function JobTracker() {
         <Dropdown.Item as={Link} to={`/dashboard/cover-letter?application=${item._id}`}>
           <i className="bi bi-envelope-paper me-2" aria-hidden="true" />Write a cover letter
         </Dropdown.Item>
+        {/* Career Prep, for this job */}
+        <Dropdown.Item as={Link} to={`/dashboard/career-prep?application=${item._id}`}>
+          <i className="bi bi-chat-square-quote me-2" aria-hidden="true" />Prepare for the interview
+        </Dropdown.Item>
+        <Dropdown.Item as={Link} to={`/dashboard/career-prep?tab=skills&application=${item._id}`}>
+          <i className="bi bi-signpost-split me-2" aria-hidden="true" />Plan the missing skills
+        </Dropdown.Item>
       </Dropdown.Menu>
     </Dropdown>
   );
