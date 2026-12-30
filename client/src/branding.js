@@ -1,3 +1,5 @@
+import WATERMARK from "../../server/services/exports/watermark.json";
+
 // The product's names and the wording the pages share, in one place.
 // UltraUnityVerse is the platform; Udovra is the intelligence inside it,
 // and the parts of Udovra that each do one job are its specialists.
@@ -65,16 +67,16 @@ export const plainStep = (step) => STEP_WORDING.reduce((text, [pattern, to]) => 
 export const LOGO_FILE = "uuv-logo.png";
 export const LOGO_ALT = `${PLATFORM} logo`;
 
-// The trademark on every printed page and saved PDF: small, faint text in the
-// bottom-right corner. It is drawn as a picture (see PrintMark.jsx), so ATS
-// systems and copy-paste never pick it up as part of the document's text.
+// The trademark on printed pages, from the same settings the server stamps
+// into downloaded PDFs (server/services/exports/watermark.json). Drawn as a
+// picture (see PrintMark.jsx), so ATS systems and copy-paste never pick it up.
 export const PRINT_MARK = {
-  text: `${PLATFORM}™`,
+  text: WATERMARK.text,
   fontFamily: "Helvetica, Arial, sans-serif",
   fontWeight: 400,
-  sizePt: 6.5,
-  color: "107, 114, 128", // neutral gray, as r, g, b
-  opacity: 0.15,
-  right: "0.3in",
+  sizePt: WATERMARK.sizePt,
+  color: WATERMARK.color.join(", "),
+  opacity: WATERMARK.opacity,
+  right: `${WATERMARK.rightIn}in`,
   bottom: "0.12in"
 };

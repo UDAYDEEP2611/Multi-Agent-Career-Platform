@@ -1,0 +1,228 @@
+/* Pricing page, upgrade prompt and the watermark switch */
+
+.uuv-pro-btn {
+  border: 0;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: #fff;
+  font-weight: 600;
+}
+
+.uuv-pro-btn:hover,
+.uuv-pro-btn:focus-visible {
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #fff;
+}
+
+.uuv-pro-tag {
+  display: inline-block;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: #fff;
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  vertical-align: middle;
+}
+
+.uuv-upgrade-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.75rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(59, 130, 246, 0.16));
+  color: #8b5cf6;
+  font-size: 1.35rem;
+}
+
+.uuv-mark-locked {
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+}
+
+.uuv-mark-locked:hover,
+.uuv-mark-locked:focus-visible {
+  color: var(--bs-body-color);
+}
+
+.uuv-mark-switch .form-check-label {
+  font-size: 0.875rem;
+}
+
+.uuv-mark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.uuv-mark-toggle.is-on {
+  color: #8b5cf6;
+}
+
+.uuv-demo-pill {
+  display: table;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.08);
+  color: var(--bs-body-color);
+  font-size: 0.85rem;
+}
+
+.uuv-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 22rem));
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.uuv-plan-card {
+  display: flex;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 18px;
+  background: var(--bs-body-bg);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.uuv-plan-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.1);
+}
+
+/* Pro: a purple-blue gradient border */
+.uuv-plan-card.is-pro {
+  padding: 2px;
+  border: 0;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+}
+
+.uuv-plan-card-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.75rem;
+  border-radius: 16px;
+  background: var(--bs-body-bg);
+}
+
+.uuv-plan-card.is-pro .uuv-plan-card-inner {
+  background:
+    linear-gradient(160deg, rgba(139, 92, 246, 0.07), rgba(59, 130, 246, 0.04) 55%, transparent),
+    var(--bs-body-bg);
+}
+
+.uuv-plan-price strong {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.uuv-plan-price span {
+  margin-left: 0.2rem;
+  color: var(--bs-secondary-color);
+}
+
+.uuv-plan-features {
+  margin: 0 0 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.uuv-plan-features li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  font-size: 0.925rem;
+}
+
+.uuv-plan-yes {
+  color: #22c55e;
+}
+
+.uuv-plan-no {
+  color: var(--bs-secondary-color);
+  opacity: 0.6;
+}
+
+.uuv-plan-note {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.uuv-plan-card.is-pro .uuv-plan-note {
+  color: #8b5cf6;
+  font-weight: 600;
+}
+
+.uuv-plan-faq-item {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.uuv-plan-faq-item summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uuv-plan-faq-item p {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .uuv-plan-grid {
+    grid-template-columns: minmax(0, 26rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uuv-plan-card,
+  .uuv-plan-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.uuv-plan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px;
+  background: var(--bs-body-bg);
+}
+
+.uuv-plan-banner.is-pro {
+  border-color: rgba(139, 92, 246, 0.45);
+  background:
+    linear-gradient(120deg, rgba(139, 92, 246, 0.08), rgba(59, 130, 246, 0.05)),
+    var(--bs-body-bg);
+}
+
+.uuv-plan-banner-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(59, 130, 246, 0.16));
+  color: #8b5cf6;
+}
+
+.uuv-export-error {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1080;
+  max-width: min(26rem, calc(100vw - 2rem));
+}

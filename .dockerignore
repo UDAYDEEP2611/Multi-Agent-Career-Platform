@@ -10,3 +10,4 @@ server/ml/data/raw
 docs
 ai-proxy
 **/*.log
+server/.cache

@@ -54,6 +54,8 @@ const contactRoutes = require("./routes/contactRoutes");
 const memoryRoutes = require("./routes/memoryRoutes");
 const knowledgeRoutes = require("./routes/knowledgeRoutes");
 const mcpRoutes = require("./routes/mcpRoutes");
+const billingRoutes = require("./routes/billingRoutes");
+const exportRoutes = require("./routes/exportRoutes");
 const { mountMcp } = require("./mcp/httpTransport");
 
 // Builds the Express app without connecting to MongoDB or listening.
@@ -77,8 +79,10 @@ function createApp(options = {}) {
     })
   );
 
-  // Parse incoming JSON
-  app.use(express.json({ limit: "1mb" }));
+  // Parse incoming JSON. PDF exports carry a whole page, so their route reads
+  // its own, larger body once the person is known (routes/exportRoutes.js).
+  const json = express.json({ limit: "1mb" });
+  app.use((req, res, next) => (req.path === "/api/exports/pdf" ? next() : json(req, res, next)));
 
   // Session middleware
   app.use(
@@ -163,6 +167,8 @@ function createApp(options = {}) {
   // Uploaded files are only served through authenticated endpoints;
   // there is intentionally no express.static("uploads").
   app.use("/api/auth", authRoutes);
+  app.use("/api/billing", billingRoutes);
+  app.use("/api/exports", exportRoutes);
   app.use("/api/summary", summaryRoutes);
   app.use("/api/profile", profileRoutes);
   app.use("/api/experiences", experienceRoutes);

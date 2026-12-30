@@ -79,5 +79,6 @@ export const ADMIN_ITEMS = [
 export const COMPANY_ITEMS = [
   { path: "/about", icon: "bi-info-circle", label: "About" },
   { path: "/services", icon: "bi-grid-1x2", label: "Services" },
+  { path: "/pricing", icon: "bi-gem", label: "Pricing" },
   { path: "/contact", icon: "bi-headset", label: "Contact Us" }
 ];

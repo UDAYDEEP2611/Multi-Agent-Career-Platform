@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { PRINT_MARK } from "../../branding";
+import { usePlan, wantsCleanExport } from "../Billing/planStore";
 import "./printMark.css";
 
 // Drawn this many times finer than the page needs, so it stays sharp when zoomed
@@ -32,7 +33,10 @@ function drawMark() {
 // that hide everything except a resume or letter leave it alone.
 export default function PrintMark() {
   const [src] = useState(drawMark);
-  if (!src) return null;
+  const plan = usePlan();
+  // Pro, with the mark switched off. Downloads are made by the server, which
+  // checks the plan itself; this covers the browser's own print (and the demo).
+  if (!src || wantsCleanExport(plan)) return null;
 
   return createPortal(
     <img

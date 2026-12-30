@@ -19,6 +19,11 @@ services:
       # can't be read without it.
       - key: DATA_ENCRYPTION_KEY
         generateValue: true
+      # Plans (server/services/billing/plans.js): "demo" lets anyone switch to
+      # Pro with a button and no payment; "live" switches that off for a real
+      # payment provider, and demo upgrades stop counting
+      - key: BILLING_MODE
+        value: demo
       - key: MONGODB_URI
         sync: false
       # The language and embedding models: the AI proxy (ai-proxy/), as

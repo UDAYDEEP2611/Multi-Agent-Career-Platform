@@ -1,5 +1,6 @@
 
 const mongoose = require("mongoose");
+const { DEFAULT_PLAN, PLAN_IDS, SOURCES, STATUSES } = require("../services/billing/plans");
 
 const ROLES = ["user", "admin"];
 
@@ -95,6 +96,19 @@ const userSchema = new mongoose.Schema(
     expiresAt: {
       type: Date,
       default: null
+    },
+
+    // The subscription plan (services/billing/plans.js). Every account starts
+    // on Free. Only the server changes it: the demo button
+    // (controllers/billingController.js) or, later, a payment provider's
+    // webhook, which would also fill in the provider's ids.
+    subscription: {
+      plan: { type: String, enum: PLAN_IDS, default: DEFAULT_PLAN },
+      source: { type: String, enum: SOURCES, default: "none" },
+      status: { type: String, enum: STATUSES, default: "active" },
+      startedAt: { type: Date, default: null },
+      providerCustomerId: { type: String, default: null, select: false },
+      providerSubscriptionId: { type: String, default: null, select: false }
     }
   },
   {

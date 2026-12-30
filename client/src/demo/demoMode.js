@@ -114,6 +114,7 @@ const ACCOUNT_PATHS = ["/api/auth/register", "/api/auth/login", "/api/auth/guest
 // builds leave it out altogether
 const loadSections = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoSections") : null);
 const loadUsers = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoUsers") : null);
+const loadBilling = () => (import.meta.env.VITE_STATIC_SITE === "true" ? import("./demoBilling") : null);
 
 // The forms are kept as JSON by the AI proxy (ai-proxy/src/forms.js)
 const PROXY = (import.meta.env.VITE_AI_PROXY_URL || "").replace(/\/$/, "");
@@ -138,6 +139,13 @@ export async function demoAdapter(config) {
   const refuse = (status, message, extra = {}) => {
     throw new AxiosError(message, "ERR_BAD_REQUEST", config, null, reply(status, { success: false, message, ...extra }));
   };
+
+  // The plans and prices, for anyone (the Pricing page)
+  if (method === "get" && path === "/api/billing/plans") {
+    const billing = await loadBilling();
+    if (!billing) refuse(403, NEEDS_SERVER);
+    return reply(200, billing.plansReply().body);
+  }
 
   // The Contact Us form and the newsletter sign-up work without an account
   if (method === "post" && FORM_PATHS[path]) return reply(...(await sendForm(FORM_PATHS[path], parseBody(config.data), refuse)));
@@ -165,6 +173,15 @@ export async function demoAdapter(config) {
   if (guestEnded(store)) {
     endDemo();
     refuse(401, "Your guest account has ended, and its data was deleted.");
+  }
+
+  // The plan: Free, or Pro through the demo upgrade
+  if (path.startsWith("/api/billing")) {
+    const billing = await loadBilling();
+    const answer = billing?.billingReply(store, method, path);
+    if (!answer) refuse(404, "Not found");
+    if (answer.changed) saveStore(account);
+    return reply(answer.status, answer.body);
   }
 
   const activity = await loadActivity();

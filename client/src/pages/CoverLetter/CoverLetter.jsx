@@ -11,6 +11,9 @@ import demoJobs from "../../demo/demoJobs.json";
 import { demoAccount } from "../../demo/demoMode";
 import "./coverLetter.css";
 import { BRAND_OFF } from "../../branding";
+import usePdfExport from "../Billing/usePdfExport";
+import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import ExportError from "../Billing/ExportError";
 
 const JOB_DESCRIPTION_MAX = 8000;
 const JOB_DESCRIPTION_MIN = 50;
@@ -72,6 +75,7 @@ function PaperText({ value, onChange, label, className = "" }) {
 
 // Paste a job description; get a letter written from the portfolio
 export default function CoverLetter() {
+  const pdf = usePdfExport("cover-letter");
   const [searchParams] = useSearchParams();
   const fromApplication = searchParams.get("application");
   const [restored] = useState(savedLetter);
@@ -189,19 +193,12 @@ export default function CoverLetter() {
     }
   };
 
-  // Save as PDF through the browser's print dialog; the page title becomes the file name
+  // Download as PDF, named "{name} - Cover Letter - {company}"; edit mode ends first
   const exportPdf = () => {
     setEditing(false);
-    const title = document.title;
     const company = result?.job?.company;
-    document.title = [letter.name, "Cover Letter", company].filter(Boolean).join(" - ");
-    const restore = () => {
-      document.title = title;
-      window.removeEventListener("afterprint", restore);
-    };
-    window.addEventListener("afterprint", restore);
-    // Let the letter leave edit mode before printing
-    setTimeout(() => window.print(), 50);
+    const name = [letter.name, "Cover Letter", company].filter(Boolean).join(" - ");
+    return pdf.run(name, () => new Promise((resolve) => setTimeout(resolve, 50)));
   };
 
   const clear = () => {
@@ -335,13 +332,17 @@ export default function CoverLetter() {
               <Button size="sm" variant="outline-secondary" onClick={copy}>
                 <i className={`bi ${copied ? "bi-clipboard-check" : "bi-clipboard"} me-1`} aria-hidden="true" />{copied ? "Copied" : "Copy"}
               </Button>
-              <Button size="sm" variant="outline-secondary" onClick={exportPdf}>
-                <i className="bi bi-filetype-pdf me-1" aria-hidden="true" />Export PDF
+              <Button size="sm" variant="outline-secondary" onClick={exportPdf} disabled={pdf.busy}>
+                <i className={`bi ${pdf.busy ? "bi-hourglass-split" : "bi-filetype-pdf"} me-1`} aria-hidden="true" />{pdf.busy ? "Making PDF…" : "Export PDF"}
               </Button>
               <Button size="sm" variant="outline-danger" onClick={clear} aria-label="Clear the letter">
                 <i className="bi bi-x-lg" aria-hidden="true" />
               </Button>
+              <div className="w-100 d-flex justify-content-end">
+                <WatermarkSwitch />
+              </div>
             </div>
+            <ExportError message={pdf.error} onClose={pdf.clearError} />
 
             <article className={`cl-paper${editing ? " cl-editing" : ""}`} aria-label="Your cover letter">
               <header className="cl-head">

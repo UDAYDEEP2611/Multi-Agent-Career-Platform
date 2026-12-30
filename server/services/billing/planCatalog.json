@@ -1,0 +1,63 @@
+{
+  "defaultPlan": "free",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "priceMonthly": 0,
+      "currency": "USD",
+      "blurb": "Everything you need to build and send your documents.",
+      "entitlements": {
+        "removeWatermark": false
+      }
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "priceMonthly": 15,
+      "currency": "USD",
+      "blurb": "Clean, unbranded documents for every application.",
+      "entitlements": {
+        "removeWatermark": true
+      }
+    }
+  ],
+  "features": [
+    {
+      "id": "portfolio",
+      "label": "Portfolio Builder",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "resumes",
+      "label": "Resume Builder",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "cv-maker",
+      "label": "CV Maker",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "downloads",
+      "label": "Document downloads",
+      "free": true,
+      "pro": true
+    },
+    {
+      "id": "watermark",
+      "label": "UltraUnityVerse™ watermark",
+      "free": "Always on",
+      "pro": "Your choice"
+    },
+    {
+      "id": "clean",
+      "label": "Clean, unbranded exports",
+      "free": false,
+      "pro": true
+    }
+  ]
+}

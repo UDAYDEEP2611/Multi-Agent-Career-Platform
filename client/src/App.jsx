@@ -12,6 +12,7 @@ import Home from "./pages/Home/Home";
 import About from "./pages/Info/About";
 import Services from "./pages/Info/Services";
 import Contact from "./pages/Contact/Contact";
+import Pricing from "./pages/Billing/Pricing";
 import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="/services" element={<Services />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="/login" element={STATIC_SITE ? <DemoLogin /> : <Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -9,7 +9,10 @@ import ResumeEditModal from "./ResumeEditModal";
 import AtsReport from "./AtsReport";
 import TemplatePicker from "./TemplatePicker";
 import { EXTRA_SECTIONS, RESUME_MARGIN, templateById } from "./resumeTemplates";
-import { printAs, resumeFileName } from "../Resumes/resumeFileName";
+import { resumeFileName } from "../Resumes/resumeFileName";
+import usePdfExport from "../Billing/usePdfExport";
+import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import ExportError from "../Billing/ExportError";
 import ResumePage from "./ResumePage";
 import { resumeToText } from "./resumeText";
 import "./resume.css";
@@ -87,6 +90,7 @@ const selectAll = (sources) => ({
 });
 
 export default function Resume() {
+  const pdf = usePdfExport("cv");
   const [sources, setSources] = useState(null);
   const [ai, setAi] = useState(null);
   const [loadError, setLoadError] = useState("");
@@ -213,7 +217,7 @@ export default function Resume() {
     URL.revokeObjectURL(link.href);
   };
 
-  const savePdf = () => printAs(savedName());
+  const savePdf = () => pdf.run(savedName());
 
   // Any edit to the built resume means the match should be recalculated
   const editResume = (resume) => {
@@ -411,10 +415,14 @@ export default function Resume() {
             <Button variant="outline-secondary" onClick={downloadText}>
               <i className="bi bi-filetype-txt me-1" />Download .txt
             </Button>
-            <Button onClick={savePdf}>
-              <i className="bi bi-file-earmark-pdf me-1" />Save as PDF
+            <Button onClick={savePdf} disabled={pdf.busy}>
+              <i className={`bi ${pdf.busy ? "bi-hourglass-split" : "bi-file-earmark-pdf"} me-1`} />{pdf.busy ? "Making PDF…" : "Save as PDF"}
             </Button>
           </div>
+          <div className="w-100 d-flex justify-content-end">
+            <WatermarkSwitch />
+          </div>
+          <ExportError message={pdf.error} onClose={pdf.clearError} />
         </div>
 
         {error && (

@@ -10,6 +10,10 @@ import {
   MODE_OPTIONS, useFitHeadings, usePortfolioMode, usePortfolioShowcase, useShowLocation, withHeroSummary, withLocation
 } from "./portfolioKit";
 import BrandMark from "../Common/BrandMark";
+import { resumeFileName } from "../Resumes/resumeFileName";
+import usePdfExport from "../Billing/usePdfExport";
+import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import ExportError from "../Billing/ExportError";
 import "./portfolios.css";
 
 const SCOPE = "pf-custom-scope";
@@ -25,6 +29,7 @@ export default function PortfolioView() {
   const design = customId ? designById(custom?.baseId) : designById(designId);
   const { status, data, error, setHeroSummaries } = usePortfolioShowcase();
   const [editingSummary, setEditingSummary] = useState(false);
+  const pdf = usePdfExport("portfolio");
   const [showLocation, setShowLocation] = useShowLocation();
   const { mode, setMode, resolved: chosen } = usePortfolioMode();
   // A custom design can be set to always light or always dark
@@ -118,11 +123,19 @@ export default function PortfolioView() {
             <i className="bi bi-stars" aria-hidden="true" /><span className="d-none d-md-inline">Summary</span>
           </button>
         )}
-        <button type="button" className="pf-switcher-btn" onClick={() => window.print()} title="Print or save as PDF">
-          <i className="bi bi-printer" aria-hidden="true" />
+        <WatermarkSwitch variant="toolbar" />
+        <button
+          type="button"
+          className="pf-switcher-btn"
+          onClick={() => pdf.run(resumeFileName(data?.contact?.name, `${custom?.name || design?.name || ""} Portfolio`))}
+          disabled={status !== "ready" || pdf.busy}
+          title="Download as PDF"
+        >
+          <i className={`bi ${pdf.busy ? "bi-hourglass-split" : "bi-file-earmark-pdf"}`} aria-hidden="true" />
         </button>
       </div>
 
+      <ExportError message={pdf.error} onClose={pdf.clearError} />
       <ChatWidget raised />
 
       {status === "ready" && !custom && (

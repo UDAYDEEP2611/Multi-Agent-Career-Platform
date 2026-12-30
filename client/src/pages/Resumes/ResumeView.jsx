@@ -12,7 +12,10 @@ import ResumeSectionsMenu from "./ResumeSectionsMenu";
 import BrandMark from "../Common/BrandMark";
 import { ACCENTS, RESUME_DESIGNS, resumeDesignById } from "./resumeDesigns";
 import { usePortfolioShowcase, useShowLocation, withLocation, yearsOfWork } from "../Portfolio/portfolioKit";
-import { printAs, resumeFileName } from "./resumeFileName";
+import { resumeFileName } from "./resumeFileName";
+import usePdfExport from "../Billing/usePdfExport";
+import WatermarkSwitch from "../Billing/WatermarkSwitch";
+import ExportError from "../Billing/ExportError";
 import "../Portfolio/portfolios.css";
 import "./resumes.css";
 
@@ -71,6 +74,7 @@ export default function ResumeView() {
   const settings = settingsFor(allSettings, designId);
   const allSkills = settings.allSkills;
   const [chatOpen, setChatOpen] = useState(false);
+  const pdf = usePdfExport("resume");
   const [editingSummary, setEditingSummary] = useState(false);
   // The part of the resume open in the edit modal ({ target, start }), and
   // its unsaved change, shown on the page while typing
@@ -245,10 +249,18 @@ export default function ResumeView() {
         >
           <i className="bi bi-magic" aria-hidden="true" /><span className="d-none d-md-inline">Customize</span>
         </button>
-        <button type="button" className="pf-switcher-btn" onClick={() => printAs(resumeFileName(data?.contact?.name, design.name))} title="Print or save as PDF">
-          <i className="bi bi-printer" aria-hidden="true" /><span className="d-none d-md-inline">PDF</span>
+        <WatermarkSwitch variant="toolbar" />
+        <button
+          type="button"
+          className="pf-switcher-btn"
+          onClick={() => pdf.run(resumeFileName(data?.contact?.name, design.name))}
+          disabled={status !== "ready" || pdf.busy}
+          title="Download as PDF"
+        >
+          <i className={`bi ${pdf.busy ? "bi-hourglass-split" : "bi-file-earmark-pdf"}`} aria-hidden="true" /><span className="d-none d-md-inline">PDF</span>
         </button>
       </div>
+      <ExportError message={pdf.error} onClose={pdf.clearError} />
 
       {/* A new design starts its own conversation */}
       <ResumeChat

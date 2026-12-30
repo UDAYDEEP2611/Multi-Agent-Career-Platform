@@ -8,6 +8,8 @@ import { CAREER_TOOL_ITEMS, careerPrepPath } from "./navItems";
 import { CAREER_PREP_TABS } from "../CareerPrep/careerPrepText";
 import useTheme from "./useTheme";
 import BrandLogo from "../Common/BrandLogo";
+import { currentPlanId, refreshPlan, usePlan } from "../Billing/planStore";
+import "../Billing/billing.css";
 
 export default function Navbar() {
   const [user, setUser] = useState(null);
@@ -18,6 +20,9 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const navRef = useRef(null);
+  const plan = usePlan();
+  const planId = currentPlanId(plan);
+  const planName = plan.plans.find((item) => item.id === planId)?.name || "Free";
 
   // The navbar's real height, as --uuv-navbar-h, so the sticky sidebar
   // pins just under it whatever the font size or wrapping
@@ -50,6 +55,12 @@ export default function Navbar() {
       active = false;
     };
   }, [location.pathname]);
+
+  // Signing in, out or as someone else changes the plan to show
+  const accountId = loading ? undefined : user?.id ?? user?._id ?? null;
+  useEffect(() => {
+    if (accountId !== undefined) refreshPlan();
+  }, [accountId]);
 
   const handleLogout = async () => {
     setError("");
@@ -129,6 +140,9 @@ export default function Navbar() {
                   </li>
                   <li className="nav-item">
                     <NavLink to="/services" onClick={closeMenu} className="nav-link">Services</NavLink>
+                  </li>
+                  <li className="nav-item">
+                    <NavLink to="/pricing" onClick={closeMenu} className="nav-link">Pricing</NavLink>
                   </li>
                   <li className="nav-item">
                     <NavLink to="/contact" onClick={closeMenu} className="nav-link">Contact Us</NavLink>
@@ -222,6 +236,14 @@ export default function Navbar() {
                     </Dropdown>
                   )}
 
+                  {user.role !== "admin" && (
+                    <li className="nav-item">
+                      <NavLink to="/pricing" onClick={closeMenu} className="nav-link">
+                        <i className="bi bi-gem me-1" aria-hidden="true"></i>Pricing
+                      </NavLink>
+                    </li>
+                  )}
+
                   <li className="nav-item">
                     <NavLink to="/contact" onClick={closeMenu} className="nav-link">
                       <i className="bi bi-headset me-1" aria-hidden="true"></i>Contact Us
@@ -254,6 +276,13 @@ export default function Navbar() {
                       </Dropdown.Header>
                       <Dropdown.Divider />
 
+                      {user.role !== "admin" && (
+                        <Dropdown.Item as={Link} to="/pricing" onClick={closeMenu} className="d-flex align-items-center gap-2">
+                          <i className="bi bi-gem"></i>
+                          <span className="flex-grow-1">{planName} plan{plan.subscription?.isDemo ? " (demo)" : ""}</span>
+                          {planId === "free" ? <span className="uuv-pro-tag">Upgrade</span> : <i className="bi bi-check-circle-fill text-success"></i>}
+                        </Dropdown.Item>
+                      )}
                       {user.role !== "admin" && (
                         <Dropdown.Item as={Link} to="/dashboard/profile" onClick={closeMenu}>
                           <i className="bi bi-person me-2"></i>My Profile
