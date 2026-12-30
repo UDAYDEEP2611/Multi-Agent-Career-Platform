@@ -10,6 +10,8 @@ const { fetchPublicPage } = require("../services/match/fetchJobPage");
 const { sourceStatus, braveOn } = require("../services/careerPrep/research");
 const { buildInterviewPrep, parsePrepRequest } = require("../services/careerPrep/interviewPrep");
 const { parseAnswer } = require("../services/careerPrep/practice");
+const { buildStudySet, parseStudyRequest } = require("../services/careerPrep/study");
+const { askProfessor, parseAskRequest } = require("../services/careerPrep/tutor");
 const { buildSkillPlan, parsePlanRequest, gapsFromCheck, gapsFromJob, setStepDone } = require("../services/careerPrep/gapPlan");
 const { prepSummary, prepView, planSummary, planView, checkChoices, answerQuestion } = require("../services/careerPrep/careerPrep");
 
@@ -17,6 +19,11 @@ const { prepSummary, prepView, planSummary, planView, checkChoices, answerQuesti
 
 // One build at a time per user: each makes many web requests and model calls
 const running = new Set();
+// And one question to the professor at a time
+const asking = new Set();
+
+// Interview sets and study sets share the model; each has its own limit
+const modeOf = (value) => (value === "study" ? "study" : "interview");
 
 function failed(res, error, what) {
   if (error.name === "ValidationError") return res.status(400).json({ success: false, message: error.message });
@@ -70,7 +77,8 @@ exports.status = async (req, res) => {
 // GET /api/career-prep/interview
 exports.listPreps = async (req, res) => {
   try {
-    const preps = await InterviewPrep.find({ userId: req.session.userId }).sort({ createdAt: -1 }).lean();
+    const mode = modeOf(req.query.mode);
+    const preps = await InterviewPrep.find({ userId: req.session.userId, ...(mode === "study" ? { mode } : { mode: { $ne: "study" } }) }).sort({ createdAt: -1 }).lean();
     return res.json({ success: true, max: InterviewPrep.MAX_PREPS, preps: preps.map(prepSummary) });
   } catch (error) {
     return failed(res, error, "load your interview sets");
@@ -89,7 +97,7 @@ exports.createPrep = async (req, res) => {
   });
   if (request.error) return res.status(400).json({ success: false, message: request.error });
   if (running.has(userId)) return res.status(409).json({ success: false, message: "Career Prep is already working on something. Wait for it to finish." });
-  if ((await InterviewPrep.countDocuments({ userId })) >= InterviewPrep.MAX_PREPS) {
+  if ((await InterviewPrep.countDocuments({ userId, mode: { $ne: "study" } })) >= InterviewPrep.MAX_PREPS) {
     return res.status(400).json({ success: false, message: `You can keep up to ${InterviewPrep.MAX_PREPS} interview sets. Delete one first.` });
   }
 
@@ -123,6 +131,67 @@ exports.createPrep = async (req, res) => {
     return failed(res, error, "build the interview questions");
   } finally {
     running.delete(userId);
+  }
+};
+
+// POST /api/career-prep/study { subject, level?, useAi? } -> { prep, ai }
+exports.createStudy = async (req, res) => {
+  const userId = String(req.session.userId);
+  const request = parseStudyRequest(req.body);
+  if (request.error) return res.status(400).json({ success: false, message: request.error });
+  if (running.has(userId)) return res.status(409).json({ success: false, message: "Career Prep is already working on something. Wait for it to finish." });
+  if ((await InterviewPrep.countDocuments({ userId, mode: "study" })) >= InterviewPrep.MAX_PREPS) {
+    return res.status(400).json({ success: false, message: `You can keep up to ${InterviewPrep.MAX_PREPS} study sets. Delete one first.` });
+  }
+  const controller = abortOnClose(res);
+  running.add(userId);
+  try {
+    const ai = await aiFor(request.useAi);
+    const result = await buildStudySet({
+      request,
+      llm: ai.available ? createOllamaLlm() : null,
+      readPage: braveOn() ? (url) => fetchPublicPage(url) : null,
+      signal: controller.signal
+    });
+    if (!result.questions.length) return res.status(422).json({ success: false, message: `Nothing was found to study for "${request.subject}". Try another name for it.` });
+    const prep = await InterviewPrep.create({
+      userId,
+      mode: "study",
+      title: result.title,
+      input: request.subject,
+      topics: result.topics,
+      questions: result.questions,
+      steps: result.steps,
+      notes: result.notes,
+      aiUsed: result.aiUsed
+    });
+    return res.status(201).json({ success: true, prep: prepView(prep.toObject()), ai });
+  } catch (error) {
+    if (controller.signal.aborted) return undefined;
+    return failed(res, error, "build the study questions");
+  } finally {
+    running.delete(userId);
+  }
+};
+
+// POST /api/career-prep/ask { question, subject?, earlier?, useAi? } -> { reply, ai }
+// Not stored: the page keeps the conversation
+exports.ask = async (req, res) => {
+  const userId = String(req.session.userId);
+  const request = parseAskRequest(req.body);
+  if (request.error) return res.status(400).json({ success: false, message: request.error });
+  if (asking.has(userId)) return res.status(409).json({ success: false, message: "The professor is still answering your last question." });
+  const controller = abortOnClose(res);
+  asking.add(userId);
+  try {
+    const ai = await aiFor(request.useAi);
+    const reply = await askProfessor({ request, llm: ai.available ? createOllamaLlm() : null, signal: controller.signal });
+    return res.json({ success: true, reply, ai });
+  } catch (error) {
+    if (controller.signal.aborted) return undefined;
+    return failed(res, error, "answer the question");
+  } finally {
+    asking.delete(userId);
   }
 };
 

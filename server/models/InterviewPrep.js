@@ -12,12 +12,15 @@ const interviewPrepSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true, index: true },
     title: { type: String, required: true, maxlength: 400 },
+    // "interview": questions for a role or skills; "study": sample questions
+    // with answers on one subject (services/careerPrep/study.js)
+    mode: { type: String, enum: ["interview", "study"], default: "interview" },
     role: { type: String, default: "", maxlength: 400 },
     input: { type: String, default: "", maxlength: 12000 },
     // A Job Tracker card it was made for
     applicationId: { type: String, default: "" },
     topics: { type: [String], default: [] },
-    // [{ id, topic, kind, question, answerPoints, sources, attempts: [{ answer, score, strengths, improve, at }] }]
+    // [{ id, topic, kind, level?, question, answer?, answerPoints, sources, attempts: [{ answer, score, strengths, improve, at }] }]
     questions: { type: mongoose.Schema.Types.Mixed, default: [] },
     // The pipeline's steps: [{ agent, did, ms }]
     steps: { type: mongoose.Schema.Types.Mixed, default: [] },

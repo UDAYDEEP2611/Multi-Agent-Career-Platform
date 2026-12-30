@@ -89,7 +89,8 @@ function keyPhrase(question) {
 const TRIVIA = /\b(the name|comes from|named after|originally|was (first )?(released|developed|created|founded|designed)|is developed by|developed by|written in|licen[cs]ed?|trademark|founded|maintained by)\b/i;
 const conceptPoints = (text) => sentencesOf(text, 6).filter((line, index) => index === 0 || !TRIVIA.test(line)).slice(0, 3);
 
-const sentencesOf = (text, max) => (String(text || "").match(/[^.!?]+[.!?]+/g) || []).map(clean).filter((line) => line.length > 20).slice(0, max);
+// Sentences end at a stop followed by a space ("max.in.flight" stays whole)
+const sentencesOf = (text, max) => (String(text || "").match(/\S.*?[.!?]+(?=\s|$)/g) || []).map(clean).filter((line) => line.length > 20).slice(0, max);
 
 const sourceRef = (item) => ({ title: item.title, url: item.url, source: item.source });
 
@@ -481,4 +482,4 @@ async function buildInterviewPrep({ request, source, llm = null, readPage = null
   return { title: title.slice(0, 120), topics: state.topics, questions, steps: state.steps, notes: state.notes, aiUsed: state.aiUsed };
 }
 
-module.exports = { buildInterviewPrep, parsePrepRequest, asInterviewQuestion, interviewGraph, LIMITS, KINDS, prompts: { QUESTIONS_PROMPT, ANSWER_PROMPT } };
+module.exports = { buildInterviewPrep, parsePrepRequest, asInterviewQuestion, keyPhrase, conceptPoints, sentencesOf, interviewGraph, LIMITS, KINDS, prompts: { QUESTIONS_PROMPT, ANSWER_PROMPT } };

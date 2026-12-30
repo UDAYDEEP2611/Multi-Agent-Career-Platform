@@ -102,10 +102,10 @@ const enc = encodeURIComponent;
 // Questions about a broken setup, not about how something works
 const TROUBLESHOOTING = /\b(error|exception|not working|doesn'?t work|fail(s|ed|ing)?|cannot|can'?t|unable|issue|problem|crash|warning|deprecated|undefined|null pointer|stack ?trace|install|version \d|upgrade|permission denied|timeout|refused)\b/i;
 
-async function stackOverflow(topic, { signal, query } = {}) {
+async function stackOverflow(topic, { signal, query, size = 20 } = {}) {
   const key = env("STACKEXCHANGE_KEY");
   const search = query ? `q=${enc(query)}` : `title=${enc(topic)}`;
-  const body = await getJson(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&${search}&site=stackoverflow&pagesize=20${key ? `&key=${enc(key)}` : ""}`, { signal });
+  const body = await getJson(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&${search}&site=stackoverflow&pagesize=${Math.min(100, Math.max(1, size))}${key ? `&key=${enc(key)}` : ""}`, { signal });
   return (body.items || [])
     .map((item) => ({ ...item, title: decode(item.title) }))
     .filter((item) => item.score > 0 && !TROUBLESHOOTING.test(item.title))
@@ -120,9 +120,12 @@ async function stackOverflow(topic, { signal, query } = {}) {
     }));
 }
 
+// Sentences about the post, not the subject
+const META = /\b(this (post|question) (already )?has|already been answered|I wrote|my blog|blog (post|series)|(^|\s)(update|edit)d?\s*(\(|:|\d)|hope (this|that|it) helps|thanks? (you|for)|see (also|my|the) (answer|comment)|as (mentioned|noted) (above|below|in))/i;
+
 // The top-voted answer to each question, as a short excerpt: one call for
-// all of them. { [questionUrl]: excerpt }
-async function stackOverflowAnswers(questions, { signal } = {}) {
+// all of them. { [questionUrl]: excerpt }. long: a fuller excerpt (to study from)
+async function stackOverflowAnswers(questions, { signal, long = false } = {}) {
   const ids = [...new Set(questions.map((item) => String(item.url || "").match(/\/questions\/(\d+)/)?.[1]).filter(Boolean))].slice(0, 60);
   if (!ids.length) return {};
   const key = env("STACKEXCHANGE_KEY");
@@ -145,8 +148,10 @@ async function stackOverflowAnswers(questions, { signal } = {}) {
     if (!answer) continue;
     // Prose only: code blocks and quotes are left out
     const text = decode(String(answer.body || "").replace(/<pre[\s\S]*?<\/pre>/gi, " ").replace(/<blockquote[\s\S]*?<\/blockquote>/gi, " ").replace(/<code>([\s\S]*?)<\/code>/gi, "$1"));
-    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-    const excerpt = clip(sentences.slice(0, 3).join(" ").trim(), 420);
+    // Sentences end at a stop followed by a space, so "max.in.flight" and
+    // "1.0" stay whole; lines about the post itself are left out
+    const sentences = (text.match(/\S.*?(?:[.!?]+(?=\s|$)|$)/g) || [text]).map((line) => line.trim()).filter((line) => line && !META.test(line));
+    const excerpt = long ? clip(sentences.slice(0, 7).join(" ").trim(), 1100) : clip(sentences.slice(0, 3).join(" ").trim(), 420);
     if (excerpt.length >= 40) excerpts[item.url] = excerpt;
   }
   return excerpts;
@@ -287,10 +292,10 @@ function wordsOf(text) {
 }
 
 // Calls one source; a failure becomes a note, never an error for the whole run
-async function lookUp(sourceId, topic, { signal, query } = {}) {
+async function lookUp(sourceId, topic, { signal, query, size } = {}) {
   const started = Date.now();
   try {
-    const items = await FINDERS[sourceId](query || topic, { signal, query: sourceId === "stackoverflow" ? query : undefined });
+    const items = await FINDERS[sourceId](query || topic, { signal, query: sourceId === "stackoverflow" ? query : undefined, size });
     return { sourceId, items: items.map((item) => ({ ...item, topic })), ms: Date.now() - started };
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -318,4 +323,4 @@ function questionsOnPage(html, topic, max = 6) {
   return found;
 }
 
-module.exports = { SOURCES, sourceStatus, lookUp, stackOverflowAnswers, questionsOnPage, wordsOf, decode, clearResearchCache, braveOn, TROUBLESHOOTING };
+module.exports = { clip, SOURCES, sourceStatus, lookUp, stackOverflowAnswers, questionsOnPage, wordsOf, decode, clearResearchCache, braveOn, TROUBLESHOOTING };

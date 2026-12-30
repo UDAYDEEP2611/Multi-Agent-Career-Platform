@@ -11,7 +11,8 @@ const require = createRequire(new URL("../../server/package.json", import.meta.u
 const MODULES = [
   "agents/supervisor", "agents/dataEntryAgent", "agents/qaAgent", "agents/designPlanner", "agents/resumeCustomizer",
   "resume/resumeAgent", "resume/keywordWeaver", "resume/summaryFit", "resume/coverLetter", "match/jobMatchAgent",
-  "careerPrep/interviewPrep", "careerPrep/practice", "careerPrep/gapPlan"
+  "careerPrep/interviewPrep", "careerPrep/practice", "careerPrep/gapPlan",
+  "careerPrep/study", "careerPrep/tutor"
 ];
 
 const prompts = MODULES.flatMap((module) => Object.entries(require(`./services/${module}`).prompts).map(([name, text]) => ({ name: `${module.split("/")[1]}.${name}`, text })));

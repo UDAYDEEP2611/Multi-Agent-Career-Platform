@@ -12,6 +12,8 @@ const when = (value) => (value ? new Date(value).toISOString() : null);
 const prepSummary = (doc) => ({
   _id: idOf(doc),
   title: doc.title,
+  mode: doc.mode || "interview",
+  count: (doc.questions || []).length,
   role: doc.role || "",
   topics: doc.topics || [],
   applicationId: doc.applicationId || "",

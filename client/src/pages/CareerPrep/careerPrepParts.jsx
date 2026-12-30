@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Card, Collapse, Button, Spinner } from "react-bootstrap";
 
-// Pieces shared by Interview Prep and the Skill Gap Plan
+// Pieces shared by the Career Prep tools
 
 const SOURCE_ICONS = { stackoverflow: "bi-stack-overflow", wikipedia: "bi-wikipedia", devto: "bi-journal-text", github: "bi-github", mslearn: "bi-microsoft", brave: "bi-globe2" };
 
@@ -69,6 +69,42 @@ export function PipelineTrace({ steps, notes, aiUsed }) {
         </div>
       </Collapse>
       {notes?.length > 0 && <ul className="small text-muted mt-2 mb-0 ps-3">{notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+    </div>
+  );
+}
+
+// "[2]" in a line -> a numbered link to that source
+function withCitations(line, sources) {
+  if (!sources?.length) return line;
+  const byId = Object.fromEntries(sources.map((source) => [source.id, source]));
+  return line.split(/(\[\d+\])/g).map((part, index) => {
+    const source = byId[part.match(/^\[(\d+)\]$/)?.[1]];
+    return source
+      ? <sup key={index}><a href={source.url} target="_blank" rel="noopener noreferrer" title={source.title} className="cp-cite">{part}</a></sup>
+      : part;
+  });
+}
+
+// An answer as paragraphs; lines starting with "- " become a list. sources:
+// [{ id, url, title }] to make "[n]" citations into links
+export function AnswerText({ text, sources }) {
+  const blocks = String(text || "").split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+  return (
+    <div className="cp-answer-text">
+      {blocks.map((block, index) => {
+        const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+        const listed = lines.filter((line) => /^[-•*]\s+/.test(line));
+        if (listed.length && listed.length === lines.length) {
+          return <ul key={index}>{lines.map((line, at) => <li key={at}>{withCitations(line.replace(/^[-•*]\s+/, ""), sources)}</li>)}</ul>;
+        }
+        return (
+          <div key={index}>
+            {lines.map((line, at) => (/^[-•*]\s+/.test(line)
+              ? <ul key={at} className="mb-1"><li>{withCitations(line.replace(/^[-•*]\s+/, ""), sources)}</li></ul>
+              : <p key={at}>{withCitations(line, sources)}</p>))}
+          </div>
+        );
+      })}
     </div>
   );
 }

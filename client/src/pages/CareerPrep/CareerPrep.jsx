@@ -5,19 +5,18 @@ import { getCareerPrepStatus, getGapSources } from "../../api/careerPrepApi";
 import { CareerPrepIcon } from "../Layout/FeatureIcons";
 import InterviewPrep from "./InterviewPrep";
 import SkillGapPlan from "./SkillGapPlan";
-import { errorText } from "./careerPrepText";
+import StudyQuestions from "./StudyQuestions";
+import AskProfessor from "./AskProfessor";
+import { CAREER_PREP_TABS, errorText } from "./careerPrepText";
 import "./careerPrep.css";
 
-const TABS = [
-  { id: "interview", label: "Interview Prep", icon: "bi-chat-square-quote" },
-  { id: "skills", label: "Skill Gap Plan", icon: "bi-signpost-split" }
-];
+const TABS = CAREER_PREP_TABS;
 
 // Career Prep: interview questions researched on the web for the skills you
 // name, and a plan to learn the skills a job asks for
 export default function CareerPrep() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get("tab") === "skills" ? "skills" : "interview";
+  const tab = TABS.some((item) => item.id === searchParams.get("tab")) ? searchParams.get("tab") : "interview";
   const fromApplication = searchParams.get("application") || "";
   const fromCheck = searchParams.get("check") || "";
   const [status, setStatus] = useState(null);
@@ -40,7 +39,7 @@ export default function CareerPrep() {
     };
   }, []);
 
-  const choose = (id) => setSearchParams(id === "skills" ? { tab: "skills" } : {}, { replace: true });
+  const choose = (id) => setSearchParams(id === "interview" ? {} : { tab: id }, { replace: true });
   const sources = status?.sources || [];
 
   return (
@@ -48,7 +47,7 @@ export default function CareerPrep() {
       <div className="mb-3">
         <h2 className="mb-1"><CareerPrepIcon className="me-2" />Career Prep</h2>
         <p className="text-muted mb-2">
-          Get ready for interviews with questions researched on the web for your skills, tied to your own projects, and practice your answers. Then plan how to learn the skills a job asks for that your resume doesn't show yet.
+          Get ready for interviews: questions researched on the web for your skills and tied to your own projects, sample questions with answers to study, a professor to answer what you're unsure of, and a plan to learn the skills a job asks for that your resume doesn't show yet.
         </p>
         {sources.length > 0 && (
           <div className="d-flex flex-wrap align-items-center gap-1 small">
@@ -82,7 +81,11 @@ export default function CareerPrep() {
       </Nav>
 
       {error && <Alert variant="danger">{error}</Alert>}
-      {loading ? <Spinner /> : !error && (tab === "skills" ? (
+      {loading ? <Spinner /> : !error && (tab === "study" ? (
+        <StudyQuestions aiAvailable={Boolean(status?.ai?.available)} maxSets={status?.max?.preps || 20} />
+      ) : tab === "ask" ? (
+        <AskProfessor aiAvailable={Boolean(status?.ai?.available)} />
+      ) : tab === "skills" ? (
         <SkillGapPlan
           key={`skills-${fromApplication}-${fromCheck}`}
           applications={gaps.applications}

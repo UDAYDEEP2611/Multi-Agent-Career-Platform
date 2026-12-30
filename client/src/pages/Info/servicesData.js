@@ -138,6 +138,40 @@ export const SERVICES = [
     to: "/dashboard/career-prep"
   },
   {
+    id: "study-questions",
+    icon: "bi-journal-bookmark",
+    title: "Study Questions",
+    short: "About 35 questions with answers to study.",
+    description:
+      "Pick a subject and level and get about 35 sample interview questions with answers: the basics, how it works, advanced scenarios, and the most-voted questions developers really ask, with their top answers. Then practice answering each one.",
+    features: [
+      "Basics, intermediate and advanced questions",
+      "Model answers written as a professor would explain them",
+      "Real questions with their top-voted answers",
+      "Practice and get a score on each one"
+    ],
+    stat: ["35", "questions per subject"],
+    example: "Kafka, every level",
+    to: "/dashboard/career-prep?tab=study"
+  },
+  {
+    id: "ask-a-professor",
+    icon: "bi-mortarboard",
+    title: "Ask a Professor",
+    short: "Thorough answers researched on the web.",
+    description:
+      "Ask anything you're studying. It searches Wikipedia, Stack Overflow's top answers, dev.to, Microsoft Learn and more, then a professor of the subject explains it: the direct answer, how it works, an example, the common mistakes and why it matters, with numbered links to the sources.",
+    features: [
+      "Researched on the web before it answers",
+      "Explained step by step, with an example",
+      "Every fact linked to its source",
+      "Suggested next questions to keep learning"
+    ],
+    stat: ["5", "parts to every answer"],
+    example: "How does Kafka keep messages in order?",
+    to: "/dashboard/career-prep?tab=ask"
+  },
+  {
     id: "skill-gap-plan",
     icon: "bi-signpost-split",
     title: "Skill Gap Plan",

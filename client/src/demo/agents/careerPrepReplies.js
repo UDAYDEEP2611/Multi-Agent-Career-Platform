@@ -1,6 +1,8 @@
 import { sourceStatus } from "../../../../server/services/careerPrep/research";
 import { buildInterviewPrep, parsePrepRequest } from "../../../../server/services/careerPrep/interviewPrep";
 import { parseAnswer } from "../../../../server/services/careerPrep/practice";
+import { buildStudySet, parseStudyRequest } from "../../../../server/services/careerPrep/study";
+import { askProfessor, parseAskRequest } from "../../../../server/services/careerPrep/tutor";
 import { buildSkillPlan, gapsFromCheck, gapsFromJob, parsePlanRequest, setStepDone } from "../../../../server/services/careerPrep/gapPlan";
 import { answerQuestion, checkChoices, planSummary, planView, prepSummary, prepView } from "../../../../server/services/careerPrep/careerPrep";
 import { gather, newId } from "../demoStore";
@@ -43,7 +45,7 @@ const cardOf = (store, applicationId) => (applicationId && ID.test(applicationId
 const roleOf = (card) => (card ? [card.role, card.company && `at ${card.company}`].filter(Boolean).join(" ") : "");
 
 // /api/career-prep/...: { status, body } or null
-export async function careerPrepReply(store, account, method, path, body = {}) {
+export async function careerPrepReply(store, account, method, path, body = {}, query = {}) {
   openAccount(account, store);
   // Whole-web search is on when the AI proxy has a Brave key
   await refreshRelay();
@@ -57,12 +59,15 @@ export async function careerPrepReply(store, account, method, path, body = {}) {
 
   if (area === "interview") {
     const preps = prepsOf(store);
-    if (method === "get" && !id) return ok({ max: MAX_PREPS, preps: [...preps].sort(newestFirst).map(prepSummary) });
+    if (method === "get" && !id) {
+      const study = query.mode === "study";
+      return ok({ max: MAX_PREPS, preps: preps.filter((item) => (item.mode === "study") === study).sort(newestFirst).map(prepSummary) });
+    }
     if (method === "post" && !id) {
       const card = cardOf(store, body.applicationId);
       const request = parsePrepRequest({ ...body, role: body.role || roleOf(card), jobDescription: body.jobDescription || card?.jobDescription || "" });
       if (request.error) return fail(400, request.error);
-      if (preps.length >= MAX_PREPS) return fail(400, `You can keep up to ${MAX_PREPS} interview sets. Delete one first.`);
+      if (preps.filter((item) => item.mode !== "study").length >= MAX_PREPS) return fail(400, `You can keep up to ${MAX_PREPS} interview sets. Delete one first.`);
       const ai = await aiFor(request.useAi);
       const result = await buildInterviewPrep({ request, source: gather(store, "resume"), llm: ai.available ? createOllamaLlm() : null });
       if (result.error) return fail(422, result.error);
@@ -89,6 +94,27 @@ export async function careerPrepReply(store, account, method, path, body = {}) {
       return ok({ question: result.question, feedback: result.feedback, progress: prepSummary(prep).progress, ai });
     }
     return null;
+  }
+
+  if (method === "post" && area === "study" && !id) {
+    const preps = prepsOf(store);
+    const request = parseStudyRequest(body);
+    if (request.error) return fail(400, request.error);
+    if (preps.filter((item) => item.mode === "study").length >= MAX_PREPS) return fail(400, `You can keep up to ${MAX_PREPS} study sets. Delete one first.`);
+    const ai = await aiFor(request.useAi);
+    const result = await buildStudySet({ request, llm: ai.available ? createOllamaLlm() : null });
+    if (!result.questions.length) return fail(422, `Nothing was found to study for "${request.subject}". Try another name for it.`);
+    const prep = { _id: newId(), mode: "study", title: result.title, role: "", input: request.subject, applicationId: "", topics: result.topics, questions: result.questions, steps: result.steps, notes: result.notes, aiUsed: result.aiUsed, createdAt: now(), updatedAt: now() };
+    preps.push(prep);
+    return ok({ prep: prepView(prep), ai }, 201);
+  }
+
+  // Not kept: the page keeps the conversation
+  if (method === "post" && area === "ask" && !id) {
+    const request = parseAskRequest(body);
+    if (request.error) return fail(400, request.error);
+    const ai = await aiFor(request.useAi);
+    return ok({ reply: await askProfessor({ request, llm: ai.available ? createOllamaLlm() : null }), ai });
   }
 
   if (method === "get" && area === "gaps") {

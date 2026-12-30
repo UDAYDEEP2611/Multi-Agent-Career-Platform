@@ -29,6 +29,9 @@ router.get("/interview/:prepId", prep.getPrep);
 router.post("/interview/:prepId/answer", answerLimiter, prep.answer);
 router.delete("/interview/:prepId", prep.deletePrep);
 
+router.post("/study", buildLimiter, prep.createStudy);
+router.post("/ask", answerLimiter, prep.ask);
+
 router.get("/gaps", prep.gapSources);
 router.get("/plans", prep.listPlans);
 router.post("/plans", buildLimiter, prep.createPlan);

@@ -27,3 +27,11 @@ export const createSkillPlan = (body, signal) => api.post("/plans", body, { sign
 export const getSkillPlan = (planId) => api.get(`/plans/${planId}`);
 export const setPlanStep = (planId, stepId, done) => api.patch(`/plans/${planId}/steps/${stepId}`, { done });
 export const deleteSkillPlan = (planId) => api.delete(`/plans/${planId}`);
+
+// Study Questions: sets kept with the interview sets (mode "study")
+export const getStudySets = () => api.get("/interview", { params: { mode: "study" } });
+// { subject, level?: "all" | "basics" | "intermediate" | "advanced", useAi? } -> { prep, ai }
+export const createStudySet = (body, signal) => api.post("/study", body, { signal });
+
+// Ask a Professor: { question, subject?, earlier?: [{ question, answer }], useAi? } -> { reply, ai }
+export const askProfessor = (body, signal) => api.post("/ask", body, { signal });

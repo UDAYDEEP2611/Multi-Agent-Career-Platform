@@ -18,6 +18,8 @@ const { buildInterviewPrep, parsePrepRequest, asInterviewQuestion } = require(".
 const { ruleFeedback, reviewAnswer, withAttempt, practiceProgress, parseAnswer } = require("../services/careerPrep/practice");
 const { buildSkillPlan, parsePlanRequest, gapsFromCheck, setStepDone, planProgress } = require("../services/careerPrep/gapPlan");
 const { catalogFor } = require("../services/careerPrep/learningCatalog");
+const { buildStudySet, parseStudyRequest } = require("../services/careerPrep/study");
+const { askProfessor, parseAskRequest, checkedAnswer } = require("../services/careerPrep/tutor");
 const { userDbName, runAsUser } = require("../utils/userDatabase");
 
 // ---- The web, as the sources answer it ----
@@ -29,6 +31,9 @@ const SO_QUESTIONS = {
   ],
   kubernetes: [
     { title: "Difference between ClusterIP, NodePort and LoadBalancer service types in Kubernetes?", link: "https://stackoverflow.com/questions/41509439/x", score: 900, tags: ["kubernetes"] }
+  ],
+  "kafka partitions keep order": [
+    { title: "Understanding Kafka Topics and Partitions", link: "https://stackoverflow.com/questions/38024514/x", score: 416, tags: ["apache-kafka"] }
   ],
   "cap theorem": [
     { title: "What is the CAP theorem &amp; why does it matter?", link: "https://stackoverflow.com/questions/12346326/x", score: 200, tags: ["database"] }
@@ -387,4 +392,116 @@ test("API: skill plans from typed skills, a Resume Check and a job, with progres
 
   await agent.delete(`/api/career-prep/plans/${plan._id}`).expect(200);
   await agent.get(`/api/career-prep/plans/${plan._id}`).expect(404);
+});
+
+// ---- Study Questions and Ask a Professor ----
+
+const LONG_ANSWER = Array.from({ length: 6 }, (_, index) => `Point ${index + 1}: a partition is an ordered, append-only log, and each record gets the next offset in it, so consumers read records in the order they were written [1]. `).join("");
+
+test("Study Questions: real questions with their answers, model answers by level, basics first, no repeats", async () => {
+  assert.ok(parseStudyRequest({ subject: "" }).error);
+  assert.equal(parseStudyRequest({ subject: "Kafka?", level: "nope" }).level, "all");
+
+  const plain = await buildStudySet({ request: parseStudyRequest({ subject: "Kafka" }) });
+  assert.equal(plain.title, "Kafka study questions");
+  assert.equal(plain.questions[0].question, "What is Kafka?", "what it is comes first, from the encyclopedia");
+  const real = plain.questions.filter((item) => item.real);
+  assert.ok(real.length >= 2 && real.every((item) => item.answer.length > 20 && item.sources[0].source === "stackoverflow"));
+  assert.ok(!plain.questions.some((item) => /connection refused/.test(item.question)), "no broken-setup questions");
+  assert.ok(!plain.questions.some((item) => /^Define Kafka/.test(item.question)), "no second 'what is it'");
+  const order = ["basics", "intermediate", "advanced", "real"];
+  const levels = plain.questions.map((item) => order.indexOf(item.level));
+  assert.deepEqual(levels, [...levels].sort((a, b) => a - b), "basics first, real-world last");
+  assert.deepEqual(plain.questions.map((item) => item.id), plain.questions.map((_, index) => `q${index + 1}`));
+
+  const asked = [];
+  const llm = {
+    async invokeJson(system, payload) {
+      asked.push(payload.level);
+      if (payload.level === "advanced") throw new Error("model down");
+      return { questions: [
+        payload.level === "basics"
+          ? { question: "What does a Kafka broker do?", answer: "A broker is a Kafka server: it stores partitions of topics on disk and serves producers and consumers.", answerPoints: ["Stores partitions", "Serves clients"] }
+          : { question: "How does Kafka replicate partitions across brokers?", answer: "Each partition has a leader and followers that copy its log; a write is committed once the in-sync replicas have it.", answerPoints: ["Leader and followers", "In-sync replicas"] },
+        { question: "When to use RabbitMQ over Kafka?", answer: "A repeat of a real question that is already in the set, so it should be dropped by the check.", answerPoints: [] },
+        { question: "What is a good pizza topping?", answer: "This has nothing to do with the subject at all and should be dropped by the check.", answerPoints: [] },
+        { question: "Too short?", answer: "No." }
+      ] };
+    }
+  };
+  const withAi = await buildStudySet({ request: parseStudyRequest({ subject: "Kafka" }), llm });
+  assert.deepEqual(asked.sort(), ["advanced", "basics", "intermediate"]);
+  const ai = withAi.questions.filter((item) => item.ai);
+  assert.equal(ai.length, 2, "one good question each for basics and intermediate");
+  assert.ok(ai.every((item) => /broker/.test(item.question) && item.answer && item.answerPoints.length === 2));
+  assert.equal(withAi.questions.filter((item) => /RabbitMQ over Kafka/.test(item.question)).length, 1);
+  assert.ok(withAi.aiUsed);
+  assert.match(withAi.notes.join(" "), /advanced/);
+
+  const basics = await buildStudySet({ request: parseStudyRequest({ subject: "Kafka", level: "basics" }) });
+  assert.ok(basics.questions.every((item) => ["basics", "real"].includes(item.level)));
+  assert.match(basics.title, /\(basics\)/);
+});
+
+test("Ask a Professor: researched sources, a thorough answer with real citations, sent back once when short", async () => {
+  assert.ok(parseAskRequest({ question: "hi" }).error);
+  const request = parseAskRequest({ question: "How do Kafka partitions keep order?", subject: "Kafka", earlier: [{ question: "a", answer: "b" }, { question: "c", answer: "d" }, { question: "e", answer: "f" }] });
+  assert.equal(request.earlier.length, 2, "only the last two turns go to the model");
+
+  const plain = await askProfessor({ request });
+  assert.equal(plain.subject, "Kafka");
+  assert.equal(plain.aiUsed, false);
+  assert.ok(plain.sources.some((item) => item.source === "stackoverflow" && item.cited));
+  assert.match(plain.answer, /\[\d\]/, "quotes the sources with their numbers");
+
+  const payloads = [];
+  const llm = {
+    async invokeJson(system, payload) {
+      payloads.push(payload);
+      if (payloads.length === 1) return { answer: "Partitions are ordered logs, so order holds within one [1].", keyPoints: ["Ordered per partition"], sourceIds: ["1"] };
+      return { answer: "Order holds within one partition, not across a topic [1].", howItWorks: `${LONG_ANSWER} A made-up citation [9] goes.`, example: "With three partitions keyed by user id, each user's events stay in order on their own partition.", pitfalls: "Retries with several requests in flight can reorder writes unless the producer is idempotent.", keyPoints: ["Order holds within a partition", "Not across partitions"], followUps: ["How do keys pick a partition?"], sourceIds: ["1", "42"] };
+    }
+  };
+  const taught = await askProfessor({ request, llm });
+  assert.equal(payloads.length, 2, "the short answer went back once");
+  assert.match(payloads[1].problem, /words/);
+  assert.equal(payloads[0].earlier.length, 2);
+  assert.ok(taught.aiUsed);
+  assert.ok(!/\[9\]/.test(taught.answer), "citations to sources that don't exist come out");
+  assert.ok(taught.answer.includes("\n\n"), "a long block is split into paragraphs");
+  assert.deepEqual(taught.sections.map((part) => part.title), ["", "How it works", "Example", "Mistakes and trade-offs"], "empty parts are left out");
+  assert.deepEqual(taught.sources.filter((item) => item.cited).map((item) => item.id), ["1"]);
+  assert.deepEqual(taught.followUps, ["How do keys pick a partition?"]);
+  assert.equal(checkedAnswer({ answer: "Too short." }, []), null);
+  assert.equal(checkedAnswer({ howItWorks: "A long explanation without the direct answer comes first is not accepted here." }, []), null);
+});
+
+test("API: study sets are kept apart from interview sets; the professor answers without keeping anything", async () => {
+  await agent.post("/api/career-prep/study").send({ subject: "" }).expect(400);
+  const created = await agent.post("/api/career-prep/study").send({ subject: "Kafka", useAi: false }).expect(201);
+  assert.equal(created.body.prep.mode, "study");
+  assert.ok(created.body.prep.questions.length >= 5);
+  assert.ok(created.body.prep.questions.some((item) => item.answer));
+
+  const studyList = await agent.get("/api/career-prep/interview?mode=study").expect(200);
+  assert.deepEqual(studyList.body.preps.map((item) => item._id), [created.body.prep._id]);
+  assert.equal(studyList.body.preps[0].count, created.body.prep.questions.length);
+  const interviewList = await agent.get("/api/career-prep/interview").expect(200);
+  assert.ok(!interviewList.body.preps.some((item) => item._id === created.body.prep._id));
+
+  const stored = (await raw("interview_preps")).find((item) => String(item._id) === created.body.prep._id);
+  assert.equal(stored.mode, "study");
+  assert.match(String(stored.questions), /^enc1:/);
+
+  // Practice works on a study question too
+  const question = created.body.prep.questions[0];
+  await agent.post(`/api/career-prep/interview/${created.body.prep._id}/answer`).send({ questionId: question.id, answer: "Kafka is a distributed event log that stores streams of records in partitions.", useAi: false }).expect(200);
+
+  await agent.post("/api/career-prep/ask").send({ question: "" }).expect(400);
+  const before = (await raw("interview_preps")).length;
+  const asked = await agent.post("/api/career-prep/ask").send({ question: "How do Kafka partitions keep order?", subject: "Kafka", useAi: false }).expect(200);
+  assert.equal(asked.body.reply.subject, "Kafka");
+  assert.ok(asked.body.reply.answer.length > 40);
+  assert.equal((await raw("interview_preps")).length, before, "questions to the professor aren't stored");
+  await agent.delete(`/api/career-prep/interview/${created.body.prep._id}`).expect(200);
 });

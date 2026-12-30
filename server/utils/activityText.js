@@ -23,6 +23,8 @@ const SECTION_NAMES = {
   interview: "Interview sets",
   answer: "Practice",
   plans: "Skill plans",
+  study: "Study sets",
+  ask: "Ask a Professor",
   steps: "Steps",
   publications: "Publications",
   patents: "Patents",

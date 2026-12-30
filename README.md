@@ -129,7 +129,7 @@ Track every job you apply for on a board: **Saved → Applied → Interview → 
 
 ### Career Prep
 
-Two tools on one page (**Career Tools > Career Prep**, `/dashboard/career-prep`). Both work without the AI and use it when it's on.
+Four tools on one page, each in the main menu's **Career Prep** list (`/dashboard/career-prep`). All of them work without the AI and use it when it's on.
 
 **Interview Prep.** Type the skills, a role or your own questions, or paste a job description (a Job Tracker card's **Prepare for the interview** fills in the role and the description). A pipeline (`server/services/careerPrep/interviewPrep.js`, LangGraph) builds the set:
 
@@ -141,9 +141,13 @@ Two tools on one page (**Career Tools > Career Prep**, `/dashboard/career-prep`)
 
 Practice on the page: write an answer and get feedback on the points you covered, the tools you named and the story's shape (situation, what you did, result). The last 3 tries are kept for each question, with your progress across the set. Up to 20 sets, encrypted.
 
+**Study Questions.** Pick a subject and a level (or every level) and get about 35 sample interview questions with answers to study (`study.js`, LangGraph: Planner → Researcher → Ranker → Professor → Assembler). It collects the most-voted real questions on Stack Overflow with their top answers (code and lines about the post left out), what the subject is from Wikipedia, and, with the AI on, questions with model answers written by the AI acting as a university professor of the subject: basics, intermediate and advanced, 5 at each level, checked to be on the subject and not repeats. Rules fill any gaps with the questions every subject has. Each answer is hidden until you choose to see it, and every question can be practiced like an interview question. Up to 20 sets, encrypted, kept apart from the interview sets.
+
+**Ask a Professor.** Ask anything you're studying (`tutor.js`, LangGraph: Planner → Researcher → Ranker → Professor). It finds the subject and the words to search for, reads Wikipedia, the closest Stack Overflow questions' top answers, dev.to, Microsoft Learn and (with a Brave key) the whole web, keeps up to 8 sources, and the AI, acting as a university professor of the subject, answers in parts: the direct answer, how it works, an example, mistakes and trade-offs, and where it matters in practice and in interviews, citing the sources as numbered links. An answer that's too short is sent back once; citations to sources that don't exist are removed. Without the AI, the answer is what the closest sources say, quoted and linked. The last two answers go with a follow-up question for context. The conversation stays in the browser tab; nothing is stored on the server.
+
 **Skill Gap Plan.** Takes the skills a Resume Check found missing (**Plan the missing skills** on the results, or on a Job Tracker card), a pasted job description, or skills you list, and makes a week-by-week plan for your hours a week (`gapPlan.js`): a course for each skill (a checked list of official courses and certifications in `learningCatalog.js`, then Microsoft Learn, then search links), a project idea built on your own work, with GitHub examples, an optional certification, and adding the skill to your portfolio. Tick steps off to track your progress; **Add to my Skills** puts a finished skill on your portfolio. Up to 10 plans, encrypted.
 
-The API is under `/api/career-prep` (15 builds and 60 practice answers per 15 minutes, one build at a time). In the demo the same code runs in the browser; Microsoft Learn and Brave go through the AI proxy (`POST /research`, 30 a minute per visitor), with the Brave key as the Worker's `BRAVE_SEARCH_API_KEY` secret.
+The API is under `/api/career-prep` (15 builds of interview sets, study sets or plans, and 60 practice answers or questions to the professor, per 15 minutes; one build at a time). In the demo the same code runs in the browser; Microsoft Learn and Brave go through the AI proxy (`POST /research`, 30 a minute per visitor), with the Brave key as the Worker's `BRAVE_SEARCH_API_KEY` secret.
 
 ### Portfolio assistant
 
@@ -542,7 +546,7 @@ docs/images/   README screenshots
 
 - **Live demo:** [udaydeep2611.github.io/Multi-Agent-Career-Platform](https://udaydeep2611.github.io/Multi-Agent-Career-Platform/), with real AI through Workers AI.
 - **Full app:** runs locally and is ready to host on Render and MongoDB Atlas; see [Host it online](#host-it-online).
-- **Tests:** 476 server tests pass, and the agents pass all 109 cases of the evaluation set.
+- **Tests:** 479 server tests pass, and the agents pass all 109 cases of the evaluation set.
 
 ## Author
 

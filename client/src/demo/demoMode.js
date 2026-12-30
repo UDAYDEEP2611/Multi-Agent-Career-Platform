@@ -94,7 +94,7 @@ async function agentReply(store, account, method, path, search, data) {
   if (!agents) return null;
   try {
     if (cvMaker) return await agents.cvMakerReply(store, account, method, path, parseBody(data));
-    if (careerPrep) return await agents.careerPrepReply(store, account, method, path, parseBody(data)) || { status: 404, body: { success: false, message: "This isn't included in the demo." } };
+    if (careerPrep) return await agents.careerPrepReply(store, account, method, path, parseBody(data), Object.fromEntries(new URLSearchParams(search))) || { status: 404, body: { success: false, message: "This isn't included in the demo." } };
     return await agents.agentReply(store, account, method, path, search, parseBody(data));
   } catch (error) {
     console.error("Demo agent error:", error);
