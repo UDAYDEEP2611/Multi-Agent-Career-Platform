@@ -157,7 +157,7 @@ const startSession = (req, res, user, { status = 200, label = "" } = {}) => {
         console.error("Last login update failed:", updateError);
       }
 
-      if (user.role !== "admin") await recordAuthEvent(req, user._id, "signed_in", label);
+      await recordAuthEvent(req, user._id, "signed_in", label);
 
       return res.status(status).json({
         success: true,
@@ -214,7 +214,7 @@ const loginUser = async (req, res) => {
 
     if (!passwordMatches) {
       // Shown to the account owner in their activity log
-      if (user.role !== "admin") await recordAuthEvent(req, user._id, "sign_in_failed");
+      await recordAuthEvent(req, user._id, "sign_in_failed");
 
       return res.status(401).json({
         success: false,
@@ -312,7 +312,7 @@ const googleSignIn = async (req, res) => {
       }
 
       if (!(await bcrypt.compare(password, existing.passwordHash))) {
-        if (existing.role !== "admin") await recordAuthEvent(req, existing._id, "sign_in_failed", "Wrong password while connecting Google");
+        await recordAuthEvent(req, existing._id, "sign_in_failed", "Wrong password while connecting Google");
         return res.status(401).json({ success: false, needsPassword: true, email: existing.email, message: "Incorrect password" });
       }
 
@@ -496,7 +496,7 @@ const logoutUser = async (req, res) => {
     } catch (error) {
       console.error("Guest removal on sign-out failed:", error);
     }
-  } else if (req.accountRole !== "admin") {
+  } else {
     await recordAuthEvent(req, req.session.userId, "signed_out");
   }
 

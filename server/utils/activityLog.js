@@ -27,7 +27,7 @@ async function recordActivity(userId, entry) {
   }
 }
 
-// Sign-in events for a regular user (admins have no database)
+// Sign-in events, in the account's own log (admins included)
 const recordAuthEvent = (req, userId, action, label = "") =>
   recordActivity(userId, { kind: "auth", action, label, ...clientInfo(req) });
 

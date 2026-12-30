@@ -7,7 +7,8 @@
 // Taking an address off the list ends its creator plan on the next request.
 //
 // An admin can also make any account a creator from the admin console
-// (isCreator on the account), whatever its email.
+// (isCreator on the account), whatever its email. Admins themselves are
+// creators: they run the site, and use it as users too.
 
 const creatorEmails = (env = process.env) => new Set(
   String(env.CREATOR_EMAILS || "")
@@ -23,8 +24,9 @@ const listedCreator = (user, env = process.env) => Boolean(
   creatorEmails(env).has(String(user.email).trim().toLowerCase())
 );
 
-// user: { email, isEmailVerified, isCreator }
-const isCreator = (user, env = process.env) => user?.isCreator === true || listedCreator(user, env);
+// user: { role, email, isEmailVerified, isCreator }
+const isCreator = (user, env = process.env) =>
+  user?.role === "admin" || user?.isCreator === true || listedCreator(user, env);
 
 // The subscription that counts: a creator plan held by an account that is no
 // longer a creator falls back to Free

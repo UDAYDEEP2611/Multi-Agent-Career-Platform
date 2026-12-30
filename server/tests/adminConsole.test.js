@@ -80,7 +80,7 @@ test("overview and system report counts, server and cache state", async () => {
   const overview = await adminAgent.get("/api/admin/overview").expect(200);
   assert.equal(overview.body.users.total, 2);
   assert.equal(overview.body.users.admins, 1);
-  assert.equal(overview.body.databases.userDatabases, 1, "only the member; admins have none");
+  assert.equal(overview.body.databases.userDatabases, 2, "the member's and the admin's own: admins are users too");
 
   const system = await adminAgent.get("/api/admin/system").expect(200);
   assert.equal(system.body.database.state, "connected");

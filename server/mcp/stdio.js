@@ -26,7 +26,7 @@ async function main() {
     .select("username email role")
     .lean();
 
-  if (!account || account.role === "admin") {
+  if (!account) {
     console.error(`No portfolio user "${identifier}".`);
     process.exit(1);
   }

@@ -4,18 +4,11 @@ const { trackChanges } = require("../utils/activityLog");
 const { storageGuard } = require("../services/billing/storageGuard");
 require("../models/userModels");
 
-// Portfolio routes: signed-in regular users only. The rest of the request
-// runs against the user's own database. Admin accounts have no portfolio;
-// they only use the admin console.
+// Portfolio routes: any signed-in account, admins included (an admin is a
+// user too, with a portfolio of their own besides the admin console). The
+// rest of the request runs against the account's own database.
 const requireAuth = (req, res, next) =>
   requireSignedIn(req, res, async () => {
-    if (req.accountRole === "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Admin accounts don't have a portfolio. Use the admin console."
-      });
-    }
-
     try {
       await prepareUserDatabase(req.session.userId);
     } catch (error) {

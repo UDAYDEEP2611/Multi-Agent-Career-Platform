@@ -113,6 +113,14 @@ export async function startBrowserStore(user, from = null) {
 // change written by one isn't lost when another's copy replaces it
 const loading = new Map();
 
+// A sample account's data. An admin is a user too: an empty portfolio of
+// their own, under the admin console's data.
+function sampleOf(data, account) {
+  const sample = data[account] || {};
+  if (sample["/api/auth/me"]?.user?.role !== "admin") return sample;
+  return { ...blankStore(data), ...sample };
+}
+
 export function storeFor(account) {
   if (stores.has(account)) return Promise.resolve(stores.get(account));
   if (!loading.has(account)) loading.set(account, loadStore(account).finally(() => loading.delete(account)));
@@ -133,11 +141,11 @@ async function loadStore(account) {
   // A guest account whose time is up starts again, empty
   if (!store || (account === GUEST && guestEnded(store))) {
     const browserUser = isBrowserAccount(account) ? browserUsers().find((item) => item.id === account) : null;
-    store = account === GUEST ? blankStore(data) : browserUser ? blankStore(data, browserUser) : structuredClone(data[account] || {});
+    store = account === GUEST ? blankStore(data) : browserUser ? blankStore(data, browserUser) : structuredClone(sampleOf(data, account));
   }
   // Sections recorded after this browser saved its copy (courses,
   // languages): added, without touching the visitor's edits
-  for (const [key, value] of Object.entries(data[account] || {})) {
+  for (const [key, value] of Object.entries(sampleOf(data, account))) {
     if (!(key in store)) store[key] = structuredClone(value);
   }
   stores.set(account, store);

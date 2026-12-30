@@ -33,7 +33,7 @@ async function verifyToken(token) {
   const status = statusOf(doc);
   if (status !== "active") return { error: status };
   const account = await User.findById(doc.userId).select("username email role isDisabled isGuest").lean();
-  if (!account || account.isDisabled || account.role === "admin") return { error: "invalid" };
+  if (!account || account.isDisabled) return { error: "invalid" };
   return { token: doc, user: { id: String(account._id), username: account.username, email: account.email } };
 }
 

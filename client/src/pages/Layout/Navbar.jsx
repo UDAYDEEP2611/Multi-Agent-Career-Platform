@@ -158,95 +158,87 @@ export default function Navbar() {
                 <>
                   <li className="nav-item">
                     <NavLink
-                      to={user.role === "admin" ? "/dashboard/admin" : "/dashboard"}
+                      to="/dashboard"
                       onClick={closeMenu}
                       // Career Tools (CV Maker, Cover Letter, JobPilot, Job Tracker), Career Prep and Services live under /dashboard but have their own menus
                       className={({ isActive }) =>
                         `nav-link${isActive && !location.pathname.startsWith("/dashboard/resume") && !location.pathname.startsWith("/dashboard/applications") && !location.pathname.startsWith("/dashboard/cover-letter") && !location.pathname.startsWith("/dashboard/career-prep") &&
                           !location.pathname.startsWith("/dashboard/portfolios") && !location.pathname.startsWith("/dashboard/resumes") ? " active" : ""}`}
                     >
-                      {user.role === "admin" ? "Admin Console" : "Dashboard"}
+                      Dashboard
                     </NavLink>
                   </li>
 
-                  {user.role !== "admin" && (
-                    // Career Tools: build a resume, write its cover letter, check it against a job, track the application
-                    <Dropdown as="li" className="nav-item">
-                      <Dropdown.Toggle
-                        as="button"
-                        type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${CAREER_TOOL_ITEMS.some(isHere) ? " active" : ""}`}
-                      >
-                        <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu className="shadow-sm uuv-services-menu">
-                        {CAREER_TOOL_ITEMS.map((item) => (
-                          <Dropdown.Item key={item.path} as={Link} to={item.path} onClick={closeMenu} active={isHere(item)}>
-                            <NavItemIcon item={item} className="me-2" />{item.label}
-                            <small className="d-block text-secondary">{item.about}</small>
-                          </Dropdown.Item>
-                        ))}
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  )}
-
-                  {user.role !== "admin" && (
-                    // Career Prep: get ready for interviews and plan the missing skills
-                    <Dropdown as="li" className="nav-item">
-                      <Dropdown.Toggle
-                        as="button"
-                        type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${onCareerPrep ? " active" : ""}`}
-                      >
-                        <CareerPrepIcon className="me-1" />Career Prep
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu className="shadow-sm uuv-services-menu">
-                        {CAREER_PREP_TABS.map((item) => (
-                          <Dropdown.Item
-                            key={item.id}
-                            as={Link}
-                            to={careerPrepPath(item.id)}
-                            onClick={closeMenu}
-                            active={onCareerPrep && careerPrepTab === item.id}
-                          >
-                            <i className={`bi ${item.icon} me-2`} aria-hidden="true"></i>{item.label}
-                            <small className="d-block text-secondary">{item.about}</small>
-                          </Dropdown.Item>
-                        ))}
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  )}
-
-                  {user.role !== "admin" && (
-                    // Services: what the portfolio turns into, Portfolios first, then Resumes
-                    <Dropdown as="li" className="nav-item">
-                      <Dropdown.Toggle
-                        as="button"
-                        type="button"
-                        className={`nav-link btn btn-link uuv-services-toggle${servicesActive ? " active" : ""}`}
-                      >
-                        <i className="bi bi-grid-1x2 me-1" aria-hidden="true"></i>Services
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu className="shadow-sm uuv-services-menu">
-                        <Dropdown.Item as={Link} to="/dashboard/portfolios" onClick={closeMenu} active={onPortfolios}>
-                          <i className="bi bi-easel me-2" aria-hidden="true"></i>Portfolios
-                          <small className="d-block text-secondary">40 website designs of your portfolio</small>
+                  {/* Career Tools: build a resume, write its cover letter, check it against a job, track the application */}
+                  <Dropdown as="li" className="nav-item">
+                    <Dropdown.Toggle
+                      as="button"
+                      type="button"
+                      className={`nav-link btn btn-link uuv-services-toggle${CAREER_TOOL_ITEMS.some(isHere) ? " active" : ""}`}
+                    >
+                      <i className="bi bi-briefcase me-1" aria-hidden="true"></i>Career Tools
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="shadow-sm uuv-services-menu">
+                      {CAREER_TOOL_ITEMS.map((item) => (
+                        <Dropdown.Item key={item.path} as={Link} to={item.path} onClick={closeMenu} active={isHere(item)}>
+                          <NavItemIcon item={item} className="me-2" />{item.label}
+                          <small className="d-block text-secondary">{item.about}</small>
                         </Dropdown.Item>
-                        <Dropdown.Item as={Link} to="/dashboard/resumes" onClick={closeMenu} active={onResumes}>
-                          <i className="bi bi-file-earmark-richtext me-2" aria-hidden="true"></i>Resumes
-                          <small className="d-block text-secondary">Designed resumes to save as PDF</small>
-                        </Dropdown.Item>
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  )}
+                      ))}
+                    </Dropdown.Menu>
+                  </Dropdown>
 
-                  {user.role !== "admin" && (
-                    <li className="nav-item">
-                      <NavLink to="/pricing" onClick={closeMenu} className="nav-link">
-                        <i className="bi bi-gem me-1" aria-hidden="true"></i>Pricing
-                      </NavLink>
-                    </li>
-                  )}
+                  {/* Career Prep: get ready for interviews and plan the missing skills */}
+                  <Dropdown as="li" className="nav-item">
+                    <Dropdown.Toggle
+                      as="button"
+                      type="button"
+                      className={`nav-link btn btn-link uuv-services-toggle${onCareerPrep ? " active" : ""}`}
+                    >
+                      <CareerPrepIcon className="me-1" />Career Prep
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="shadow-sm uuv-services-menu">
+                      {CAREER_PREP_TABS.map((item) => (
+                        <Dropdown.Item
+                          key={item.id}
+                          as={Link}
+                          to={careerPrepPath(item.id)}
+                          onClick={closeMenu}
+                          active={onCareerPrep && careerPrepTab === item.id}
+                        >
+                          <i className={`bi ${item.icon} me-2`} aria-hidden="true"></i>{item.label}
+                          <small className="d-block text-secondary">{item.about}</small>
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown.Menu>
+                  </Dropdown>
+
+                  {/* Services: what the portfolio turns into, Portfolios first, then Resumes */}
+                  <Dropdown as="li" className="nav-item">
+                    <Dropdown.Toggle
+                      as="button"
+                      type="button"
+                      className={`nav-link btn btn-link uuv-services-toggle${servicesActive ? " active" : ""}`}
+                    >
+                      <i className="bi bi-grid-1x2 me-1" aria-hidden="true"></i>Services
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="shadow-sm uuv-services-menu">
+                      <Dropdown.Item as={Link} to="/dashboard/portfolios" onClick={closeMenu} active={onPortfolios}>
+                        <i className="bi bi-easel me-2" aria-hidden="true"></i>Portfolios
+                        <small className="d-block text-secondary">40 website designs of your portfolio</small>
+                      </Dropdown.Item>
+                      <Dropdown.Item as={Link} to="/dashboard/resumes" onClick={closeMenu} active={onResumes}>
+                        <i className="bi bi-file-earmark-richtext me-2" aria-hidden="true"></i>Resumes
+                        <small className="d-block text-secondary">Designed resumes to save as PDF</small>
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown>
+
+                  <li className="nav-item">
+                    <NavLink to="/pricing" onClick={closeMenu} className="nav-link">
+                      <i className="bi bi-gem me-1" aria-hidden="true"></i>Pricing
+                    </NavLink>
+                  </li>
 
                   <li className="nav-item">
                     <NavLink to="/contact" onClick={closeMenu} className="nav-link">
@@ -280,25 +272,27 @@ export default function Navbar() {
                       </Dropdown.Header>
                       <Dropdown.Divider />
 
-                      {user.role !== "admin" && (
-                        <Dropdown.Item as={Link} to="/pricing" onClick={closeMenu} className="d-flex align-items-center gap-2">
-                          <i className="bi bi-gem"></i>
-                          <span className="flex-grow-1">{planName} plan{plan.subscription?.isCreator ? " (creator)" : plan.subscription?.isDemo ? " (demo)" : ""}</span>
-                          {planId === "free" ? <span className="uuv-pro-tag">Upgrade</span> : <i className="bi bi-check-circle-fill text-success"></i>}
+                      <Dropdown.Item as={Link} to="/pricing" onClick={closeMenu} className="d-flex align-items-center gap-2">
+                        <i className="bi bi-gem"></i>
+                        <span className="flex-grow-1">{planName} plan{plan.subscription?.isCreator ? " (creator)" : plan.subscription?.isDemo ? " (demo)" : ""}</span>
+                        {planId === "free" ? <span className="uuv-pro-tag">Upgrade</span> : <i className="bi bi-check-circle-fill text-success"></i>}
+                      </Dropdown.Item>
+                      <Dropdown.Item as={Link} to="/dashboard/profile" onClick={closeMenu}>
+                        <i className="bi bi-person me-2"></i>My Profile
+                      </Dropdown.Item>
+                      {/* An admin is a user too: the console, and their own pages */}
+                      {user.role === "admin" && (
+                        <Dropdown.Item as={Link} to="/dashboard/admin" onClick={closeMenu}>
+                          <i className="bi bi-speedometer2 me-2"></i>Admin Console
                         </Dropdown.Item>
                       )}
-                      {user.role !== "admin" && (
-                        <Dropdown.Item as={Link} to="/dashboard/profile" onClick={closeMenu}>
-                          <i className="bi bi-person me-2"></i>My Profile
+                      {user.role === "admin" && (
+                        <Dropdown.Item as={Link} to="/dashboard/admin/audit" onClick={closeMenu}>
+                          <i className="bi bi-journal-text me-2"></i>Audit Log
                         </Dropdown.Item>
                       )}
-                      <Dropdown.Item
-                        as={Link}
-                        to={user.role === "admin" ? "/dashboard/admin/audit" : "/dashboard/activity"}
-                        onClick={closeMenu}
-                      >
-                        <i className="bi bi-shield-lock me-2"></i>
-                        {user.role === "admin" ? "Audit Log" : "Activity Log"}
+                      <Dropdown.Item as={Link} to="/dashboard/activity" onClick={closeMenu}>
+                        <i className="bi bi-shield-lock me-2"></i>Activity Log
                       </Dropdown.Item>
                       {/* A guest has no password; the banner's Keep this account sets one */}
                       {!user.isGuest && (

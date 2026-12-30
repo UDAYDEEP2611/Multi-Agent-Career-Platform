@@ -3,7 +3,7 @@ const User = require("../models/User");
 const SkillCatalog = require("../models/SkillCatalog");
 const { ROLES } = require("../models/User");
 const { SKILL_TYPES } = require("../models/UserSkill");
-const { userDbName, dropUserDatabaseIfEmpty } = require("../utils/userDatabase");
+const { userDbName } = require("../utils/userDatabase");
 const { logAdminAction } = require("../utils/adminAudit");
 const { deleteSessionsForUser } = require("../utils/sessionRecords");
 const { recordAuthEvent } = require("../utils/activityLog");
@@ -48,7 +48,8 @@ const publicUser = (user) => ({
   isGuest: Boolean(user.isGuest),
   expiresAt: user.expiresAt || null,
   authProviders: user.authProviders,
-  // Switches plans for free: made one here, or listed in CREATOR_EMAILS
+  // Switches plans for free: an admin, made one here, or listed in
+  // CREATOR_EMAILS
   isCreator: isCreator(user),
   creatorFromEmail: listedCreator(user),
   plan: effectivePlanId(checkedSubscription(user)),
@@ -171,15 +172,7 @@ exports.updateUser = async (req, res) => {
     // A disabled user is signed out everywhere straight away
     if (isDisabled === true) {
       await deleteSessionsForUser(user._id);
-      if (user.role !== "admin") {
-        await recordAuthEvent(req, user._id, "disabled_by_admin", "Account disabled by an administrator");
-      }
-    }
-
-    // Admins have no portfolio: an empty user database is removed (one
-    // with data is kept in case the account becomes a regular user again)
-    if (role === "admin" && (await dropUserDatabaseIfEmpty(user._id))) {
-      changes.push("empty portfolio database removed");
+      await recordAuthEvent(req, user._id, "disabled_by_admin", "Account disabled by an administrator");
     }
 
     if (changes.length > 0) {

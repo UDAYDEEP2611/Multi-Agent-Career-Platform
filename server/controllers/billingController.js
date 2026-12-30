@@ -45,11 +45,9 @@ async function savePlan(req, res, planId, source) {
   const account = await billingAccountOf(req.session.userId);
   const limits = limitsFor(account.subscription);
   const change = {};
-  if (req.accountRole !== "admin") {
-    if (planId !== DEFAULT_PLAN) change.extended = await extendRetention(req.session.userId, limits.retentionHours);
-    forgetUsage(req.session.userId);
-    change.storage = storageSummary(await usageOf(req.session.userId), limits);
-  }
+  if (planId !== DEFAULT_PLAN) change.extended = await extendRetention(req.session.userId, limits.retentionHours);
+  forgetUsage(req.session.userId);
+  change.storage = storageSummary(await usageOf(req.session.userId), limits);
   return res.json({ success: true, ...catalog(), subscription: { ...planSummary(account.subscription), creator: account.creator }, change });
 }
 
@@ -83,7 +81,7 @@ const setCreatorPlan = async (req, res) => {
   const planId = req.params.plan;
   if (!PLANS[planId]) return res.status(404).json({ success: false, message: "There's no such plan." });
   try {
-    const user = await User.findById(req.session.userId).select("email isEmailVerified isCreator subscription").lean();
+    const user = await User.findById(req.session.userId).select("role email isEmailVerified isCreator subscription").lean();
     if (!isCreator(user)) {
       return res.status(403).json({ success: false, message: "Only the creator's account can switch plans without paying." });
     }
@@ -105,7 +103,7 @@ const startCheckout = async (req, res) => {
     return res.status(403).json({ success: false, message: "Guest accounts can't subscribe. Create an account to upgrade." });
   }
   try {
-    const user = await User.findById(req.session.userId).select("email isEmailVerified isCreator subscription").lean();
+    const user = await User.findById(req.session.userId).select("role email isEmailVerified isCreator subscription").lean();
     if (isCreator(user)) {
       return res.status(409).json({ success: false, code: "CREATOR", message: "This is the creator's account: switch plans for free instead." });
     }

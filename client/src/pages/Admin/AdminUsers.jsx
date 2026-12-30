@@ -165,8 +165,8 @@ export default function AdminUsers() {
                                 {user.role === "admin" ? "Remove admin" : "Make admin"}
                               </Dropdown.Item>
                               <Dropdown.Item
-                                disabled={user.isGuest || user.creatorFromEmail}
-                                title={user.isGuest ? "A guest account can't be a creator" : user.creatorFromEmail ? "A creator through CREATOR_EMAILS on the server" : undefined}
+                                disabled={user.isGuest || user.creatorFromEmail || user.role === "admin"}
+                                title={user.role === "admin" ? "Admins are always creators" : user.isGuest ? "A guest account can't be a creator" : user.creatorFromEmail ? "A creator through CREATOR_EMAILS on the server" : undefined}
                                 onClick={() => setPending({ user, action: user.isCreator ? "removeCreator" : "makeCreator" })}
                               >
                                 <i className="bi bi-person-check me-2" />

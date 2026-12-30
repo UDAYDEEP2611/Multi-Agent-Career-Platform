@@ -4,7 +4,6 @@ require("dotenv").config({ quiet: true });
 
 const mongoose = require("mongoose");
 const User = require("../models/User");
-const { dropUserDatabaseIfEmpty } = require("../utils/userDatabase");
 
 async function setAdmin(identifier, makeAdmin = true) {
   const value = String(identifier || "").trim().toLowerCase();
@@ -16,9 +15,7 @@ async function setAdmin(identifier, makeAdmin = true) {
   user.role = makeAdmin ? "admin" : "user";
   await user.save();
 
-  // Admin accounts have no portfolio; an empty user database is removed
-  if (makeAdmin) await dropUserDatabaseIfEmpty(user._id);
-
+  // An admin keeps their portfolio: admins use the site as users too
   return user;
 }
 

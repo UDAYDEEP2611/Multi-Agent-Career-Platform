@@ -69,22 +69,27 @@ test("only admins can use the admin routes", async () => {
   assert.equal((await memberAgent.get("/api/auth/me").expect(200)).body.user.role, "user");
 });
 
-test("admin accounts have no portfolio", async () => {
-  // Signing in and /me still work for admins
+test("an admin is a user too: a portfolio of their own, and a creator", async () => {
   assert.equal((await adminAgent.get("/api/auth/me").expect(200)).body.user.role, "admin");
 
   for (const url of ["/api/interests", "/api/experiences", "/api/skills", "/api/profile"]) {
-    const response = await adminAgent.get(url).expect(403);
-    assert.match(response.body.message, /don't have a portfolio/);
+    await adminAgent.get(url).expect(200);
   }
+  await adminAgent.post("/api/interests").send({ name: "Sailing" }).expect(201);
+  const mine = (await adminAgent.get("/api/interests").expect(200)).body;
+  assert.ok(JSON.stringify(mine).includes("Sailing"));
+  // Kept apart from other accounts
+  assert.ok(!JSON.stringify((await memberAgent.get("/api/interests").expect(200)).body).includes("Sailing"));
 
-  // make-admin removed the admin's empty portfolio database
-  const names = (await mongoose.connection.db.admin().listDatabases({ nameOnly: true }))
-    .databases.map((db) => db.name);
-  assert.ok(!names.includes(`user_db_${admin}`));
+  // Admins switch plans for free
+  const billing = (await adminAgent.get("/api/billing").expect(200)).body.subscription;
+  assert.equal(billing.creator, true);
+  assert.equal((await adminAgent.post("/api/billing/creator/pro").expect(200)).body.subscription.plan, "pro");
+  assert.equal((await adminAgent.post("/api/billing/creator/free").expect(200)).body.subscription.plan, "free");
+  await memberAgent.post("/api/billing/creator/pro").expect(403);
 });
 
-test("promoting a user with no data removes their empty database", async () => {
+test("promoting a user keeps their database", async () => {
   const fresh = await register("fresh_user");
   const exists = async () =>
     (await mongoose.connection.db.admin().listDatabases({ nameOnly: true }))
@@ -92,7 +97,7 @@ test("promoting a user with no data removes their empty database", async () => {
 
   assert.ok(await exists());
   await adminAgent.patch(`/api/admin/users/${fresh}`).send({ role: "admin" }).expect(200);
-  assert.equal(await exists(), false);
+  assert.ok(await exists());
 
   await adminAgent.patch(`/api/admin/users/${fresh}`).send({ role: "user" }).expect(200);
   await User.deleteOne({ _id: fresh });

@@ -19,7 +19,7 @@ const FEATURE_NAMES = {
 // The account's billing details: { subscription, creator }. Every plan check
 // reads the subscription through here, so a creator plan is checked each time.
 async function billingAccountOf(userId) {
-  const user = await User.findById(userId).select("subscription email isEmailVerified isCreator").lean();
+  const user = await User.findById(userId).select("subscription role email isEmailVerified isCreator").lean();
   return { subscription: checkedSubscription(user), creator: isCreator(user) };
 }
 

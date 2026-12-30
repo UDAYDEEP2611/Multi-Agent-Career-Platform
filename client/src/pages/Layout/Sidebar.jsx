@@ -109,23 +109,23 @@ function MoreSections({ compact }) {
   );
 }
 
-// Admin accounts have no portfolio, so they only see the admin console
+// An admin is a user too: the admin console first, then their own portfolio
 export default function Sidebar() {
   const user = useCurrentUser();
   const compact = useCompact();
   const ref = useActiveInView(compact);
 
-  if (user?.role === "admin") {
-    return (
-      <aside className="uuv-sidebar" ref={ref} aria-label="Admin console">
-        <div className="sidebar-heading">ADMIN CONSOLE</div>
-        {links(adminItems)}
-      </aside>
-    );
-  }
+  const admin = user?.role === "admin";
 
   return (
-    <aside className="uuv-sidebar" ref={ref} aria-label="Portfolio sections">
+    <aside className="uuv-sidebar" ref={ref} aria-label={admin ? "Admin console and portfolio sections" : "Portfolio sections"}>
+      {admin && (
+        <>
+          <div className="sidebar-heading">ADMIN CONSOLE</div>
+          {links(adminItems)}
+          <div className="sidebar-heading sidebar-heading-account">MY PORTFOLIO</div>
+        </>
+      )}
       <NavLink
         to={addPortfolioItem.path}
         className={({ isActive }) =>

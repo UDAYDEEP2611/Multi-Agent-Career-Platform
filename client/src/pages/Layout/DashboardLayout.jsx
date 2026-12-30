@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import GuestBanner from "./GuestBanner";
 import StorageBanner from "../Billing/StorageBanner";
@@ -22,15 +22,8 @@ export default function DashboardLayout() {
     setCrumbNames((previous) => (previous[path] === name ? previous : { ...previous, [path]: name }));
   }, []);
 
-  // Admin accounts have no portfolio: every other page (except changing
-  // their password) leads to the console
-  if (
-    user?.role === "admin" &&
-    !pathname.startsWith("/dashboard/admin") &&
-    pathname !== "/dashboard/change-password"
-  ) {
-    return <Navigate to="/dashboard/admin" replace />;
-  }
+  // An admin is a user too: the console's pages, and their own portfolio
+  const inConsole = user?.role === "admin" && pathname.startsWith("/dashboard/admin");
 
   return (
     <div className="dashboard-layout">
@@ -38,15 +31,15 @@ export default function DashboardLayout() {
 
       <main className="dashboard-content">
         <CrumbNamesContext.Provider value={setCrumbName}>
-          <Breadcrumbs names={crumbNames} isAdmin={user?.role === "admin"} />
+          <Breadcrumbs names={crumbNames} isAdmin={inConsole} />
           {user?.isGuest && <GuestBanner user={user} />}
-          {user && user.role !== "admin" && <StorageBanner />}
+          {user && !inConsole && <StorageBanner />}
           {section && <DraftBuffer key={section} section={section} onAdded={() => setRefresh((n) => n + 1)} />}
           <Outlet key={refresh} />
         </CrumbNamesContext.Provider>
       </main>
 
-      {user?.role !== "admin" && <ChatWidget />}
+      {!inConsole && <ChatWidget />}
     </div>
   );
 }
